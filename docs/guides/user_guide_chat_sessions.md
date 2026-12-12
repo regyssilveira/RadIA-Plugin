@@ -22,6 +22,12 @@ and returns focus to the button. The menu and thinking bar are disabled during a
 External CLI executors continue to manage their own model.
 
 
+### Narrow response picker
+
+At widths up to **620 px**, the footer shows the model beside the brain icon. Up to **360 px**,
+it shows only the brain icon. Hover or focus the button to inspect the full provider/model/effort
+summary; its accessible name always retains the complete selection.
+
 ## Docking and undocking chat
 
 Moving, resizing, or changing chat visibility updates the WebView2 position and visibility

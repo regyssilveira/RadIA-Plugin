@@ -20,6 +20,9 @@ The **Thinking** bar has four stops: **Low**, **Medium** (default), **High**, an
 Arrow keys adjust one level; Home/End select the endpoints. A change affects the next message and
 does not send it. Unsupported provider/model effort behavior still follows the effective executor.
 
+The response picker shows model + brain up to **620 px**, and only the brain up to **360 px**.
+Its tooltip and accessible name retain the full provider/model/effort selection.
+
 ## Providers
 
 | Option | When to use | Effect and care |

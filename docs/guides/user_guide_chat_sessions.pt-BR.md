@@ -22,6 +22,12 @@ e devolve o foco ao botão. O menu e a barra ficam bloqueados durante uma respos
 Executores CLI externos continuam administrando seu próprio modelo.
 
 
+### Seletor em janelas estreitas
+
+Até **620 px** de largura, o rodapé mostra o modelo ao lado do cérebro. Até **360 px**, mostra
+somente o cérebro. O hint mantém provedor/modelo/esforço completos ao passar o mouse ou focar
+o botão; o nome acessível sempre preserva a seleção completa.
+
 ## Acoplar e desacoplar o chat
 
 Mover, redimensionar ou alternar a visibilidade do chat atualiza a posição e a visibilidade

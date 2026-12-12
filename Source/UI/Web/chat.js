@@ -3982,6 +3982,7 @@ executionScopeKind?.addEventListener('change', () => {
 const responsePickerTrigger = document.getElementById('response-picker-trigger');
 const responsePickerPanel = document.getElementById('response-picker-panel');
 const responsePickerSummary = document.getElementById('response-picker-summary');
+const responsePickerCompactModel = document.getElementById('response-picker-compact-model');
 
 function updateResponsePickerSummary() {
   const provider = selectProvider.selectedOptions[0]?.textContent || 'Provider';
@@ -3989,6 +3990,7 @@ function updateResponsePickerSummary() {
   const effort = reasoningEffortSelector.selectedOptions[0]?.textContent || 'Medium';
   const summary = `${provider} / ${model} / ${effort}`;
   responsePickerSummary.textContent = summary;
+  responsePickerCompactModel.textContent = model;
   responsePickerTrigger.title = `Choose provider, model, and thinking effort: ${summary}`;
   responsePickerTrigger.setAttribute('aria-label', responsePickerTrigger.title);
 }

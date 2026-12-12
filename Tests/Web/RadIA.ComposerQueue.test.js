@@ -116,6 +116,7 @@ test('combined response picker summarizes choices and restores keyboard focus', 
     selectModel: { selectedOptions: [{ textContent: 'model-example' }] },
     reasoningEffortSelector: { selectedOptions: [{ textContent: 'High' }] },
     responsePickerSummary: { textContent: '' },
+    responsePickerCompactModel: { textContent: '' },
     responsePickerTrigger: {
       setAttribute: (key, value) => { attributes[key] = value; },
       focus: () => { focused = 'trigger'; }
@@ -129,6 +130,7 @@ test('combined response picker summarizes choices and restores keyboard focus', 
   vm.runInNewContext(helpers, context);
   context.updateResponsePickerSummary();
   assert.equal(context.responsePickerSummary.textContent, 'OpenAI / model-example / High');
+  assert.equal(context.responsePickerCompactModel.textContent, 'model-example');
   assert.match(attributes['aria-label'], /OpenAI \/ model-example \/ High/u);
   context.setResponsePickerOpen(true);
   assert.equal(context.responsePickerPanel.hidden, false);
@@ -219,4 +221,16 @@ test('thinking uses a native keyboard slider and keeps the response menu open', 
     chatJs.indexOf('function toggleModelDropdown()'));
   assert.doesNotMatch(helper, /setResponsePickerOpen/u);
   assert.doesNotMatch(chatHtml, /id="effort-dropdown-trigger"/u);
+});
+
+
+test('narrow response picker keeps the full accessible summary while reducing visible text', () => {
+  assert.match(chatHtml, /id="response-picker-compact-model" aria-hidden="true"/u);
+  const narrow = chatCss.slice(chatCss.lastIndexOf('@media (max-width: 620px)'));
+  assert.match(narrow, /#response-picker-summary\s*\{\s*display: none/u);
+  assert.match(narrow, /#response-picker-compact-model\s*\{\s*display: block/u);
+  const smallest = chatCss.slice(chatCss.lastIndexOf('@media (max-width: 360px)'));
+  assert.match(smallest, /#response-picker-compact-model\s*\{\s*display: none/u);
+  assert.match(smallest, /width: 32px/u);
+  assert.match(chatJs, /responsePickerTrigger.setAttribute\('aria-label', responsePickerTrigger.title\)/u);
 });

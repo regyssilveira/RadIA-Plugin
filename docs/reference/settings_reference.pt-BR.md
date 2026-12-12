@@ -21,6 +21,9 @@ A barra **Thinking** possui quatro posições: **Low**, **Medium** (padrão), **
 As setas mudam um nível; Home/End escolhem os extremos. A mudança afeta a próxima mensagem, sem
 enviá-la. O suporte de esforço pelo provedor/modelo continua seguindo o executor efetivo.
 
+O seletor mostra modelo + cérebro até **620 px** e somente o cérebro até **360 px**.
+O hint e o nome acessível preservam a seleção completa de provedor/modelo/esforço.
+
 ## Como usar esta referência
 
 - **Quando alterar** explica a situação prática que justifica a opção.

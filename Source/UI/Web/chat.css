@@ -3891,3 +3891,38 @@ body.light-theme .agent-step-git-diff .is-removal {
   font-size: 11px;
   line-height: 1.4;
 }
+
+
+#response-picker-compact-model {
+  display: none;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 620px) {
+  #response-picker-summary {
+    display: none;
+  }
+
+  #response-picker-compact-model {
+    display: block;
+  }
+}
+
+@media (max-width: 360px) {
+  #response-picker-compact-model {
+    display: none;
+  }
+
+  #response-picker-trigger {
+    justify-content: center;
+    width: 32px;
+    padding: 4px;
+  }
+
+  #response-picker-trigger::after {
+    display: none;
+  }
+}

@@ -1388,3 +1388,15 @@ test('thinking bar guidance documents levels keyboard interaction and commit beh
     }
   }
 });
+
+
+test('narrow picker guidance preserves complete selection information in both languages', () => {
+  for (const suffix of ['', '.pt-BR']) {
+    for (const name of ['guides/user_guide_chat_sessions', 'reference/settings_reference']) {
+      const content = fs.readFileSync(`docs/${name}${suffix}.md`, 'utf8');
+      assert.match(content, /620 px/u);
+      assert.match(content, /360 px/u);
+      assert.match(content, /accessible|acessível/u);
+    }
+  }
+});
