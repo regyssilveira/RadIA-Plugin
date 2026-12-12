@@ -600,12 +600,16 @@ if ($runTests) {
         $codeCoverageExe = $null
 
         if (Test-Path $studioDocsPath) {
-            $codeCoverageExe = Get-ChildItem `
-                -Path $studioDocsPath `
-                -Filter "CodeCoverage.exe" `
-                -Recurse `
-                -ErrorAction SilentlyContinue |
-                Select-Object -ExpandProperty FullName -First 1
+            foreach ($coverageName in @("CodeCoverage_x32.exe", "CodeCoverage.exe")) {
+                $codeCoverageExe = Get-ChildItem `
+                    -Path $studioDocsPath `
+                    -Filter $coverageName `
+                    -Recurse `
+                    -ErrorAction SilentlyContinue |
+                    Where-Object { -not ($_.Attributes -band [IO.FileAttributes]::Offline) } |
+                    Select-Object -ExpandProperty FullName -First 1
+                if ($codeCoverageExe) { break }
+            }
         }
 
         $coverageSupported = -not $IDE64
@@ -623,6 +627,11 @@ if ($runTests) {
             $coverageOutputDir = ".\Output\Coverage"
             if (-not (Test-Path $coverageOutputDir)) {
                 New-Item -ItemType Directory -Force -Path $coverageOutputDir | Out-Null
+            }
+
+            $coverageReport = Join-Path $coverageOutputDir "CodeCoverage_Summary.xml"
+            if (Test-Path -LiteralPath $coverageReport) {
+                Remove-Item -LiteralPath $coverageReport -Force
             }
 
             # Generate search paths for CodeCoverage (Source and subdirectories)
@@ -653,6 +662,9 @@ if ($runTests) {
             & $codeCoverageExe $ccArgs
 
             if ($LASTEXITCODE -eq 0) {
+                if (-not (Test-Path -LiteralPath $coverageReport -PathType Leaf)) {
+                    throw "Code coverage returned success without generating its report."
+                }
                 $testResultPath = Join-Path `
                     (Split-Path -Parent $testsExe) `
                     "dunitx-results.xml"

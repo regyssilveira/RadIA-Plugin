@@ -63,6 +63,10 @@ some newer Delphi 13 RTL constructs correctly and may report unused-symbol false
 affects only the static parser: the gate still builds and tests both Delphi versions and runs compatibility
 smoke on Delphi 12 Win32, Delphi 13 Win32, and Delphi 13 IDE64.
 
+The coverage collector must be locally available. The build prefers `CodeCoverage_x32.exe`, ignores
+offline cloud placeholders, and rejects success without a newly generated coverage report. Never reuse
+an older report as release evidence.
+
 The GitHub Actions `SonarQube release gate` workflow is an optional manual repetition that depends on an
 available registered Windows `self-hosted` runner. Pushes, pull requests, and tags do not start it. It
 does not replace the local gate and must never block a release while waiting for external infrastructure.
