@@ -85,6 +85,8 @@ type
     [Test]
     procedure TerminalControlsExposeAccessibleLabels;
     [Test]
+    procedure TerminalThemePreservesAnsiContentAndSelection;
+    [Test]
     procedure TerminalShortcutIsConfigurableAndBackwardCompatible;
     [Test]
     procedure TerminalDisplaysTheSharedJourney;
@@ -104,6 +106,9 @@ uses
   System.IOUtils,
   System.SysUtils,
   Vcl.Menus,
+  Vcl.ComCtrls,
+  Vcl.Graphics,
+  RadIA.UI.Resources,
   Vcl.Forms,
   RadIA.Core.AgentExecutors,
   RadIA.Core.CliManager,
@@ -611,6 +616,63 @@ begin
     );
   finally
     LScreen.Free;
+  end;
+end;
+
+procedure TRadIATerminalTests.TerminalThemePreservesAnsiContentAndSelection;
+var
+  LFrame: TRadIATerminalFrame;
+  LHost: TForm;
+  LEditor: TRichEdit;
+  LIndex: Integer;
+  LEditorCount: Integer;
+  LColors: TRadIAThemeColors;
+  LText: string;
+begin
+  LHost := TForm.CreateNew(nil);
+  try
+    LFrame := TRadIATerminalFrame.Create(LHost);
+    try
+      LFrame.Parent := LHost;
+      LFrame.HandleNeeded;
+      LEditor := nil;
+      LEditorCount := 0;
+      for LIndex := 0 to LFrame.ComponentCount - 1 do
+        if LFrame.Components[LIndex] is TRichEdit then
+        begin
+          LEditor := TRichEdit(LFrame.Components[LIndex]);
+          Inc(LEditorCount);
+        end;
+      Assert.AreEqual(1, LEditorCount);
+      LFrame.TestAppendOutput('plain ' + #27'[31mred' + #27'[0m');
+      LText := LEditor.Text;
+      LEditor.SelStart := 0;
+      LEditor.SelLength := 5;
+      LFrame.SetTheme('dark');
+      LColors := TRadIAThemeColors.GetColorsForTheme('dark');
+      Assert.AreEqual(ColorToRGB(LColors.InputBgColor), ColorToRGB(LEditor.Color));
+      Assert.AreEqual(ColorToRGB(LColors.TextColor), ColorToRGB(LEditor.SelAttributes.Color));
+      Assert.AreEqual(LText, LEditor.Text);
+      Assert.AreEqual(0, LEditor.SelStart);
+      Assert.AreEqual(5, LEditor.SelLength);
+      LEditor.SelStart := 6;
+      LEditor.SelLength := 3;
+      Assert.AreEqual(ColorToRGB($000000CC), ColorToRGB(LEditor.SelAttributes.Color));
+      LFrame.SetTheme('light');
+      Assert.AreEqual(LText, LEditor.Text);
+      Assert.AreEqual(6, LEditor.SelStart);
+      Assert.AreEqual(3, LEditor.SelLength);
+      Assert.AreEqual(ColorToRGB($000000CC), ColorToRGB(LEditor.SelAttributes.Color));
+      LEditor.SelStart := 0;
+      LEditor.SelLength := 5;
+      LColors := TRadIAThemeColors.GetColorsForTheme('light');
+      Assert.AreEqual(ColorToRGB(LColors.TextColor), ColorToRGB(LEditor.SelAttributes.Color));
+      Assert.AreEqual(ColorToRGB(LColors.InputBgColor), ColorToRGB(LEditor.Color));
+    finally
+      LFrame.Free;
+    end;
+  finally
+    LHost.Free;
   end;
 end;
 

@@ -7,6 +7,14 @@ output. See [Shared context](shared_journey_context.en.md).
 RadIA includes a native terminal that can be plugged into the IDE. It is available on all three targets
 official: Delphi 12 Win32, Delphi 13 Win32 and Delphi 13 IDE64.
 
+## Appearance and readability
+
+Default output text and background follow the light or dark IDE theme. Changing the theme
+redraws existing content and preserves selection and scrolling without restarting the session.
+Explicit program ANSI colors are preserved; if a program forces low-contrast colors, adjust
+the program theme or colors.
+
+
 ## How to open
 
 There are four equivalent forms:

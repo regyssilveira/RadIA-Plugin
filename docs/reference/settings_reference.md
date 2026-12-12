@@ -5,6 +5,9 @@ procurar o texto de uma aba, campo ou botão exatamente como aparece na IDE. Par
 consulte o [manual do usuário](../guides/user_manual.md); para problemas, consulte a
 [solução de problemas](../guides/troubleshooting_agentic_platform.md).
 
+O terminal acompanha o tema da IDE sem configuração adicional. Texto e fundo padrão mudam juntos;
+cores ANSI explícitas são preservadas. Veja [aparência do terminal](../guides/terminal.md#aparência-e-legibilidade).
+
 ## Como usar esta referência
 
 - **Quando alterar** explica a situação prática que justifica a opção.
