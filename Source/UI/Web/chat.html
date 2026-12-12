@@ -202,7 +202,21 @@
                 <span class="composer-control-label">Mode</span>
                 <span class="btn-label">Agent</span>
               </button>
+              <div class="composer-model-picker" id="response-picker">
+                <button type="button" class="custom-dropdown-trigger" id="response-picker-trigger"
+                  title="Choose provider, model, and thinking effort in one menu"
+                  aria-label="Choose provider, model, and thinking effort" aria-expanded="false"
+                  aria-haspopup="dialog" aria-controls="response-picker-panel">
+                  <svg class="response-picker-brain" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 5a4 4 0 0 0-7-2 4 4 0 0 0-3 7 4 4 0 0 0 2 7 4 4 0 0 0 8 2V5Z
+                      M12 5a4 4 0 0 1 7-2 4 4 0 0 1 3 7 4 4 0 0 1-2 7 4 4 0 0 1-8 2M6 8l3 2m6 4 3-2"/>
+                  </svg>
+                  <span id="response-picker-summary">Provider / Model / Medium</span>
+                </button>
+                <div class="response-picker-panel" id="response-picker-panel" role="dialog"
+                  aria-label="Provider, model, and thinking options" hidden>
               <div class="selector-wrapper">
+                <span class="response-picker-label">Provider</span>
                 <select id="select-provider" aria-label="AI provider" style="display: none;">
                   <option value="">Provider...</option>
                 </select>
@@ -219,6 +233,7 @@
                 </div>
               </div>
               <div class="selector-wrapper">
+                <span class="response-picker-label">Model</span>
                 <select id="select-model" aria-label="AI model" style="display: none;">
                   <option value="">Model...</option>
                 </select>
@@ -239,7 +254,7 @@
                 </div>
               </div>
               <div class="composer-executor-control composer-effort-control">
-                <span class="composer-control-label">Effort</span>
+                <span class="response-picker-label">Thinking</span>
                 <select id="select-reasoning-effort" aria-label="Reasoning effort for the next message"
                   title="Choose response depth and latency" hidden>
                   <option value="low">Low</option>
@@ -266,6 +281,8 @@
                         data-effort="xhigh" title="Use the deepest available analysis">Extra high</button></li>
                     </ul>
                   </div>
+                </div>
+              </div>
                 </div>
               </div>
               <button type="button" class="composer-mode-toggle composer-advanced-toggle"

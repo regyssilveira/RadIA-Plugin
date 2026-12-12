@@ -1,4 +1,5 @@
 const test = require('node:test');
+const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -103,4 +104,61 @@ test('welcome actions prepare requests without sending automatically', () => {
     chatJs,
     /welcome-action-btn[\s\S]{0,500}postMessageToDelphi\(\{ action: 'send_prompt'/u
   );
+});
+
+
+test('combined response picker summarizes choices and restores keyboard focus', () => {
+  const attributes = {};
+  let focused = '';
+  let filtered = null;
+  const context = {
+    selectProvider: { selectedOptions: [{ textContent: 'OpenAI' }] },
+    selectModel: { selectedOptions: [{ textContent: 'model-example' }] },
+    reasoningEffortSelector: { selectedOptions: [{ textContent: 'High' }] },
+    responsePickerSummary: { textContent: '' },
+    responsePickerTrigger: {
+      setAttribute: (key, value) => { attributes[key] = value; },
+      focus: () => { focused = 'trigger'; }
+    },
+    responsePickerPanel: { hidden: true },
+    modelSearchInput: { value: 'old search', focus: () => { focused = 'search'; } },
+    filterModels: query => { filtered = query; }
+  };
+  const helpers = chatJs.slice(chatJs.indexOf('function updateResponsePickerSummary()'),
+    chatJs.indexOf("responsePickerTrigger.addEventListener('click'"));
+  vm.runInNewContext(helpers, context);
+  context.updateResponsePickerSummary();
+  assert.equal(context.responsePickerSummary.textContent, 'OpenAI / model-example / High');
+  assert.match(attributes['aria-label'], /OpenAI \/ model-example \/ High/u);
+  context.setResponsePickerOpen(true);
+  assert.equal(context.responsePickerPanel.hidden, false);
+  assert.equal(attributes['aria-expanded'], 'true');
+  assert.equal(filtered, '');
+  assert.equal(focused, 'search');
+  context.setResponsePickerOpen(false, true);
+  assert.equal(context.responsePickerPanel.hidden, true);
+  assert.equal(attributes['aria-expanded'], 'false');
+  assert.equal(focused, 'trigger');
+});
+
+test('combined response picker contains all choices and constrains narrow layouts', () => {
+  const picker = chatHtml.split('id="response-picker"')[1].split('id="btn-composer-advanced"')[0];
+  for (const id of ['select-provider', 'select-model', 'select-reasoning-effort', 'model-search-input']) {
+    assert.ok(picker.includes(`id="${id}"`));
+  }
+  assert.match(picker, /aria-haspopup="dialog"/u);
+  assert.match(picker, /response-picker-brain/u);
+  assert.match(chatCss, /width: min\(360px, calc\(100vw - 32px\)\)/u);
+  assert.match(chatCss, /max-height: min\(65vh, 460px\)/u);
+  assert.match(chatJs, /responsePickerTrigger.disabled = requestInProgress/u);
+});
+
+
+test('combined picker is explained in the guide and central settings reference', () => {
+  for (const suffix of ['', '.en']) {
+    for (const name of ['guides/user_guide_chat_sessions', 'reference/settings_reference']) {
+      const content = fs.readFileSync(`docs/${name}${suffix}.md`, 'utf8');
+      for (const label of ['Provider', 'Model', 'Thinking']) assert.ok(content.includes(label));
+    }
+  }
 });

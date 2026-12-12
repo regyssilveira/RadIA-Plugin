@@ -12,6 +12,10 @@ Chat keeps its page when moving or resizing the window. See
 for blank-content recovery and in-memory state limits.
 
 
+The brain-icon menu in the footer combines **Provider**, **Model**, and **Thinking**. See
+[choosing a model](../guides/user_guide_chat_sessions.en.md#choosing-provider-model-and-thinking-effort).
+
+
 ## Providers
 
 | Option | When to use | Effect and care |
