@@ -68,6 +68,9 @@ O coletor de cobertura precisa estar disponível localmente. O build prefere `Co
 ignora arquivos de nuvem offline e rejeita sucesso sem um novo relatório de cobertura. Nunca reutilize
 um relatório antigo como evidência da release.
 
+O smoke de consentimento para operações compatíveis seleciona **Allow category** e exige que a ação esteja
+habilitada. Ele não pode substituir essa opção pela permissão mais ampla **Trust session**.
+
 O workflow `SonarQube release gate` do GitHub Actions é uma repetição manual opcional, dependente de um
 runner Windows `self-hosted` registrado e disponível. Ele não é disparado por push, pull request ou tag,
 não substitui o gate local e nunca deve bloquear uma release enquanto aguarda infraestrutura externa.

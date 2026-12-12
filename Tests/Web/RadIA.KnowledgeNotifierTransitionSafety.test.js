@@ -64,7 +64,7 @@ test('project-transition smoke proves bounded session consent reuse', () => {
     /Invoke-RadIAToolSequenceWithSessionConsent/u
   );
   assert.match(transitionSmokeSource, /IsWindowEnabled/u);
-  assert.match(transitionSmokeSource, /"Allow session"/u);
+  assert.match(transitionSmokeSource, /"Allow category"/u);
   assert.match(
     transitionSmokeSource,
     /A compatible tool requested redundant session consent/u

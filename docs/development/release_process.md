@@ -67,6 +67,9 @@ The coverage collector must be locally available. The build prefers `CodeCoverag
 offline cloud placeholders, and rejects success without a newly generated coverage report. Never reuse
 an older report as release evidence.
 
+Compatible-operation consent smoke selects the current **Allow category** action and requires it to be
+enabled. It must not substitute the broader **Trust session** action when category consent is unavailable.
+
 The GitHub Actions `SonarQube release gate` workflow is an optional manual repetition that depends on an
 available registered Windows `self-hosted` runner. Pushes, pull requests, and tags do not start it. It
 does not replace the local gate and must never block a release while waiting for external infrastructure.

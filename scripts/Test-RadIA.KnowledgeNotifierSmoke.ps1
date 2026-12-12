@@ -893,13 +893,13 @@ function Invoke-RadIAToolSequenceWithSessionConsent {
         )
         $allowSessionButton = [RadIAWindowNative]::FindChildByText(
             $consentWindow,
-            "Allow session"
+            "Allow category"
         )
         if ($allowSessionButton -eq [IntPtr]::Zero -or
             -not [RadIAWindowNative]::IsWindowEnabled(
                 $allowSessionButton
             )) {
-            throw "Allow session is unavailable for the compatible sequence."
+            throw "Category session consent is unavailable for the compatible sequence."
         }
         [void][RadIAWindowNative]::PostMessage(
             $allowSessionButton,
