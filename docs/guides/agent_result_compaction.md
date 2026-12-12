@@ -1,89 +1,88 @@
-# Compactação e recuperação de resultados do agente
+# Agent result compaction and recovery
 
-O RTK interno do RadIA reduz resultados extensos antes da próxima decisão do modelo. Enquanto retido,
-o resultado integral é a fonte de verdade e pode ser recuperado sem repetir build, teste, Git ou
-outra ferramenta.
+RadIA's internal RTK reduces large results before the model's next decision. While retained, the
+complete result remains the source of truth and can be recovered without repeating a build, test,
+Git, or other tool.
 
-## Configuração
+## Configuration
 
-Abra **Tools > Options > Rad IA > General / Logs**.
+Open **Tools > Options > Rad IA > General / Logs**.
 
-| Perfil | Comportamento |
+| Profile | Behavior |
 |---|---|
-| `Off` | Envia o resultado integral e desativa envelopes de orçamento. Use para rollback ou diagnóstico. |
-| `Conservative` | Compacta resultados elegíveis e preserva uma margem maior de contexto. |
-| `Balanced` | Padrão recomendado. Usa o mesmo compactador determinístico e um orçamento menor. |
+| `Off` | Sends complete results and disables budget envelopes. Use for rollback or diagnosis. |
+| `Conservative` | Compacts eligible results and keeps a larger context margin. |
+| `Balanced` | Recommended default. Uses the deterministic compactor with a smaller budget. |
 
-**Maximum agent decision context characters** aceita de 16.000 a 1.000.000 caracteres; o padrão é
-120.000. `RADIA_RESULT_COMPACTION_PROFILE` pode sobrescrever temporariamente o perfil persistido.
+**Maximum agent decision context characters** accepts 16,000 through 1,000,000 characters; the
+default is 120,000. `RADIA_RESULT_COMPACTION_PROFILE` can temporarily override the persisted profile.
 
-O RTK trabalha junto com o contexto incremental: cada decisão recebe somente as quatro etapas mais
-recentes, um resumo periódico e referências recuperáveis. O catálogo de tools também é filtrado por
-capacidade e objetivo. O histórico conversacional não é reenviado ao planejador; o objetivo atual e
-o estado auditado são a fonte de verdade da decisão.
+RTK works with incremental context: each decision receives only the four most recent steps, a periodic
+summary, and recoverable references. The tool catalog is filtered by capability and objective.
+Conversational history is not resent to the planner; the current objective and audited state are its
+source of truth.
 
-## Regras atuais
+## Current rules
 
-- DUnitX remove ANSI, agrupa linhas consecutivas repetidas e preserva início, fim, failures e errors.
-- Git diff preserva headers e início/fim de diffs extensos.
-- Build preserva errors e fatals e limita mensagens rotineiras.
-- Knowledge limita conteúdo extenso, preservando arquivo, score e proveniência.
-- Ferramentas sem regra conhecida usam passthrough.
-- A projeção só é aplicada quando fica menor que o JSON original.
-- Falha de parsing ou validação usa fallback automático para o JSON original.
-- Árvores de controles em execução preferem paths semânticos e removem duplicatas nativas quando ambas
-  representam o mesmo formulário, sem eliminar a raiz da janela.
+- DUnitX strips ANSI, groups consecutive repeated lines, and preserves the beginning, tail, failures,
+  and errors.
+- Git diff preserves headers and the beginning and tail of large diffs.
+- Build preserves errors and fatals while limiting routine messages.
+- Knowledge limits large content while preserving file, score, and provenance.
+- Tools without a known rule pass through unchanged.
+- A projection is applied only when it is smaller than the original JSON.
+- Parsing or validation failure falls back to the original JSON.
+- Runtime control trees prefer semantic paths and remove native duplicates when both represent the same
+  form, without removing the window root.
 
-## Preservação e recuperação
+## Preservation and recovery
 
-Resultados integrais são armazenados por sessão e etapa, com SHA-256 e gravação atômica. Cada sessão
-mantém os 100 artefatos mais recentes dentro de 64 Mi caracteres; ao atingir um limite, remove os
-mais antigos sem bloquear novas execuções. Cada artefato aceita 8 Mi caracteres. Artefatos também
-expiram após 14 dias e a limpeza ocorre ao carregar o plugin.
+Complete results are stored by session and step with SHA-256 and atomic writes. A session keeps its
+100 newest artifacts within 64 Mi characters; reaching either limit evicts the oldest artifacts
+instead of blocking new runs. An artifact accepts 8 Mi characters. Artifacts also expire after 14
+days and cleanup runs when the plugin loads.
 
-O contexto compactado informa `artifactId`, hash, tamanho e `fullResultAvailable`. O agente pode usar:
+Compacted context reports `artifactId`, hash, size, and `fullResultAvailable`. The agent can use:
 
-- `GetToolResultSummary`, para confirmar hash, tamanho e etapa;
-- `GetToolResultRange`, para recuperar até 4.096 caracteres por chamada.
+- `GetToolResultSummary` to confirm hash, size, and step;
+- `GetToolResultRange` to recover up to 4,096 characters per call.
 
-Uma resposta com `hasMore=false` encerra a recuperação daquele intervalo. O RadIA não transforma o
-resultado dessa ferramenta em outro artefato e, se o modelo repetir imediatamente a mesma leitura,
-devolve uma orientação estruturada para continuar a validação funcional. Uma nova repetição ainda é
-interrompida pelo limite de segurança.
+A response with `hasMore=false` completes recovery for that range. RadIA does not turn this tool result
+into another artifact and, if the model immediately repeats the same read, returns structured guidance
+to continue functional validation. A further repetition is still stopped by the safety limit.
 
-As ferramentas respeitam a sessão ativa, rejeitam traversal, spoofing de sessão e ranges inválidos.
-Checkpoints, replay, UI e validation gates preservam a referência. Após a retenção remover um
-artefato antigo, as ferramentas informam que ele não está mais disponível.
+Both tools enforce the active session and reject traversal, session spoofing, and invalid ranges.
+Checkpoints, replay, UI, and validation gates preserve the reference. After retention evicts an old
+artifact, the retrieval tools report that it is no longer available.
 
-## Métricas e diagnóstico
+## Metrics and diagnostics
 
-`/status agent` e `GetRadIAStatus` mostram perfil, recuperação e limite de contexto. O log sanitizado
-`AgentTokens` separa caracteres de contexto e catálogo, além de registrar `history=state-only` para
-confirmar que o histórico conversacional não foi reenviado. O snapshot de decisão agrega somente
-contagens, duração e nome da regra; não registra código, prompts, argumentos ou secrets.
+`/status agent` and `GetRadIAStatus` report the profile, recovery availability, and context limit. The
+sanitized `AgentTokens` log separates context and catalog characters and records
+`history=state-only` to confirm conversational history was not resent. Decision snapshots aggregate
+counts, duration, and rule name only; they do not store code, prompts, arguments, or secrets.
 
-Quando uma execução inicia, aguarda aprovação, termina, pausa ou falha, o log local também recebe um
-evento `agentRunSummary`. Ele registra somente o identificador irreversível da execução, estado, motivo
-normalizado de parada, duração, decisões, tools, falhas, repetições, recuperações e rejeições de validação.
-Tokens aparecem apenas como contadores informados pelo provedor; `usageStatus=unknown` deixa explícito
-quando essa informação não existe. Objetivo, prompt, argumentos, resultados, caminhos e identificadores
-originais de sessão ou projeto nunca fazem parte desse evento.
+When a run starts, awaits approval, completes, pauses, or fails, the local log also receives an
+`agentRunSummary` event. It contains only an irreversible run identifier, state, normalized stop reason,
+duration, decisions, tools, failures, repetitions, recoveries, and validation rejections. Token values are
+provider-reported counters only; `usageStatus=unknown` explicitly identifies unavailable usage. The event
+never contains the objective, prompt, arguments, results, paths, or original session and project identifiers.
 
-Os motivos estáveis distinguem conclusão, aprovação pendente, pausa, cancelamento, decisão ausente ou
-parcial, plano inválido, tool vazia, chamada repetida e limites de duração, tokens ou custo. Essa
-classificação é independente da mensagem legível apresentada ao usuário.
+Stable reasons distinguish completion, pending approval, pause, cancellation, a missing or partial decision,
+an invalid plan, an empty tool, a repeated call, and duration, token, or cost limits. This classification is
+independent from the human-readable message shown to the user.
 
-Os valores incluem `completed`, `awaitingApproval`, `paused`, `cancelled`, `agentReportedFailure`,
-`planFailure`, `emptyToolName`, `repeatedToolCall`, `durationLimit`, `tokenBudget` e `costBudget`.
+Values include `completed`, `awaitingApproval`, `paused`, `cancelled`, `agentReportedFailure`, `planFailure`,
+`emptyToolName`, `repeatedToolCall`, `durationLimit`, `tokenBudget`, and `costBudget`.
 
-Quando uma chamada idêntica e consecutiva repete uma tool que acabou de retornar sucesso, o runtime
-reutiliza a evidência anterior e não executa a tool novamente. O passo auditável informa
-`successful_result_already_available`; `suppressedToolCallCount` mede a economia real. Uma chamada que
-falhou continua elegível a nova tentativa, e o limite estrito configurado pelo usuário continua prevalecendo.
+When an identical consecutive call repeats a tool that has just succeeded, the runtime reuses the prior
+evidence and does not execute the tool again. The auditable step reports
+`successful_result_already_available`, while `suppressedToolCallCount` measures the actual saving. A failed
+call remains eligible for retry, and a strict user-configured repetition limit still takes precedence.
 
-### Baseline de eficiência
+### Efficiency baseline
 
-Com o logging habilitado, gere um baseline sanitizado das execuções mais recentes:
+With logging enabled, generate a sanitized baseline from the latest runs:
 
 ```powershell
 powershell.exe -ExecutionPolicy Bypass -File scripts\Measure-RadIA.AgentEfficiency.ps1 `
@@ -92,7 +91,7 @@ powershell.exe -ExecutionPolicy Bypass -File scripts\Measure-RadIA.AgentEfficien
   -OutputPath Output\AgentEfficiencyBaseline.json
 ```
 
-Para comparar outra amostra do mesmo fluxo, provedor, modelo e configuração:
+Compare another sample of the same workflow, provider, model, and configuration:
 
 ```powershell
 powershell.exe -ExecutionPolicy Bypass -File scripts\Measure-RadIA.AgentEfficiency.ps1 `
@@ -102,13 +101,13 @@ powershell.exe -ExecutionPolicy Bypass -File scripts\Measure-RadIA.AgentEfficien
   -OutputPath Output\AgentEfficiencyCurrent.json
 ```
 
-O agregador usa somente o último resumo de cada execução, sem exportar `runId` ou caminhos. Ele mede
-decisões, tools executadas e suprimidas, repetições recuperadas, duração, latência até a primeira decisão
-e tokens reportados. Execuções com `usageStatus=unknown` não entram na média de tokens, evitando apresentar
-ausência de medição como zero. `PairingKey` identifica a mesma combinação de cenário, provider, modelo e
-configuração; somente seu hash truncado aparece na evidência.
+The aggregator uses only the latest summary for each run without exporting `runId` values or paths. It
+measures decisions, executed and suppressed tools, recovered repetitions, duration, first-decision latency,
+and reported tokens. Runs with `usageStatus=unknown` are excluded from token averages, so unavailable usage
+is never shown as zero. `PairingKey` identifies the same scenario, provider, model, and configuration; only
+its truncated hash is written to evidence.
 
-Depois de capturar duas amostras com a mesma chave e o mesmo número de execuções, aplique o gate relativo:
+After capturing two samples with the same key and run count, apply the relative gate:
 
 ```powershell
 powershell.exe -ExecutionPolicy Bypass -File scripts\Test-RadIA.AgentEfficiencyGate.ps1 `
@@ -117,15 +116,15 @@ powershell.exe -ExecutionPolicy Bypass -File scripts\Test-RadIA.AgentEfficiencyG
   -OutputPath Output\AgentEfficiencyGate.json
 ```
 
-Por padrão, cada amostra precisa ter pelo menos 20 execuções, responsividade medida em todas elas e uso de
-tokens reportado na mesma quantidade não nula. O gate rejeita aumentos superiores a 20% em duração ou
-latência da primeira decisão e superiores a 10% em decisões, tools ou tokens. Os limites são parâmetros
-explícitos do script; não use chaves diferentes nem reduza a amostra para fazer uma regressão passar.
+By default, each sample must contain at least 20 runs, measure responsiveness in every run, and report token
+usage for the same non-zero run count. The gate rejects increases above 20% for duration or first-decision
+latency and above 10% for decisions, tools, or tokens. Thresholds are explicit script parameters; do not use
+different keys or shrink the sample to make a regression pass.
 
-O benchmark reproduzível é executado com:
+Run the reproducible benchmark with:
 
 ```powershell
 powershell.exe -ExecutionPolicy Bypass -File scripts\Test-RadIA.ResultCompaction.ps1
 ```
 
-Evidências históricas de viabilidade permanecem disponíveis no histórico Git e no GitHub Releases.
+Historical viability evidence remains available through Git history and GitHub Releases.

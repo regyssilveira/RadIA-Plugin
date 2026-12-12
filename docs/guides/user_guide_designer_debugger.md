@@ -1,84 +1,70 @@
-# Guia do Form Designer e debugger agentivos
+# Agentic Form Designer and debugger guide
 
-## Timeline orientada a eventos
+## Event-driven timeline
 
-`GetDebugTimeline` registra notificações da Open Tools API em vez de consultar o debugger
-continuamente. Informe o último `sequence` recebido em `sinceSequence` para buscar apenas eventos
-novos. Cada item contém `timestampUtc`, `kind`, `processId`, `state` e `details`.
-
-```json
-{
-  "sinceSequence": 12,
-  "maxCount": 100
-}
-```
-
-A trilha persistente fica em `.radia/debug/timeline.jsonl` no projeto ativo.
+`GetDebugTimeline` records Open Tools API notifications instead of continuously polling the
+debugger. Pass the last received `sequence` as `sinceSequence` to retrieve only new events. Each
+item contains its UTC timestamp, kind, process, state, and details. A persistent JSON Lines trail
+is stored at `.radia/debug/timeline.jsonl` in the active project.
 
 ## Form Designer
 
-As ferramentas do Designer operam sobre o formulário ativo na IDE. Elas podem consultar
-componentes, propriedades, eventos e layout, além de preparar mutações revisáveis.
+Designer tools operate on the active form. They can inspect components, properties, events, and
+layout and prepare reviewable mutations.
 
-Exemplos:
+Examples:
 
-- “Liste os componentes e a hierarquia do formulário.”
-- “Mostre propriedades publicadas deste botão.”
-- “Prepare a alteração do `Caption`, sem aplicar.”
-- “Associe este evento a um método existente.”
-- “Alinhe os componentes selecionados e mostre o preview.”
+- “List the components and hierarchy of this form.”
+- “Show the published properties of this button.”
+- “Prepare a `Caption` change without applying it.”
+- “Bind this event to an existing method.”
+- “Align the selected components and show a preview.”
 
-Uma mutação valida o formulário, o componente e o valor-base. Se o Designer mudou desde o preview,
-a operação é recusada. Alterações devem ocorrer na thread principal da IDE e passar por
-consentimento.
+A mutation validates the form, component, and base value. RadIA rejects the operation if the
+Designer changed after preview. Changes run on the IDE main thread and require consent.
 
 ## Debugger
 
-As ferramentas do debugger consultam estado, processo, thread, localização atual, breakpoints,
-expressões e watches. Ferramentas de controle podem iniciar, continuar, pausar ou encerrar uma
-sessão quando o estado da IDE permitir.
+Debugger tools inspect state, process, thread, current location, breakpoints, expressions, and
+watches. Control tools can start, continue, pause, or stop a session when IDE state permits.
 
-Exemplos:
+Examples:
 
-- “Mostre o estado atual do debugger.”
-- “Adicione um breakpoint na linha atual.”
-- “Avalie `LResult` no frame atual.”
-- “Adicione `FClient.Connected` aos watches.”
-- “Continue a execução.”
+- “Show the current debugger state.”
+- “Add a breakpoint on the current line.”
+- “Evaluate `LResult` in the current frame.”
+- “Add `FClient.Connected` to watches.”
+- “Continue execution.”
 
-Cada comando possui precondições. Avaliação exige processo pausado e contexto válido; continuar
-exige uma sessão ativa; algumas alterações de breakpoint não são aceitas durante transições.
+Evaluation requires a paused process and valid context. Continue requires an active session, and
+some breakpoint changes are unavailable during debugger transitions.
 
-### Breakpoints avançados no Delphi 12 e 13
+### Advanced breakpoints in Delphi 12 and 13
 
-Antes de configurar um breakpoint avançado, o RadIA executa
-`GetAdvancedBreakpointCapabilities`. A matriz efetiva para os dois Delphis suportados é:
+Before configuring an advanced breakpoint, RadIA runs
+`GetAdvancedBreakpointCapabilities`. The effective matrix for both supported Delphi versions is:
 
-| Recurso | Estado | Observação |
+| Capability | Status | Notes |
 |---|---|---|
-| Condição | Disponível | Usa a expressão nativa do breakpoint da IDE. |
-| Hit count | Disponível | `0` desativa; valores positivos usam o contador nativo. |
-| Logpoint | Disponível | Pode registrar mensagem, expressão, resultado e frames sem interromper quando `break=false`. |
-| Condição de thread | Disponível | Aceita o identificador ou nome reconhecido pelo debugger. |
-| Filtro global de exceções | Indisponível | A OTA não expõe uma API global confiável; o RadIA informa a limitação e não simula o recurso. |
+| Condition | Available | Uses the IDE breakpoint's native expression. |
+| Hit count | Available | `0` disables it; positive values use the native counter. |
+| Logpoint | Available | Can log a message, expression, result, and frames without stopping when `break=false`. |
+| Thread condition | Available | Accepts the identifier or name recognized by the debugger. |
+| Global exception filters | Unavailable | OTA exposes no reliable global API; RadIA reports the limitation and does not simulate it. |
 
-Crie primeiro um breakpoint com `AddBreakpoint`. Depois peça em linguagem natural, por exemplo:
+Create a breakpoint with `AddBreakpoint` first. Then ask in natural language, for example:
 
-- “Pare nesta linha somente quando `OrderId = 42`.”
-- “Ignore as quatro primeiras passagens e pare na quinta.”
-- “Registre `Customer.Name` e quatro frames sem interromper.”
+- “Stop here only when `OrderId = 42`.”
+- “Skip the first four hits and stop on the fifth.”
+- “Log `Customer.Name` and four frames without stopping.”
 
-`ConfigureBreakpoint` altera apenas os campos pedidos, preserva os demais e retorna
-`previousConfiguration`, `inverseTool` e `inverseArguments`. Assim, a mesma ferramenta restaura a
-configuração anterior após novo consentimento. `ListBreakpoints` mostra condição, contadores,
-ações de log e thread efetivos.
+`ConfigureBreakpoint` changes only requested fields, preserves the others, and returns
+`previousConfiguration`, `inverseTool`, and `inverseArguments`. The same tool can therefore restore
+the previous configuration after new consent. `ListBreakpoints` shows effective conditions, counters,
+log actions, and thread filters.
 
-## Segurança
+## Safety
 
-- Comandos de controle e mutação exigem consentimento.
-- Resultados são limitados e sanitizados.
-- Erros OTA resultam em falha segura, sem repetição automática de comandos.
-- O shutdown cancela solicitações pendentes.
-
-Nunca presuma que um comando foi executado: confirme o resultado estruturado e o estado posterior
-da IDE.
+Control and mutation commands require consent. Results are bounded and sanitized, OTA failures are
+reported safely, and shutdown cancels pending requests. Always confirm the structured result and
+the resulting IDE state.

@@ -1,13 +1,13 @@
-# New Project Wizard determinístico
+# Deterministic New Project Wizard
 
-O New Project Wizard do RadIA executa a criação como uma operação em duas fases:
+The RadIA New Project Wizard performs creation as a two-phase operation:
 
-1. gerar e revisar um manifesto determinístico, sem modificar o disco;
-2. após aprovação, materializar em staging e publicar a pasta como uma transação.
+1. generate and review a deterministic manifest without modifying disk;
+2. after approval, materialize in staging and publish the folder as a transaction.
 
 ## Templates
 
-O engine atual possui templates para:
+The current engine includes templates for:
 
 - Console;
 - VCL;
@@ -17,89 +17,83 @@ O engine atual possui templates para:
 - DUnitX;
 - Windows Service.
 
-Cada solicitação contém nome Pascal válido, versão Delphi (`23.0` ou `37.0`) e plataformas
-Windows (`Win32`, `Win64` ou ambas). A ordem, caixa e repetição das plataformas são normalizadas.
-Para a mesma solicitação, paths, conteúdo, hashes, ID do template e GUID do projeto são idênticos.
+Each request contains a valid Pascal name, Delphi version (`23.0` or `37.0`), and Windows
+platforms (`Win32`, `Win64`, or both). Platform order, casing, and duplicates are normalized. The
+same request always produces identical paths, content, hashes, template ID, and project GUID.
 
-### Depuração pronta desde a criação
+### Ready to debug after creation
 
-Todo projeto gerado recebe uma configuração `Debug` com símbolos embutidos, DCUs de depuração,
-stack frames e otimização desativada. Assim, breakpoints de código-fonte podem ser usados logo
-depois de `Create & Open`, sem editar manualmente o `.dproj`. A configuração `Release` permanece
-separada para builds otimizados.
+Every generated project receives a `Debug` configuration with embedded symbols, debug DCUs,
+stack frames, and optimization disabled. Source breakpoints therefore work immediately after
+`Create & Open`, without manually editing the `.dproj`. The `Release` configuration remains
+separate for optimized builds.
 
-Os `.dproj` gerados resolvem a RTL e as DCUs do Delphi por `$(BDS)\lib\$(Platform)\release`, pois
-essa variável é definida pelo `rsvars.bat` carregado pela IDE. Projetos DUnitX também incluem
-`$(BDS)\source\DUnitX` no search path para que a validação funcione em instalações limpas do
-Delphi 12 e 13.
+Generated `.dproj` files resolve the Delphi RTL and DCUs through
+`$(BDS)\lib\$(Platform)\release`, because that variable is defined by the `rsvars.bat` loaded by
+the IDE. DUnitX projects also include `$(BDS)\source\DUnitX` in the search path so validation works
+on clean Delphi 12 and 13 installations.
 
 ## Preview
 
-O preview JSON contém:
+The JSON preview contains:
 
-- versão do schema;
-- ID canônico do template;
-- nome e tipo do projeto;
-- versão Delphi;
-- plataformas;
-- path, tamanho UTF-8 e SHA-256 de cada arquivo.
+- schema version;
+- canonical template ID;
+- project name and type;
+- Delphi version;
+- platforms;
+- path, UTF-8 size, and SHA-256 for every file.
 
-O preview não inclui o conteúdo dos arquivos. A tela `RadIA New Project...`, disponível no menu
-`Ferramentas > RadIA > RadIA New Project...`, apresenta esse manifesto antes de habilitar a criação.
+The preview does not include file contents. `Tools > RadIA > RadIA New Project...` displays this
+manifest before creation is enabled.
 
-## Uso visual sem projeto aberto
+## Visual use without an open project
 
-1. Abra `Ferramentas > RadIA > RadIA New Project...`.
-2. Informe nome, template, versão Delphi e plataformas.
-3. Use `Browse...` para escolher a raiz autorizada.
-4. Clique em `Preview` e revise o manifesto.
-5. Clique em `Create & Open`.
+Enter the project name, template, Delphi version, and platforms; select an authorized root through
+the native `Browse...` dialog; review the preview; then choose `Create & Open`. The root field is
+read-only, so a path typed or suggested by an AI never grants access. Changing any option
+invalidates the previous preview. If opening the committed project fails, RadIA rolls it back.
 
-O campo da raiz é somente leitura: digitar ou receber um path da IA não concede autorização.
-Qualquer mudança nas opções invalida o preview anterior. O commit materializa exatamente o
-manifesto revisado e abre o `.dproj`; se a abertura falhar, o projeto criado é revertido.
+## Agent Runtime and MCP tools
 
-## Tools do Agent Runtime e MCP
+The transactional flow is available through the protected registry shared by agent mode and MCP:
 
-O fluxo transacional está disponível no mesmo registro protegido usado pelo modo agente e pelo MCP:
+- `PreviewProjectTemplate` validates the request and returns the manifest and a `previewId` without writing;
+- `CreateProjectFromTemplate` accepts only the `previewId`, requires structural-write consent, and publishes
+  exactly the reviewed project;
+- `RevertCreatedProject` accepts the same `previewId` and removes the project created by the transaction.
+- `OpenCreatedProject` opens the committed `.dproj` on the IDE main thread.
+- `ValidateCreatedProject` opens and builds the project; on failure, it closes modules and rolls back.
 
-- `PreviewProjectTemplate` valida a solicitação e retorna o manifesto e um `previewId`, sem escrever no disco;
-- `CreateProjectFromTemplate` recebe somente o `previewId`, exige consentimento para escrita estrutural e
-  publica exatamente o projeto revisado;
-- `RevertCreatedProject` recebe o mesmo `previewId` e remove o projeto criado pela transação.
-- `OpenCreatedProject` abre o `.dproj` confirmado na thread principal da IDE.
-- `ValidateCreatedProject` abre e compila o projeto; em falha, fecha os módulos e executa rollback.
+All calls pass through the policy executor, so they are audited, honor consent, and inherit execution limits.
+Tool destinations must remain inside the active project root. Authorization without an open project
+is a separate capability available only to the visual wizard after explicit folder selection.
 
-Todas passam pelo executor de políticas, portanto geram auditoria, respeitam consentimento e herdam os
-limites de execução. O destino das tools precisa estar dentro da raiz do projeto ativo. A capacidade
-de autorizar uma raiz sem projeto aberto é separada e acessível somente pela tela visual após
-seleção explícita do usuário.
+## Filesystem transaction
 
-## Transação de filesystem
+After approval, files are written into a temporary sibling folder suffixed with
+`.radia-stage-<GUID>`. The destination remains intact and empty during this phase.
 
-Depois da aprovação, os arquivos são gravados em uma pasta irmã temporária com sufixo
-`.radia-stage-<GUID>`. A pasta de destino continua intacta e vazia durante essa fase.
+Commit renames staging into the destination. If a later validation fails, rollback removes the
+published project in full and restores an empty folder when it existed before. Destroying a
+prepared transaction also removes staging.
 
-O commit usa rename da pasta de staging para o destino. Se uma validação posterior falhar, rollback
-remove integralmente o projeto publicado e restaura a pasta vazia quando ela já existia. Destruir
-uma transação apenas preparada também remove o staging.
+Non-empty destinations, filesystem roots, existing files, and paths escaping staging are rejected.
 
-Destinos não vazios, raízes de filesystem, arquivos existentes e paths que escapem do staging são
-recusados.
+## Integration status
 
-## Estado de integração
+The engine, preview, transaction, visual UI, option selection, and no-project authorized root
+selection are implemented. Visual authorization does not broaden agent or MCP tool permissions.
 
-Engine, preview, transação, tela visual, opções e seleção autorizada sem projeto ativo estão
-implementados. A concessão visual não amplia a autorização das tools.
+Beyond unit tests, `scripts/Test-RadIA.GeneratedProjects.ps1` generates the templates through the
+real engine and builds every `.dproj`. A VCL calculator uses the `essential` profile by default,
+which generates and builds only the requested application. The `complete` profile, or `custom` with
+the `dunitx` option, adds the companion project, exposes its executable in the preview, and enables
+the five operation and division-by-zero tests through the RadIA runner. These extras are included
+only after an explicit user request or choice. The current matrix covers Delphi 12 Win32 and Delphi
+13 Win32/IDE64.
 
-Além dos testes unitários, `scripts/Test-RadIA.GeneratedProjects.ps1` gera os templates usando o
-engine real e compila cada `.dproj`. Uma calculadora VCL usa o perfil `essential` por padrão, que
-gera e compila somente a aplicação solicitada. O perfil `complete`, ou o perfil `custom` com a opção
-`dunitx`, acrescenta o projeto companion, expõe seu executável no preview e permite executar os cinco
-testes de operações e divisão por zero pelo runner do RadIA. Esses adicionais só entram após pedido
-ou escolha explícita do usuário. A matriz vigente abrange Delphi 12 Win32 e Delphi 13 Win32/IDE64.
-
-A especificação de calculadora aceita `schemaVersion: 2` e o recurso
-`features.operationHistory`. Quando `enabled` é verdadeiro, preview e criação preservam a lista de
-operações e a ação de limpeza. A matriz de release executa a aplicação, registra `2 + 3 = 5` no
-histórico e confirma que **Clear history** deixa a lista vazia nos três alvos suportados.
+The calculator specification accepts `schemaVersion: 2` and the `features.operationHistory`
+feature. When `enabled` is true, preview and creation preserve the operation list and its clear
+action. The release matrix runs the application, records `2 + 3 = 5` in history, and confirms that
+**Clear history** leaves the list empty on all three supported targets.

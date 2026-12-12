@@ -1,88 +1,88 @@
 # RadIA Doctor
 
-O comando `/doctor` é o ponto inicial quando o RadIA está instalado, mas alguma capacidade não
-funciona. Ele executa um diagnóstico local somente leitura, não envia credenciais ao modelo e não
-altera a IDE, o projeto ou configurações.
+The `/doctor` command is the starting point when RadIA is installed but a capability does not work.
+It runs a read-only local diagnostic, sends no credentials to a model, and changes no IDE, project,
+or configuration state.
 
-Antes de uma mensagem comum ser enviada, o chat também executa um preflight local da rota efetiva.
-Se faltar provider, autenticação ou uma CLI realmente exigida pela rota, o envio é interrompido e o
-RadIA mostra **Open Settings** e **Run /doctor**. O texto original permanece no campo para nova
-tentativa. Nenhuma instalação começa nesse diagnóstico.
+Before a regular message is sent, chat also runs a local preflight for the effective route. If the
+provider, authentication, or a CLI actually required by that route is missing, sending stops and
+RadIA shows **Open Settings** and **Run /doctor**. The original text remains in the composer for a
+retry. This diagnostic never starts an installation.
 
-O npm nunca é requisito geral do RadIA. Quando uma rota exige uma CLI ausente, o usuário pode
-selecionar um executável portátil completo com **Browse**, aceitar opcionalmente a instalação guiada
-e seus pré-requisitos, ou escolher uma rota nativa por API que não dependa de CLI, npm ou MCP.
+npm is never a general RadIA requirement. When a route requires a missing CLI, users can select a
+full portable executable with **Browse**, optionally accept guided installation and its displayed
+prerequisites, or choose a native API route that does not depend on CLI, npm, or MCP.
 
-## O que é avaliado
+## What it evaluates
 
-| Área | O que o doctor confirma | Quando exige atenção |
+| Area | What the doctor confirms | When it needs attention |
 |---|---|---|
-| Rota efetiva | Orquestração, transporte do provider, CLI efetiva e necessidade de MCP | A configuração visual não corresponde às dependências reais |
-| Provider | Provider ativo e método de autenticação configurado | API key, URL local ou rota de autenticação ausente |
-| CLI | Executável resolvido pelo mesmo catálogo usado pelo chat | A rota efetiva exige CLI e o arquivo não foi encontrado |
-| MCP | Ponte e configuração do cliente | Somente quando o executor externo depende de MCP |
-| Terminal | Disponibilidade do ConPTY | O Windows não oferece o transporte interativo |
-| Chat | Presença de HTML, CSS e JavaScript instalados | Recursos web ausentes ou instalação incompleta |
-| Tools | Catálogo interno e `GetIDEState` | O pacote não registrou a primeira tool somente leitura |
-| MCP externo | Servidores habilitados, conexões, tools e erros | Um servidor habilitado não pode ser usado |
-| Motor semântico | Executável, protocolo, índice, consulta e métricas da completion | O processo está ausente, incompatível ou não responde |
+| Effective route | Orchestration, provider transport, effective CLI, and MCP requirement | The visual selection does not match actual dependencies |
+| Provider | Active provider and configured authentication method | API key, local URL, or authentication route is missing |
+| CLI | Executable resolved through the same catalog used by chat | The effective route requires a CLI and it was not found |
+| MCP | Bridge and client configuration | Only when an external executor depends on MCP |
+| Terminal | ConPTY availability | Windows does not provide the interactive transport |
+| Chat | Installed HTML, CSS, and JavaScript | Web assets are missing or installation is incomplete |
+| Tools | Internal catalog and `GetIDEState` | The package did not register the first read-only tool |
+| External MCP | Enabled servers, connections, tools, and errors | An enabled server cannot be used |
+| Semantic engine | Executable, protocol, index, query, and completion metrics | The process is missing, incompatible, or unresponsive |
 
-ChatGPT Pro via Codex CLI é tratado como uma rota composta: a orquestração pode continuar
-**RadIA native**, mas o transporte exige o executável Codex. Isso não torna MCP obrigatório. O
-doctor mostra esses três estados separadamente.
+ChatGPT Pro via Codex CLI is a composed route: orchestration may remain **RadIA native**, while the
+provider transport requires the Codex executable. That does not make MCP mandatory. The doctor
+reports these three states separately.
 
-No diagnóstico profundo, a versão do Codex também é comparada com o requisito da família de modelo
-selecionada. Para os modelos `gpt-5.6-*`, versões anteriores a `0.144.4` recebem estado de falha,
-reduzem o score e direcionam para atualização do CLI antes do primeiro envio.
+The deep diagnostic also compares the Codex version with the selected model family requirement.
+For `gpt-5.6-*` models, versions earlier than `0.144.4` fail the check, reduce the score, and direct
+the user to update the CLI before the first request.
 
-## Como interpretar o cartão
+## Reading the card
 
-- **Score** resume os checks aplicáveis; um item opcional aparece como `not-required`.
-- **Effective route** mostra o caminho que uma mensagem realmente seguirá.
-- **Passed**, **failed** e **not-required** evitam confundir recurso opcional com falha.
-- **Next action** prepara o comando ou abre o caminho mais útil; nada é executado automaticamente.
-- Caminhos de executáveis podem aparecer para diagnóstico, mas tokens, chaves e argumentos
-  sensíveis nunca são retornados.
+- **Score** summarizes applicable checks; an optional item is `not-required`.
+- **Effective route** shows the path a message will actually follow.
+- **Passed**, **failed**, and **not-required** distinguish optional capabilities from failures.
+- **Next action** prepares a command or useful path; nothing runs automatically.
+- Executable paths may be displayed for diagnostics, but tokens, keys, and sensitive arguments are
+  never returned.
 
-## Projetos sem Git
+## Projects without Git
 
-O executor Codex informa o diretório do projeto explicitamente e aceita pastas Delphi sem
-repositório Git, tanto em sessões novas quanto retomadas. Se uma versão antiga mostrar `Not inside
-a trusted directory`, atualize o RadIA e execute `/cli new` antes de testar novamente.
+The Codex executor supplies the project directory explicitly and supports Delphi folders without a
+Git repository in both new and resumed sessions. If an older version displays `Not inside a trusted
+directory`, update RadIA and run `/cli new` before testing again.
 
-## Diagnóstico profundo com consentimento
+## Consented deep diagnostic
 
-Use `/doctor --deep` quando o diagnóstico local estiver correto, mas a execução ainda falhar. Antes
-de começar, o RadIA mostra o consentimento de execução. Se autorizado, o perfil `deep-active`:
+Use `/doctor --deep` when the local diagnostic is correct but execution still fails. RadIA displays
+execution consent before starting. When approved, the `deep-active` profile:
 
-- executa `--version` na CLI efetivamente selecionada;
-- usa o comando não interativo de status de autenticação quando a CLI o oferece;
-- abre um handshake temporário com cada servidor MCP externo habilitado;
-- valida o executável e o protocolo do motor semântico;
-- consulta o índice semântico real e apresenta estado, motivo de resolução e unit de origem;
-- mostra perfil de compilador/plataforma, tamanho do corpus, memória estimada, versão do cache,
-  latência, requisições, falhas e reinicializações do motor semântico;
-- informa quando o circuit breaker semântico está aberto; nesse estado, o editor usa o fallback
-  limitado e o doctor preserva o último erro sanitizado para orientar a correção;
-- verifica jar, Java e versão do adaptador isolado do DelphiLint e informa o caminho exato de correção;
-- verifica a configuração-base do Sonar e explica a descoberta por projeto quando a variável não existe;
-- encerra as sessões de teste e apresenta cada resultado no mesmo cartão do doctor.
+- runs `--version` against the effective selected CLI;
+- uses the non-interactive authentication status command when the CLI provides one;
+- opens a temporary handshake with every enabled external MCP server;
+- validates the semantic engine executable and protocol;
+- queries the real semantic index and reports resolution status, reason, and origin unit;
+- reports compiler/platform profile, corpus size, estimated memory, cache version, latency, requests,
+  failures, and semantic-engine restarts;
+- reports an open semantic circuit breaker; while it is open, the editor uses its bounded fallback and
+  the doctor keeps the latest sanitized error to guide repair;
+- checks the DelphiLint isolated adapter jar, Java, and version and gives the exact recovery path;
+- checks the base Sonar configuration and explains per-project discovery when the variable is absent;
+- closes test sessions and shows each result in the same doctor card.
 
-O diagnóstico não instala, autentica, repara ou altera configurações. Também não envia uma mensagem
-faturável ao modelo apenas para testar o provider. CLIs sem comando não interativo de autenticação
-aparecem como `not-supported`, com a ação manual correta. O resultado é sanitizado: não inclui
-tokens, chaves, argumentos de servidores ou a saída bruta do comando de autenticação.
+The diagnostic does not install, authenticate, repair, or change configuration. It also does not
+send a billable model message merely to test a provider. CLIs without a non-interactive auth check
+are reported as `not-supported` with the correct manual action. Results are sanitized: tokens, keys,
+server arguments, and raw authentication command output are never included.
 
-## Comandos relacionados
+## Related commands
 
-| Necessidade | Comando |
+| Need | Command |
 |---|---|
-| Diagnosticar por que algo não funciona | `/doctor` |
-| Validar CLI e MCP por execução real | `/doctor --deep` |
-| Inventariar tudo que está configurado | `/status` |
-| Isolar uma área | `/status provider`, `/status cli` ou `/status mcp` |
-| Diagnosticar o projeto aberto | `/health` |
-| Confirmar o catálogo desta IDE | `/tools` |
+| Diagnose why something does not work | `/doctor` |
+| Validate CLI and MCP through real execution | `/doctor --deep` |
+| Inventory everything currently configured | `/status` |
+| Isolate one area | `/status provider`, `/status cli`, or `/status mcp` |
+| Diagnose the open project | `/health` |
+| Confirm this IDE catalog | `/tools` |
 
-Consulte também [Executores nativo e CLI](../guides/cli_executors.md), [Solução de problemas](../guides/troubleshooting_agentic_platform.md)
-e [Configurações](settings_reference.md).
+See also [Native and CLI executors](../guides/cli_executors.md), [Troubleshooting](../guides/troubleshooting_agentic_platform.md),
+and [Settings](settings_reference.md).

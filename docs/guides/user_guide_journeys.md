@@ -1,129 +1,123 @@
-# Jornadas Delphi ponta a ponta
+# End-to-end Delphi journeys
 
-As jornadas transformam tools isoladas em fluxos completos executados pelo Agent Runtime. Toda
-jornada apresenta um plano antes da primeira mutação, usa o consentimento central, registra
-checkpoints e mantém diffs, build, testes, debugger e Git observáveis no chat.
+Journeys turn isolated tools into complete Agent Runtime workflows. Every journey presents a plan
+before the first mutation, uses central consent, records checkpoints, and keeps diffs, builds,
+tests, debugger evidence, and Git visible in chat.
 
-Digite `/journey` para listar as receitas disponíveis.
+Type `/journey` to list the available recipes.
 
-Você pode informar tudo no comando ou iniciar apenas com o nome da jornada. Quando faltar um dado,
-o RadIA mantém a jornada ativa, pergunta um item por vez e incorpora cada resposta ao mesmo
-contexto. A execução do agente começa somente depois da coleta. Use `/journey cancel` para abandonar
-a coleta e descartar o que foi informado; trocar de chat fica bloqueado enquanto ela estiver ativa.
+You may provide everything in the command or start with only the journey name. When information is
+missing, RadIA keeps the journey active, asks for one item at a time, and adds every answer to the
+same context. The agent starts only after intake is complete. Use `/journey cancel` to abandon the
+intake and discard collected values; chat switching is blocked while intake is active.
 
-Cada receita aceita contexto opcional depois do comando, por exemplo:
+Every recipe accepts optional context after the command, for example:
 
 ```text
-/journey create aplicativo VCL de estoque com FireDAC e SQLite
+/journey create VCL inventory application with FireDAC and SQLite
 /journey dext-minimal
 /journey dext-controllers project=BookingApi destination=D:\Projects platform=Win64 port=8080 health=/health endpoints="GET /bookings/{id} group=Bookings status=200 purpose=GetBooking"
-/journey fix-build preserve a API pública da unit CustomerService
-/journey debug Access Violation ao fechar o formulário de pedidos
-/journey modernize reduzir acoplamento sem alterar as interfaces públicas
-/journey migrate substituir uma camada ADO por FireDAC em lotes reversíveis
+/journey fix-build preserve the public API of CustomerService
+/journey debug Access Violation while closing the orders form
+/journey modernize reduce coupling without changing public interfaces
+/journey migrate replace an ADO layer with FireDAC in reversible batches
 ```
 
-O contexto é limitado a 4.000 caracteres e anexado ao objetivo estruturado. Ele não altera as
-regras de consentimento nem substitui a revisão do plano.
+Context is limited to 4,000 characters and appended to the structured objective. It never changes
+consent rules or replaces plan review.
 
-O contrato completo da classificação local e suas proteções está em
-[Roteamento de intenção](../reference/intent_routing.md).
+The complete local classification contract and its safeguards are documented in
+[Intent routing](../reference/intent_routing.md).
 
-Cada receita possui quatro fases obrigatórias. Cada fase define o trabalho esperado e a evidência
-que deve aparecer na timeline. A execução também recebe critérios de conclusão; o agente não
-deve declarar sucesso apenas porque produziu uma resposta textual.
+Every recipe has four required phases. Each phase defines the expected work and the evidence that
+must appear in the timeline. The run also receives completion criteria, so the agent cannot
+claim success merely because it produced a text response.
 
-Na criação comum de projetos, o build aprovado é o gate final padrão. O RadIA abre o projeto, confere
-estruturalmente os requisitos solicitados e compila, mas não inicia nem depura o aplicativo sem um pedido
-explícito do usuário. Quando a execução for solicitada, seu resultado é informado separadamente: uma falha
-runtime não transforma um build aprovado em falha de compilação. Testes E2E específicos continuam executando
-aplicativos em ambiente controlado para validar comportamento funcional.
+For ordinary project creation, a successful build is the default final gate. RadIA opens the project,
+structurally checks the requested requirements, and builds it, but does not start or debug the application
+without an explicit user request. When execution is requested, its result is reported separately: a runtime
+failure does not turn a successful build into a compilation failure. Dedicated E2E tests continue to run
+applications in controlled environments to validate functional behavior.
 
-| Comando | Objetivo |
+| Command | Objective |
 |---|---|
-| `/journey create [requisitos]` | Criar, organizar, documentar, compilar e explicar um projeto Delphi. |
-| `/journey dext-minimal [endpoints]` | Criar e validar um servidor DEXT com rotas diretas. |
-| `/journey dext-controllers [endpoints]` | Criar e validar um servidor DEXT organizado por controllers. |
-| `/journey fix-build [restrições]` | Diagnosticar erros, aplicar correção mínima e recompilar. |
-| `/journey tests [foco]` | Identificar lacunas, criar testes DUnitX e executar a validação. |
-| `/journey debug [sintoma]` | Reproduzir uma falha, coletar evidências, corrigir e validar. |
-| `/journey modernize [escopo]` | Modernizar units, forms, packages e dependências em lotes validados. |
-| `/journey migrate [padrão legado]` | Migrar um padrão delimitado com baseline, transação e rollback. |
-| `/journey release [escopo]` | Verificar gates, diff e preparar preview de commit. |
+| `/journey create [requirements]` | Create, organize, document, build, and explain a Delphi project. |
+| `/journey dext-minimal [endpoints]` | Create and validate a DEXT server with direct routes. |
+| `/journey dext-controllers [endpoints]` | Create and validate a DEXT server organized by controllers. |
+| `/journey fix-build [constraints]` | Diagnose errors, apply a minimal repair, and rebuild. |
+| `/journey tests [focus]` | Identify gaps, add DUnitX tests, and run validation. |
+| `/journey debug [symptom]` | Reproduce a failure, collect evidence, fix, and validate. |
+| `/journey modernize [scope]` | Modernize units, forms, packages, and dependencies in validated batches. |
+| `/journey migrate [legacy pattern]` | Migrate a bounded pattern with a baseline, transaction, and rollback. |
+| `/journey release [scope]` | Check gates and diff, then prepare a commit preview. |
 
-### Recomendação por intenção a partir da conversa
+### Intent recommendation from the conversation
 
-Não é obrigatório conhecer os comandos de jornada. Pedidos naturais de criação, correção de build,
-execução de testes ou diagnóstico mostram primeiro um cartão de recomendação. Ele informa intenção,
-nível de confiança, motivo e comando proposto, sem mudar o modo nem executar uma tool.
+Users do not need to know journey commands. Natural requests to create a project, repair a build,
+run tests, or diagnose a failure first display a recommendation card. It reports the intent,
+confidence, explanation, and proposed command without changing mode or running a tool.
 
-- **Use recommended route** confirma a jornada proposta.
-- **Review command** coloca o comando no compositor para edição.
-- **Continue as chat** mantém a rota atual e envia o pedido como conversa comum.
+- **Use recommended route** confirms the proposed journey.
+- **Review command** places the command in the composer for editing.
+- **Continue as chat** keeps the current route and sends the request as an ordinary conversation.
 
-Para frases como **“faça uma calculadora básica”** ou **“crie uma calculadora VCL em
-D:\Projetos\Calculadora”**, o RadIA extrai caminhos Windows absolutos, infere o nome pelo destino ou
-tipo da aplicação e assume Win32 quando a plataforma não é informada. Somente dados realmente
-ausentes geram perguntas depois que o usuário confirma a recomendação. Após a aprovação do plano, o
-fluxo cria os arquivos apenas na raiz autorizada, abre o projeto na IDE, compila, executa e registra
-as evidências de validação. O painel permanece aberto durante a transição e mostra o andamento ao
-usuário.
+For phrases such as **“make a basic calculator”** or **“create a VCL calculator in
+D:\Projects\Calculator”**, RadIA extracts absolute Windows paths, infers the name from the
+destination or application type, and uses Win32 when no platform is specified. It asks only for
+information that is actually missing after the user confirms the recommendation. After plan
+approval, the workflow writes only inside the authorized root, opens the project in the IDE,
+builds and runs it, and records validation evidence. The panel remains open through the transition
+and shows progress to the user.
 
-O tipo também é inferido sem exigir o comando: Console, VCL, FireMonkey/FMX, Library/DLL, Package/BPL,
-DUnitX ou Windows Service. Os termos equivalentes em português e inglês são aceitos. Se o pedido não
-identificar um desses tipos com segurança, o RadIA pergunta qual template usar antes do preview.
+The type is also inferred without requiring the command: Console, VCL, FireMonkey/FMX, Library/DLL,
+Package/BPL, DUnitX, or Windows Service. Equivalent Portuguese and English terms are accepted. If the
+request does not safely identify one of these types, RadIA asks which template to use before preview.
 
-Para uma calculadora VCL genérica, a jornada usa o perfil `essential`: cria somente a aplicação,
-abre o projeto e conclui o primeiro build. Depois do build, o RadIA apresenta escolhas explícitas
-para manter o projeto como está, adicionar DUnitX ou solicitar outros incrementos. Somente após essa
-escolha o perfil `complete`, ou `custom` com `dunitx`, inclui `companionTestProject` e
-`companionTestExecutable`, compila a suíte companion e executa os testes com `RunDUnitXTests`.
+For a generic VCL calculator, the journey uses the `essential` profile: it creates only the
+application, opens the project, and completes the first build. After that build, RadIA presents
+explicit choices to keep the project as-is, add DUnitX, or request other increments. Only after that
+choice does `complete`, or `custom` with `dunitx`, include `companionTestProject` and
+`companionTestExecutable`, build the companion suite, and run it with `RunDUnitXTests`.
 
-Quando o pedido inclui **histórico de operações**, **lista de cálculos** ou expressão equivalente,
-esse requisito é preservado na especificação estruturada e no preview. A calculadora gerada registra
-cada operação concluída em ordem e oferece **Clear history**. A jornada só pode concluir depois de
-executar cálculos reais, conferir o histórico e verificar sua limpeza; um build verde, isoladamente,
-não atende esse pedido.
+When the request includes **operation history**, **calculation list**, or an equivalent phrase, that
+requirement is preserved in the structured specification and preview. The generated calculator records
+each completed operation in order and provides **Clear history**. The journey can only complete after
+running real calculations, checking the history, and verifying that it can be cleared; a green build
+alone does not satisfy this request.
 
-Se a pasta de destino já existir, a execução informa o conflito e mantém a jornada aguardando outro
-destino. A resposta seguinte substitui somente o caminho: tipo do projeto, plataforma, nome e requisitos
-funcionais — inclusive o histórico — continuam no objetivo. O cartão de recomendação é consumido
-visualmente no primeiro clique para não sugerir que a mesma ação ainda está disponível. Ao receber o
-novo caminho, o chat confirma imediatamente a retomada e move o plano recuperado para o final da
-conversa, onde a nova aprovação permanece visível.
+If the destination directory already exists, the run reports the conflict and keeps the journey waiting
+for another destination. The next reply replaces only the path: project type, platform, name, and
+functional requirements — including history — remain in the objective. The recommendation card is
+visibly consumed on the first click so it does not suggest that the same action is still available. When
+the new path arrives, chat immediately confirms recovery and moves the recovered plan to the end of the
+conversation, where its new approval remains visible.
 
-## Como a execução funciona
+## Execution model
 
-1. O comando ativa visualmente o modo agente quando necessário.
-2. O RadIA converte a receita em um objetivo estruturado.
-3. O modelo produz um plano revisável; nenhuma tool é executada antes da aprovação.
-4. Cada operação passa por risco, consentimento, workspace boundary, sanitização e auditoria.
-5. O usuário pode pausar, editar o plano, repetir uma etapa, retomar ou cancelar.
-6. O resultado mostra evidências e riscos restantes, não apenas uma resposta textual.
+1. The command visually enables agent mode when necessary.
+2. RadIA converts the recipe into a structured objective.
+3. The model creates a reviewable plan; no tool runs before approval.
+4. Every operation passes through risk, consent, workspace boundary, sanitization, and auditing.
+5. Users can pause, edit the plan, replay a step, resume, or cancel.
+6. The result presents evidence and remaining risks instead of only a text response.
 
-O catálogo `/journey` informa a quantidade de fases e critérios. No início da execução, o objetivo
-enviado ao Agent Runtime enumera as fases na ordem, a evidência exigida em cada uma e os critérios
-finais. O contexto digitado pelo usuário aparece separado e não consegue remover esses gates.
+The `/journey` catalog reports phase and criterion counts. At run start, the objective sent to the
+Agent Runtime enumerates ordered phases, required evidence, and final completion criteria. User
+context remains separate and cannot remove these gates.
 
-Na jornada de criação, referências externas só são analisadas quando o usuário autoriza o path ou
-URL. O plano registra licença e proveniência, justifica dependências, prefere recursos adequados da
-RTL, organiza units reutilizáveis, atualiza o `.dproj`, produz documentação aplicável e usa os
-diagnósticos reais do compilador como feedback para a próxima correção revisada.
+During project creation, external references are inspected only after the user authorizes the path
+or URL. The plan records license provenance, explains dependencies, prefers suitable RTL
+capabilities, organizes reusable units, updates the `.dproj`, writes applicable documentation,
+and uses actual compiler diagnostics as feedback for the next reviewed correction.
 
-As receitas não concedem permissões extras. A jornada de release prepara um preview local, mas não
-faz push nem publica artefatos sem uma instrução explícita do usuário.
+Recipes grant no additional permission. The release journey prepares a local preview but never
+pushes or publishes artifacts without an explicit user instruction.
 
-## Quando usar
+Use **modernize** when structure and practices should evolve while behavior and public contracts
+remain stable. Use **migrate** when replacing a bounded legacy technology in independently
+reversible batches.
 
-- Use **create** quando a intenção inclui um projeto novo, estrutura, abertura e primeiro build.
-- Use **fix-build** quando há mensagens reais do compilador e a correção precisa ser mínima.
-- Use **tests** para ampliar cobertura sem misturar refatorações não relacionadas.
-- Use **debug** quando a causa exige estado de execução, breakpoints, stack, watches ou avaliação.
-- Use **modernize** para evoluir estrutura e práticas preservando comportamento e contratos públicos.
-- Use **migrate** para substituir tecnologia legada em lotes independentes e reversíveis.
-
-Para BDE, ADO e dbExpress, a jornada `migrate` usa o
-[fluxo dedicado de migração para FireDAC](legacy_data_migration.md): inventário, risco, preview por
-arquivo, build, testes e reversão obrigatória quando um gate falha. DEXT e decomposição de forms só
-entram no plano posterior à estabilização dos lotes FireDAC.
-- Use **release** antes de uma entrega para reunir gates técnicos e revisar o escopo do commit.
+For BDE, ADO, and dbExpress, the `migrate` journey uses the dedicated
+[FireDAC migration flow](legacy_data_migration.md): inventory, risk, per-file preview, build, tests,
+and mandatory rollback when a gate fails. DEXT and form decomposition enter the plan only after the
+FireDAC batches are stable.

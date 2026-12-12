@@ -1,153 +1,150 @@
-# Guia de Uso: Painel de Chat & Gerenciamento de Sessões
+# User Guide: Chat Panel & Session Management
 
-> O chat também pode executar ferramentas estruturadas da IDE. Consulte o
-> [Guia das Ferramentas Agentivas](user_guide_agentic_tools.md) para consentimento, preview,
-> cancelamento, auditoria e resultados.
+> Chat can also execute structured IDE tools. See the
+> [Agentic Tools Guide](user_guide_agentic_tools.md) for consent, previews, cancellation,
+> auditing, and results.
 
-Este guia detalha o funcionamento da interface de chat do **Rad IA**, os atalhos de produtividade, o gerenciamento de múltiplas sessões e os fluxos de backup e customização de templates.
-
----
-
-## Escolher provedor, modelo e raciocínio
-
-No rodapé do chat, o botão com ícone de cérebro reúne **Provider**, **Model** e **Thinking**
-em um único menu. O resumo mostra a seleção atual e é truncado em janelas estreitas; o hint
-mantém o texto completo. Abra o menu para trocar o provedor, buscar um modelo ou escolher o
-esforço de raciocínio. Escolher modelo ou esforço fecha o menu; **Escape** também fecha e devolve
-o foco ao botão. Essas escolhas não enviam uma mensagem. Durante uma resposta, o menu fica
-bloqueado. Executores CLI externos continuam administrando seu próprio modelo.
-
-
-## Acoplar e desacoplar o chat
-
-Mover, redimensionar ou alternar a visibilidade do chat atualiza a posição e a visibilidade
-do WebView2 sem recarregar uma página já inicializada. Se a IDE recriar a janela nativa ao
-acoplar, somente a inicialização da janela atual pode prosseguir; callbacks antigos são descartados.
-O histórico salvo e o rascunho mantido em memória continuam sujeitos aos limites de recuperação
-descritos neste guia. Se o conteúdo continuar vazio, feche e reabra o chat e consulte os logs.
-
-
-## 1. Interface de Chat Lateral (WebView2)
-
-O Rad IA se acopla diretamente à barra lateral da IDE do Delphi, fornecendo um painel de chat moderno que roda sobre o motor **Microsoft Edge WebView2**.
-
-*   **Temas Inteligentes**: A interface detecta automaticamente o tema ativo da IDE (Claro ou Escuro) e adapta seus esquemas de cores e estilos para manter a harmonia visual.
-*   **Markdown & Realce de Código**: As respostas da IA suportam formatação Markdown completa e realce de sintaxe (*syntax highlighting*) otimizado para Object Pascal (usando Marked.js e Prism.js integrados localmente).
-*   **Dock responsivo**: A linha principal mostra modo, provider, modelo e **Effort**. O botão
-    **More** revela executor, sessão CLI, jornada, escopo e rota efetiva para quem precisar de
-    controle avançado. As duas linhas se reorganizam sem rolagem horizontal quando o painel fica
-    estreito.
-*   **Recuperação do painel**: Se a criação, navegação ou processo do WebView2 falhar, o RadIA tenta
-    recriar o painel até duas vezes por sequência de falhas. O rascunho, a posição da conversa e a
-    abertura das opções avançadas são preservados somente em memória. O texto ainda não enviado
-    não é gravado em disco.
-*   **Encerramento seguro**: Ao fechar a IDE, o RadIA libera antecipadamente o painel e o controller
-    do WebView2, interrompe o motor semântico e o servidor MCP e aguarda suas operações em segundo
-    plano antes que o Delphi descarregue o package. Nenhuma ação manual é necessária.
-
-Se as duas tentativas falharem, feche e reabra o painel. Consulte
-[Solução de problemas](troubleshooting_agentic_platform.md#painel-de-chat-e-webview2) antes de
-apagar qualquer cache.
+This guide details the operation of **Rad IA**'s chat interface, productivity shortcuts, multiple session management, and template backup/customization workflows.
 
 ---
 
-## 2. Atalhos de Produtividade no Chat
+## Choosing provider, model, and thinking effort
 
-A área de entrada de texto do chat do Rad IA possui atalhos projetados para acelerar a digitação e navegação de prompts:
+In the chat footer, the brain-icon button combines **Provider**, **Model**, and **Thinking**
+in one menu. The summary shows current choices and truncates in narrow windows; its tooltip
+keeps the full text. Open it to change provider, search models, or choose reasoning effort.
+Choosing a model or effort closes the menu; **Escape** also closes it and returns focus to
+the button. These choices do not send a message. The menu is disabled during a response.
+External CLI executors continue to manage their own model.
 
-*   `Ctrl + Enter`: Envia o prompt digitado para a IA ativa.
-*   `Enter`: Insere uma quebra de linha no prompt atual.
-*   Seta para cima `↑` / Seta para baixo `↓`: Permite navegar rapidamente pelo histórico dos prompts que você já digitou e enviou nesta sessão de trabalho.
-*   Caractere `/` (Barra): Abre o popup flutuante de autocompletar contendo a lista de atalhos rápidos (Slash Commands) cadastrados.
-*   Listas longas do chat, incluindo seletores e popup de comandos, exibem barra de rolagem visível
-    para navegação sem roda do mouse.
 
-### Continuar escrevendo enquanto o RadIA trabalha
+## Docking and undocking chat
 
-Durante uma resposta, o botão principal permanece como **Cancel request** e surge o botão **+1**.
-Escreva uma continuação e clique em **+1**, ou pressione `Ctrl + Enter`, para colocá-la na fila da
-conversa atual. O compositor mostra a quantidade e uma prévia da próxima mensagem.
+Moving, resizing, or changing chat visibility updates the WebView2 position and visibility
+without reloading an initialized page. If the IDE recreates the native window while docking,
+only initialization for the current window may proceed; stale callbacks are discarded.
+Saved history and the in-memory draft remain subject to the recovery limits described in this
+guide. If content remains blank, close and reopen chat and inspect the logs.
 
-- até cinco mensagens podem aguardar;
-- **Edit** devolve a próxima mensagem ao campo sem perder o rascunho atual;
-- **Clear** descarta toda a fila local;
-- a próxima mensagem é enviada somente quando o turno atual termina;
-- provider, modelo, executor e jornada permanecem bloqueados durante o turno e são resolvidos de
-  novo no momento do envio;
-- a fila existe somente na memória do painel: não entra no histórico antes do envio e não sobrevive
-  ao fechamento ou recarregamento do chat.
 
----
+## 1. Sidebar Chat Interface (WebView2)
 
-## 3. Múltiplas Sessões e Histórico Persistente
+Rad IA docks directly within the Delphi IDE sidebar, providing a modern chat panel powered by the **Microsoft Edge WebView2** engine.
 
-O Rad IA organiza o seu trabalho em sessões persistentes de conversa. O histórico é gravado localmente em arquivos JSON seguros sob a pasta `%APPDATA%\RadIA\sessions\`.
+*   **Smart Themes**: The interface automatically detects the active IDE theme (Light or Dark) and adapts its color scheme and styles to maintain visual harmony.
+*   **Markdown & Syntax Highlighting**: AI responses support full Markdown formatting and Object Pascal-optimized syntax highlighting (using locally bundled Marked.js and Prism.js).
+*   **Responsive dock**: The main row shows mode, provider, model, and **Effort**. **More** reveals
+    the executor, CLI session, journey, scope, and effective route for advanced control. Both rows
+    reorganize without horizontal scrolling when the panel becomes narrow.
+*   **Panel recovery**: If WebView2 creation, navigation, or its process fails, RadIA attempts to
+    recreate the panel up to twice per failure sequence. The draft, conversation position, and
+    advanced-options visibility remain in memory only. Unsent text is never persisted to disk.
+*   **Safe shutdown**: When the IDE closes, RadIA releases the panel and WebView2 controller before
+    stopping the semantic engine and MCP server, then waits for background operations before Delphi
+    unloads the package. No manual action is required.
 
-### Gerenciamento de Conversas:
-1.  **Barra Lateral Retrátil**: Clique no ícone de menu (hambúrguer) no canto superior esquerdo do chat para abrir a sidebar de sessões.
-2.  **Criar Nova Conversa**: Clique no botão **[Novo Chat]** para abrir um canal limpo e desvinculado dos chats anteriores.
-3.  **Renomear Conversa**: Dê um **duplo clique inline** sobre o título do chat na barra lateral para editá-lo e digite `Enter` para salvar o novo nome.
-4.  **Excluir Conversa**: Clique no ícone de lixeira ao lado do título da conversa para removê-la permanentemente do histórico local.
-5.  **Isolamento de Segurança**: A barra lateral de sessões e a criação/exclusão de chats ficam dinamicamente desativadas se houver uma resposta da IA sendo transmitida via streaming no momento.
-
-### Sessões de executores CLI
-
-Quando o chat usa um executor CLI externo, cada conversa do RadIA preserva separadamente o
-identificador necessário para continuar aquela conversa no cliente. O compositor mostra
-**Session: Resume** quando existe um vínculo compatível e **Session: New** quando a próxima mensagem
-iniciará uma conversa externa nova. Use **New CLI session** ou `/cli new` para recomeçar sem apagar
-o histórico visível do RadIA. Consulte [Executores CLI](cli_executors.md) para limites e privacidade.
-
-### Jornada compartilhada com terminal e editor
-
-Cada conversa pode manter uma identidade de jornada vinculada ao projeto ativo. O botão **Journey**
-mostra **Link** ou **Detach**, e o compositor exibe o identificador abreviado. Ao trocar de conversa,
-o RadIA restaura a jornada correspondente sem copiar mensagens para o terminal ou para o editor.
-Use `/context`, `/context new`, `/context detach` e `/context switch <id>` para executar as mesmas
-ações pelo teclado. Consulte [Contexto compartilhado](shared_journey_context.md) para limites,
-privacidade e isolamento entre projetos.
+If both attempts fail, close and reopen the panel. See
+[Troubleshooting](troubleshooting_agentic_platform.md#chat-panel-and-webview2) before deleting
+any cache.
 
 ---
 
-## 4. Exportação de Conversas
+## 2. Productivity Shortcuts in Chat
 
-Você pode salvar o histórico de qualquer chat para fins de documentação ou compartilhamento com a equipe:
+The Rad IA chat text input area features shortcuts designed to speed up prompt typing and navigation:
 
-1.  No topo do painel de chat ativo, clique no botão **Exportar**.
-2.  Selecione o formato desejado:
-    *   **Markdown (.md)**: Ideal para salvar em repositórios Git ou documentações internas.
-    *   **HTML Autônomo**: Gera um arquivo HTML completo contendo toda a estilização e scripts de realce de sintaxe Pascal embutidos, permitindo visualizar a conversa formatada de forma offline em qualquer navegador.
+*   `Ctrl + Enter`: Sends the typed prompt to the active AI.
+*   `Enter`: Inserts a line break in the current prompt.
+*   Up Arrow `↑` / Down Arrow `↓`: Allows you to quickly navigate through the history of prompts you have typed and sent in this workspace session.
+*   `/` (Slash) character: Opens the floating autocomplete popup listing registered slash command shortcuts.
+*   Long chat lists, including selectors and the command popup, expose a visible scrollbar for
+    navigation without a mouse wheel.
+
+### Continue writing while RadIA works
+
+During a response, the primary button remains **Cancel request** and a **+1** button appears. Write a
+follow-up and select **+1**, or press `Ctrl + Enter`, to queue it for the current conversation. The
+composer shows the count and a preview of the next message.
+
+- up to five messages may wait;
+- **Edit** returns the next message to the editor without losing the current draft;
+- **Clear** discards the entire local queue;
+- the next message is sent only after the current turn ends;
+- provider, model, executor, and journey remain locked during the turn and are resolved again when
+  the queued message is sent;
+- the queue exists only in panel memory: it does not enter history before sending and does not
+  survive closing or reloading chat.
 
 ---
 
-## 5. Biblioteca de Templates e Backups
+## 3. Multiple Sessions & Persistent History
 
-Os templates permitem criar atalhos personalizados (Slash Commands) com instruções reutilizáveis. O Rad IA separa os templates nativos do sistema daqueles criados ou modificados por você.
+Rad IA organizes your work into persistent conversation sessions. History is saved locally in secure JSON files under `%APPDATA%\RadIA\sessions\`.
 
-### Como Gerenciar Templates:
-1.  Na IDE do Delphi, acesse **Tools -> Options -> Third Party -> Rad IA -> Templates**.
-2.  Nesta tela, você verá a lista de templates ativos. O indicador de origem mostrará:
-    *   `Default System (Read-Only)`: Templates integrados do plugin.
-    *   `Default System (Customized)`: Templates nativos que você editou (salvos como overlays locais).
-    *   `User Custom`: Novos templates que você cadastrou.
-3.  **Restaurar Padrão**: Caso modifique um template do sistema e deseje reverter, selecione-o e clique em **Restaurar Padrão** (o overlay será removido e o prompt original reativado).
+### Managing Conversations:
+1.  **Collapsible Sidebar**: Click the menu (hamburger) icon in the upper-left corner of the chat to open the sessions sidebar.
+2.  **Create New Chat**: Click the **[New Chat]** button to open a clean channel detached from previous conversations.
+3.  **Rename Chat**: **Double-click inline** on the chat title in the sidebar to edit it, and press `Enter` to save the new name.
+4.  **Delete Chat**: Click the trash icon next to the conversation title to remove it permanently from local history.
+5.  **Safety Isolation**: The sessions sidebar and chat creation/deletion are dynamically disabled while an AI streaming response is actively transmission.
 
-### Backup (Exportar / Importar):
-*   **Exportar**: Clique em **Exportar** no painel de templates para salvar toda a sua biblioteca ativa (incluindo novos templates e customizações) em um arquivo JSON.
-*   **Importar**: Clique em **Importar** e selecione o arquivo JSON de backup. O Rad IA validará as propriedades e exibirá duas opções de integração:
-    *   *Merge (Mesclar)*: Adiciona as novas customizações preservando os templates locais já configurados.
-    *   *Overwrite (Sobrescrever)*: Substitui inteiramente a biblioteca local pelo conteúdo do backup.
+### CLI executor sessions
+
+When chat uses an external CLI executor, each RadIA conversation separately preserves the identifier
+needed to continue that conversation in the client. The composer shows **Session: Resume** when a
+compatible link exists and **Session: New** when the next message will start a new external
+conversation. Use **New CLI session** or `/cli new` to start over without deleting the visible RadIA
+history. See [CLI executors](cli_executors.md) for limits and privacy.
+
+### Journey shared with terminal and editor
+
+Each conversation can keep a journey identity linked to the active project. The **Journey** button
+shows **Link** or **Detach**, and the composer displays the shortened identifier. Switching the
+conversation restores its journey without copying messages into the terminal or editor. Use
+`/context`, `/context new`, `/context detach`, and `/context switch <id>` for the same keyboard-driven
+actions. See [Shared context](shared_journey_context.md) for limits, privacy, and project isolation.
+
+---
+
+## 4. Exporting Conversations
+
+You can save the history of any chat for documentation or team sharing:
+
+1.  At the top of the active chat panel, click the **Export** button.
+2.  Select the desired format:
+    *   **Markdown (.md)**: Ideal for saving in Git repositories or internal wikis.
+    *   **Standalone HTML**: Generates a complete HTML file with all CSS styles and Pascal syntax highlighting scripts embedded, allowing offline viewing of the formatted chat in any browser.
+
+---
+
+## 5. Template Library & Backups
+
+Templates allow you to create custom shortcuts (Slash Commands) containing reusable instructions. Rad IA segregates native system templates from those created or modified by you.
+
+### Managing Templates:
+1.  In the Delphi IDE, navigate to **Tools -> Options -> Third Party -> Rad IA -> Templates**.
+2.  On this screen, you will see the list of active templates. The origin indicator will show:
+    *   `Default System (Read-Only)`: Integrated plugin templates.
+    *   `Default System (Customized)`: Native templates that you edited (saved as local overlays).
+    *   `User Custom`: New templates that you registered.
+3.  **Restore Default**: If you modify a system template and wish to revert, select it and click **Restore Default** (the overlay will be deleted and the original prompt re-enabled).
+
+### Backup (Export / Import):
+*   **Export**: Click **Export** on the templates panel to save your entire active library (including new templates and overrides) to a JSON file.
+*   **Import**: Click **Import** and select the backup JSON file. Rad IA will validate the schema and offer two integration choices:
+    *   *Merge*: Adds the new overrides while preserving already configured local templates.
+    *   *Overwrite*: Completely replaces the local library with the backup content.
 
 > [!CAUTION]
-> **Atenção ao Sobrescrever Templates:**
-> A opção **Overwrite (Sobrescrever)** apaga de forma irreversível todos os seus templates customizados e novos comandos locais que não estiverem inclusos no arquivo JSON de backup importado. Recomendamos que você faça uma exportação de segurança da sua biblioteca atual antes de executar uma importação por sobrescrita.
+> **Warning on Overwriting Templates:**
+> The **Overwrite** option irreversibly deletes all your custom templates and new local commands that are not included in the imported backup JSON file. We strongly recommend making a safety export of your current library before executing an overwrite import.
 
 ---
 
-## 6. Configurações específicas da conversa
+## 6. Conversation-specific settings
 
-Use **Settings > Scope** no compositor para aplicar provider, modelo, executor ou limites somente à
-conversa atual. A origem `session` confirma que a sessão está sobrescrevendo o projeto e o padrão
-global. Use **Inherit** para restaurar um campo ou **Restore all inheritance** para limpar a sessão.
-`/scope session ...` oferece o mesmo fluxo pelo teclado. Consulte
-[Configurações por projeto, sessão e solicitação](hierarchical_settings.md).
+Use **Settings > Scope** in the composer to apply a provider, model, executor, or limits only to the
+current conversation. The `session` source confirms that the session overrides project and global
+defaults. Use **Inherit** to restore one field or **Restore all inheritance** to clear the session.
+`/scope session ...` provides the same keyboard flow. See
+[Project, session, and request settings](hierarchical_settings.md).

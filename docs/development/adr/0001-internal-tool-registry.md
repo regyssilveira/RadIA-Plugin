@@ -1,54 +1,54 @@
-# ADR 0001: Registro interno de ferramentas independente de transporte
+# ADR 0001: Transport-independent internal tool registration
 
-- Status: Aceito
-- Data: 2026-08-02
+- Status: Accepted
+- Date: 2026-08-02
 
-## Contexto
+## Context
 
-O RadIA precisa oferecer capacidades agentivas ao chat nativo e a clientes externos. Implementar
-essas capacidades diretamente no chat ou no servidor MCP duplicaria schemas, validações, políticas
-e auditoria.
+RadIA needs to offer agentive capabilities to native chat and external clients. Implement
+these capabilities directly in the chat or on the MCP server would duplicate schemas, validations, policies
+and audit.
 
-## Decisão
+## Decision
 
-Será criado um registro interno de ferramentas no Core.
+An internal tool registry will be created in Core.
 
-O chat, MCP e futuros adaptadores serão consumidores desse registro. Ferramentas serão descritas
-por contratos próprios do RadIA e não conhecerão detalhes de UI, WebView2 ou transporte.
+Chat, MCP and future adapters will be consumers of this record. Tools will be described
+by RadIA's own contracts and will not know details of UI, WebView2 or transport.
 
-O executor central será responsável por:
+The central executor will be responsible for:
 
-- Resolver a ferramenta.
-- Validar entrada.
-- Verificar capacidade da IDE.
-- Aplicar políticas.
-- Solicitar consentimento.
-- Executar.
-- Sanitizar resultado.
-- Registrar auditoria.
+- Resolve tool.
+- Validate input.
+- Check IDE capacity.
+- Apply policies.
+- Request consent.
+- To execute.
+- Sanitize result.
+- Register audit.
 
-## Consequências
+## Consequences
 
-### Positivas
+### Positive
 
-- Uma única implementação por ferramenta.
-- Segurança consistente.
-- Testabilidade sem IDE ou MCP.
-- Evolução independente dos providers.
-- MCP pode ser adicionado ou removido sem afetar o chat.
+- A single implementation per tool.
+- Consistent security.
+- Testability without IDE or MCP.
+- Evolution independent of providers.
+- MCP can be added or removed without affecting the chat.
 
-### Negativas
+### Negatives
 
-- Exige schemas e tipos intermediários.
-- Adiciona uma camada antes das chamadas OTA.
-- Requer versionamento disciplinado dos contratos.
+- Requires schemas and intermediate types.
+- Adds a layer before OTA calls.
+- Requires disciplined versioning of contracts.
 
-## Alternativas rejeitadas
+## Rejected alternatives
 
-### Ferramentas implementadas diretamente no MCP
+### Tools implemented directly in MCP
 
-Rejeitada porque acopla o produto ao protocolo e impede reutilização limpa pelo chat.
+Rejected because it couples the product to the protocol and prevents clean reuse via chat.
 
-### Chamadas OTA diretamente no Presenter
+### OTA calls directly in Presenter
 
-Rejeitada porque mistura UI, threading, segurança e regras de workspace.
+Rejected because it mixes UI, threading, security and workspace rules.

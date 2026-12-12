@@ -1,12 +1,11 @@
-# Retrofit OpenAPI/Swagger
+# OpenAPI/Swagger retrofit
 
-Execute `InventoryExistingApiRoutes` para revisar rotas `MapGet`/`MapPost`/`MapPut`/`MapPatch`/
-`MapDelete` e atributos `HttpGet`/`HttpPost`/`HttpPut`/`HttpPatch`/`HttpDelete` nas units do projeto.
+Run `InventoryExistingApiRoutes` to review `MapGet`/`MapPost`/`MapPut`/`MapPatch`/`MapDelete` routes
+and `HttpGet`/`HttpPost`/`HttpPut`/`HttpPatch`/`HttpDelete` attributes across project units.
 
-Abra a unit que implementa `ConfigureApplication` e execute `PrepareOpenApiRetrofit` com título e
-versão. A ferramenta preserva o conteúdo existente e prepara um preview que adiciona as dependências
-OpenAPI, as opções e `TSwaggerExtensions.UseSwagger`. Ela rejeita units incompatíveis e projetos que
-já configuram Swagger.
+Open the unit that implements `ConfigureApplication`, then run `PrepareOpenApiRetrofit` with a title
+and version. The tool preserves existing content and prepares a preview that adds OpenAPI dependencies,
+options, and `TSwaggerExtensions.UseSwagger`. It rejects incompatible units and existing Swagger setup.
 
-Aplique pelo fluxo genérico de patches somente depois de revisar o preview. Em seguida, compile o
-projeto e verifique o endpoint Swagger em runtime.
+Apply through the generic patch workflow only after reviewing the preview. Then build the project and
+verify the Swagger endpoint at runtime.

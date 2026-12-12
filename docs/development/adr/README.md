@@ -1,5 +1,5 @@
-# Decisões arquiteturais
+# Architecture decisions
 
-- [0001 — Registro interno de ferramentas](0001-internal-tool-registry.md)
-- [0002 — Fachada de workspace](0002-workspace-facade.md)
-- [0003 — Projeção de resultados do agente](0003-agent-result-projection.md)
+- [0001 — Internal tool registry](0001-internal-tool-registry.md)
+- [0002 — Workspace facade](0002-workspace-facade.md)
+- [0003 — Agent result projection](0003-agent-result-projection.md)

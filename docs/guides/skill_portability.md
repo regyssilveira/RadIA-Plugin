@@ -1,56 +1,56 @@
-# Publicar uma skill nos CLIs
+# Publish one skill to CLIs
 
-O RadIA mantém a extensão declarativa como fonte original e publica a mesma skill nos formatos de
-projeto reconhecidos por Codex, Claude Code, Gemini CLI e GitHub Copilot CLI.
+RadIA keeps the declarative extension as the source of truth and publishes the same skill to the
+project formats recognized by Codex, Claude Code, Gemini CLI, and GitHub Copilot CLI.
 
-## Como abrir
+## How to open
 
-1. Abra ou crie um projeto Delphi.
-2. Acesse **Ferramentas > RadIA > Rad IA Extensions... > Addon Studio...**.
-3. Escolha **Skill**, preencha ID, nome, descrição e instruções ou um `contentFile` válido.
-4. Clique em **Publish skill to CLIs...**.
+1. Open or create a Delphi project.
+2. Open **Tools > RadIA > Rad IA Extensions... > Addon Studio...**.
+3. Select **Skill** and fill in ID, name, description, and instructions or a valid `contentFile`.
+4. Click **Publish skill to CLIs...**.
 
-O botão aparece somente para skills. Seu hint explica que os paths serão apresentados e que haverá
-consentimento antes da gravação.
+The button appears only for skills. Its hint explains that paths are previewed and consent is
+required before a write.
 
-## Preview e destinos
+## Preview and destinations
 
-| CLI | Diretório no projeto |
+| CLI | Project directory |
 |---|---|
 | Codex | `.agents/skills/<skill>/SKILL.md` |
 | Claude Code | `.claude/skills/<skill>/SKILL.md` |
 | Gemini CLI | `.gemini/skills/<skill>/SKILL.md` |
 | GitHub Copilot CLI | `.github/skills/<skill>/SKILL.md` |
 
-Marque os destinos desejados. O preview mostra o path absoluto e um estado:
+Check the desired destinations. The preview shows the absolute path and one state:
 
-- `create`: arquivo novo;
-- `update`: arquivo ainda corresponde ao último hash criado pelo RadIA;
-- `unchanged`: conteúdo já é o esperado;
-- `conflict`: arquivo existe, mas não corresponde a uma réplica controlada pelo RadIA.
+- `create`: new file;
+- `update`: file still matches the last hash created by RadIA;
+- `unchanged`: content already matches the expected output;
+- `conflict`: file exists but does not match a replica controlled by RadIA.
 
-Um conflito bloqueia a publicação completa. O RadIA nunca sobrescreve silenciosamente conteúdo
-criado ou modificado pelo usuário.
+A conflict blocks the complete publication. RadIA never silently overwrites content created or
+modified by the user.
 
-## Consentimento, sincronização e remoção
+## Consent, synchronization, and removal
 
-**Publish** solicita consentimento central para a operação estrutural `PublishCliSkill`, indicando
-origem, projeto e executores. Os arquivos usam troca atômica e rollback. O manifesto
-`.radia/skill-replicas.json` guarda somente extension ID, executor, path e SHA-256; não armazena
-prompts, credenciais ou tokens.
+**Publish** requests central consent for the `PublishCliSkill` structural operation and identifies
+the origin, project, and executors. Files use atomic replacement and rollback.
+`.radia/skill-replicas.json` stores only extension ID, executor, path, and SHA-256; it does not store
+prompts, credentials, or tokens.
 
-Para sincronizar uma alteração, abra novamente a skill e publique os destinos. A mudança é detectada
-sem reiniciar o Delphi. **Remove replicas** também exige consentimento e remove somente arquivos que
-ainda correspondem aos hashes registrados. Arquivos modificados são preservados.
+To synchronize a change, open the skill again and publish the destinations. Changes are detected
+without restarting Delphi. **Remove replicas** also requires consent and removes only files that
+still match recorded hashes. Modified files are preserved.
 
-## Recuperação
+## Recovery
 
-| Mensagem | Ação |
+| Message | Action |
 |---|---|
-| Open or create a project | Abra um `.dproj`; os destinos são relativos ao projeto ativo. |
-| Select at least one CLI destination | Marque pelo menos um executor. |
-| conflict | Compare o arquivo; renomeie-o ou incorpore manualmente as diferenças. |
-| Publishing was not authorized | Repita e autorize a operação no diálogo central. |
-| content file was not found | Corrija **Resources folder** e **Content file**. |
+| Open or create a project | Open a `.dproj`; destinations are relative to the active project. |
+| Select at least one CLI destination | Check at least one executor. |
+| conflict | Compare the file; rename it or merge the differences manually. |
+| Publishing was not authorized | Retry and authorize the operation in the central dialog. |
+| content file was not found | Correct **Resources folder** and **Content file**. |
 
-Para criar e empacotar a fonte canônica, consulte [Extensões declarativas](declarative_extensions.md).
+For canonical creation and packaging, see [Declarative extensions](declarative_extensions.md).

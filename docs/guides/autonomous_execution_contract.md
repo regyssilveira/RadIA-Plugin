@@ -1,41 +1,40 @@
-# Contrato de execução autônoma
+# Autonomous execution contract
 
-Toda execução nativa iniciada com `/agent run` recebe um contrato local e imutável para aquela sessão.
-O contrato complementa os limites de etapas, repetição, duração, tokens, custo e contexto já existentes.
+Every native run started with `/agent run` receives a local contract that is immutable for that session.
+The contract complements the existing step, repetition, duration, token, cost, and context limits.
 
-## Limites adicionais
+## Additional limits
 
-O contrato padrão limita a execução a 32 arquivos afetados e 20 operações mutáveis, produzindo um
-resumo a cada cinco etapas. O runtime verifica operações e caminhos conhecidos antes de chamar uma
-tool; se uma resposta revelar arquivos adicionais além do limite, a execução também pausa imediatamente.
+The default contract limits a run to 32 affected files and 20 mutating operations and produces a summary
+every five steps. The runtime checks operations and known paths before calling a tool; if a response
+reveals additional files beyond the limit, the run also pauses immediately.
 
-O resumo periódico registra quantidade de etapas, operações mutáveis, arquivos afetados e última tool.
-Ele é armazenado no checkpoint e reaparece depois de `/agent resume`.
+The periodic summary records step count, mutating operations, affected files, and the latest tool. It is
+stored in the checkpoint and returns after `/agent resume`.
 
-## Critérios e gates
+## Criteria and gates
 
-O contrato contém critérios de conclusão explícitos e flags para build e testes obrigatórios. No contrato
-padrão, qualquer mutação exige um `BuildProject` aprovado depois da última alteração. Jornadas que
-habilitam o gate de testes também exigem uma execução DUnitX posterior à mutação. Testes executados e
-reprovados sempre bloqueiam a conclusão.
+The contract contains explicit completion criteria and required build and test flags. Under the default
+contract, any mutation requires a successful `BuildProject` after the latest change. Journeys that enable
+the test gate also require a later DUnitX run. A test run that fails always blocks completion.
 
-Uma tentativa prematura de concluir retorna ao loop com uma instrução de recuperação. Três tentativas
-consecutivas sem cumprir os gates encerram a execução como falha.
+An early completion attempt returns to the loop with recovery guidance. Three consecutive attempts that
+ignore the gates fail the run.
 
-## Pausas seguras
+## Safe pauses
 
-O runtime pausa, sem ampliar permissões, quando:
+The runtime pauses without expanding permissions when:
 
-- a próxima operação ou arquivo conhecido excederia o contrato;
-- uma tool retorna ambiguidade, solicitação inválida, conflito ou precondição concorrente;
-- o usuário solicita pausa.
+- the next known operation or file would exceed the contract;
+- a tool returns ambiguity, an invalid request, a conflict, or a concurrent precondition failure;
+- the user requests a pause.
 
-A retomada carrega limites, critérios, gates, uso acumulado, resumo e etapas diretamente do checkpoint.
-Checkpoints antigos sem o novo bloco recebem o contrato padrão; valores ausentes nunca são convertidos em
-limites mais amplos.
+Resume loads limits, criteria, gates, accumulated usage, summary, and steps directly from the checkpoint.
+Older checkpoints without the new block receive the default contract; missing values are never converted
+into broader limits.
 
-## Relatório final
+## Final report
 
-Execuções concluídas, canceladas ou com falha incluem `finalReport` no snapshot. O relatório reúne estado,
-mensagem, etapas, operações, arquivos afetados, resultado do build, contagens DUnitX e pendências. Essa
-evidência usa apenas os resultados de tools já autorizadas e não executa validações adicionais.
+Completed, cancelled, or failed runs include `finalReport` in the snapshot. The report summarizes status,
+message, steps, operations, affected files, build outcome, DUnitX counts, and pending items. This evidence
+uses only already authorized tool results and does not run additional validation.

@@ -1,67 +1,67 @@
-# Matriz contratual de capacidades dos executores CLI
+# CLI executor contractual capability matrix
 
-> **Natureza:** contrato técnico para implementação e testes. Uma capacidade declarada pelo CLI
-> não significa que o RadIA já a exponha na interface.
+> **Nature:** technical implementation and test contract. A capability declared by a CLI does not
+> mean RadIA already exposes it in the UI.
 
-## Como interpretar
+## How to read it
 
-- **Contrato do CLI** registra a capacidade publicada pelo fornecedor e representada por
+- **CLI contract** records the vendor-published capability represented by
   `TRadIAExecutorContractCatalog`.
-- **Uso atual no RadIA** descreve o comportamento disponível no produto.
-- Toda execução futura deve confirmar a capacidade contra o executável detectado. Uma versão
-  incompatível deve produzir diagnóstico explícito, nunca fallback silencioso.
-- FIM é um contrato de completion separado do chat. Nenhum dos quatro CLIs é presumido como FIM
-  apenas por aceitar um modelo configurável.
+- **Current RadIA use** describes behavior available in the product.
+- Future execution must confirm capabilities against the detected executable. An incompatible
+  version produces an explicit diagnostic rather than a silent fallback.
+- FIM is a completion contract separate from chat. None of the four CLIs is assumed to support FIM
+  merely because it accepts model selection.
 
-## Matriz atual
+## Current matrix
 
-| Executor | Saída estruturada | ID de sessão | Retomada estável | Modelo | MCP | FIM dedicado | Uso no RadIA 2.17.18 |
+| Executor | Structured output | Session ID | Stable resume | Model | MCP | Dedicated FIM | RadIA 2.17.18 use |
 |---|---:|---:|---:|---:|---:|---:|---|
-| Codex CLI | Sim, JSONL | Evento estruturado | `exec resume <id>` | Sim | Sim | Não declarado | Nova execução por mensagem |
-| Claude Code | Sim, stream JSON | Evento estruturado | `--resume <id>` | Sim | Sim | Não declarado | Nova execução por mensagem |
-| Gemini CLI | Sim, stream JSON | Evento `init` | `--resume <id>` | Sim | Sim | Não declarado | Nova execução por mensagem |
-| GitHub Copilot CLI | Sim, JSONL | Hint de encerramento | `--resume=<id>` | Sim | Sim | Não declarado | Nova execução por mensagem |
+| Codex CLI | Yes, JSONL | Structured event | `exec resume <id>` | Yes | Yes | Not declared | New execution per message |
+| Claude Code | Yes, stream JSON | Structured event | `--resume <id>` | Yes | Yes | Not declared | New execution per message |
+| Gemini CLI | Yes, stream JSON | `init` event | `--resume <id>` | Yes | Yes | Not declared | New execution per message |
+| GitHub Copilot CLI | Yes, JSONL | Exit hint | `--resume=<id>` | Yes | Yes | Not declared | New execution per message |
 
-## Fontes primárias do contrato
+## Primary contract sources
 
-- [Codex CLI](https://learn.chatgpt.com/docs/developer-commands?surface=cli) — execução JSON e retomada por ID.
-- [Claude Code CLI](https://code.claude.com/docs/en/cli-usage) — saída estruturada,
-  modelo, MCP e `--resume`.
-- [Gemini CLI](https://geminicli.com/docs/reference/configuration/) e
-  [modo headless](https://geminicli.com/docs/cli/headless/) — stream JSON, evento `init`, modelo e
+- [Codex CLI](https://learn.chatgpt.com/docs/developer-commands?surface=cli) — JSON execution and ID resume.
+- [Claude Code CLI](https://code.claude.com/docs/en/cli-usage) — structured output,
+  model, MCP, and `--resume`.
+- [Gemini CLI](https://geminicli.com/docs/reference/configuration/) and
+  [headless mode](https://geminicli.com/docs/cli/headless/) — JSON stream, `init` event, model, and
   `--resume`.
 - [GitHub Copilot CLI](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference)
-  — JSONL, modelo, MCP e identificador informado ao encerrar uma execução programática.
+  — JSONL, model, MCP, and the identifier reported after programmatic execution.
 
-As fontes registram o contrato esperado; o probe de runtime previsto para a Fase 6 deverá confrontar
-esse contrato com a versão local antes de habilitar capacidades opcionais.
+Sources describe the expected contract. The runtime probe planned for Phase 6 must compare it with
+the installed version before enabling optional capabilities.
 
-## Identidades e isolamento
+## Identities and isolation
 
-`TRadIAAgentScopeIdentity` delimita cinco fronteiras que não podem ser inferidas umas das outras:
+`TRadIAAgentScopeIdentity` defines five boundaries that must not be inferred from one another:
 
-| Identidade | Finalidade |
+| Identity | Purpose |
 |---|---|
-| Jornada | Correlacionar uma tarefa que atravessa mais de uma superfície |
-| Conversa | Representar o histórico lógico visto pelo usuário |
-| Sessão | Representar a execução do agente ou CLI |
-| Projeto | Impedir mistura de contexto entre workspaces |
-| Solicitação | Rejeitar callbacks e respostas tardias |
+| Journey | Correlate one task across multiple surfaces |
+| Conversation | Represent the logical history visible to the user |
+| Session | Represent an agent or CLI execution |
+| Project | Prevent context from crossing workspaces |
+| Request | Reject late callbacks and responses |
 
-Uma identidade só é completa quando todas as fronteiras estão presentes. Duas solicitações
-pertencem à mesma jornada somente quando `JourneyId` e `ProjectId` coincidem.
+An identity is complete only when every boundary is present. Two requests belong to the same
+journey only when both `JourneyId` and `ProjectId` match.
 
-## Baseline mensurável
+## Measurable baseline
 
-| Risco | Evidência inicial | Gate futuro |
+| Risk | Initial evidence | Future gate |
 |---|---|---|
-| Timeout e cancelamento | Processo externo possui timeout e encerramento em Job Object | Nenhum processo filho após cancelar |
-| Resposta obsoleta | Troca de provider/executor descarta callbacks antigos | Correlação também inclui jornada e sessão CLI |
-| Retomada | Implementada por ID para os quatro clientes | Validar versão antes de capacidades opcionais |
-| Latência | Duração é registrada na central de execução | Separar startup, primeiro evento e conclusão |
-| FIM | Ghost Text usa completion geral | Probe de runtime e montagem prefixo/sufixo |
+| Timeout and cancellation | External process has a timeout and Job Object termination | No child process after cancellation |
+| Stale response | Provider/executor switch rejects old callbacks | Correlation also includes journey and CLI session |
+| Resume | Implemented by ID for all four clients | Validate version before optional capabilities |
+| Latency | Execution Center records duration | Separate startup, first event, and completion |
+| FIM | Ghost Text uses general completion | Runtime probe and prefix/suffix assembly |
 
-## Próxima fase
+## Next phase
 
-A Fase 1 deve consumir este contrato para capturar IDs, persistir somente metadados não secretos e
-montar a sintaxe de retomada específica de cada executor.
+Phase 1 consumes this contract to capture IDs, persist only non-secret metadata, and build the
+executor-specific resume syntax.

@@ -1,506 +1,506 @@
-# Referência operacional das ferramentas internas
+# Operational reference of internal tools
 
-Esta página explica as 213 ferramentas internas do RadIA: o que cada uma faz e em qual etapa
-ela costuma ser acionada.
+This page explains RadIA's 213 internal tools: what each one does and at what stage
+it is usually triggered.
 
-O [catálogo gerado](runtime_tool_catalog.md) continua sendo a fonte técnica dos nomes registrados.
-Na IDE, `/tools` é a fonte final porque extensões e contexto podem alterar a lista disponível.
+The [generated catalog](runtime_tool_catalog.md) remains the technical source for registered names.
+In the IDE, `/tools` is the final source because extensions and context can change the available list.
 
-## Como uma ferramenta é acionada
+## How a tool is activated
 
-Uma ferramenta pode ser chamada por quatro caminhos:
+A tool can be called in four ways:
 
-1. **Modo agente:** o runtime escolhe a ferramenta necessária para cumprir o plano aprovado.
-2. **Comando `/tool`:** o usuário chama diretamente, por exemplo `/tool GetIDEState`.
-3. **MCP:** um cliente local executa `tools/call` depois de consultar `tools/list`.
-4. **Fluxo interno:** uma ação visual ou etapa composta do RadIA usa a mesma ferramenta.
+1. **Agent mode:** the runtime chooses the tool necessary to fulfill the approved plan.
+2. **Command `/tool`:** the user calls directly, for example `/tool GetIDEState`.
+3. **MCP:** A local client runs `tools/call` after querying `tools/list`.
+4. **Internal flow:** a RadIA visual action or composite step uses the same tool.
 
-Ferramentas de leitura normalmente executam sem confirmação. Escritas, build, testes, Git,
-Designer e debugger passam pela política de risco e podem solicitar consentimento.
+Reading tools typically run without confirmation. Writing, build, testing, Git,
+Designer and debugger go through the risk policy and can request consent.
 
-Os grupos com `Prepare`, `Apply` e `Revert` seguem este ciclo:
+Groups with `Prepare`, `Apply` and `Revert` follow this cycle:
 
-- `Prepare`: cria um preview e não altera o projeto;
-- `Apply`: revalida precondições, solicita consentimento quando necessário e efetiva a mudança;
-- `Revert`: desfaz uma aplicação ainda válida e também pode exigir consentimento.
+- `Prepare`: creates a preview and does not change the project;
+- `Apply`: revalidates preconditions, requests consent when necessary and makes the change effective;
+- `Revert`: undoes an application that is still valid and may also require consent.
 
-## Workspace e editor
+## Workspace and editor
 
-| Ferramenta | O que faz | Quando é acionada |
+|Tool|What it does|When it is triggered|
 |---|---|---|
-| `GetIDEState` | Retorna versão, arquitetura e estado geral da IDE. | No início de um objetivo ou quando o agente precisa verificar capacidades do Delphi atual. |
-| `GetActiveProject` | Identifica o projeto ativo e seu caminho autorizado. | Antes de operações de projeto, build, teste, Git ou geração. |
-| `GetActiveUnit` | Identifica a unit ativa no editor. | Quando a solicitação se refere ao arquivo ou código que o usuário está vendo. |
-| `ListOpenFiles` | Lista arquivos abertos e buffers disponíveis. | Para localizar contexto vivo ou evitar ler uma cópia desatualizada do disco. |
-| `ListProjectUnits` | Lista as units pertencentes ao projeto ativo. | Em análises de arquitetura, busca de dependências e planejamento multi-arquivo. |
-| `GetEditorContent` | Lê o conteúdo vivo de um buffer da IDE. | Antes de analisar ou preparar uma alteração, inclusive quando há mudanças não salvas. |
-| `SaveActiveFile` | Salva o buffer ativo pela própria IDE. | Depois de uma alteração aprovada que precisa ser persistida antes do build ou teste. |
-| `GetEditorSelection` | Lê a seleção atual do editor. | Em ações direcionadas a um trecho, como explicar, revisar, testar ou refatorar. |
-| `GetCursorPosition` | Retorna arquivo, linha e coluna do cursor. | Para contextualizar erros, símbolos, inserções e revisões ancoradas. |
-| `GetCompilerMessages` | Coleta erros e warnings estruturados. | Depois de um build ou quando o objetivo envolve corrigir falhas de compilação. |
+|`GetIDEState`|Returns version, architecture and general state of the IDE.|At the beginning of an objective or when the agent needs to check current Delphi capabilities.|
+|`GetActiveProject`|Identifies the active project and its authorized path.|Before design, build, test, Git, or generation operations.|
+|`GetActiveUnit`|Identifies the active unit in the editor.|When the request refers to the file or code the user is viewing.|
+|`ListOpenFiles`|Lists open files and available buffers.|To locate live context or avoid reading an outdated copy of the disk.|
+|`ListProjectUnits`|Lists the units belonging to the active project.|In architectural analysis, dependency search and multi-file planning.|
+|`GetEditorContent`|Reads the live contents of an IDE buffer.|Before analyzing or preparing a change, including when there are unsaved changes.|
+|`SaveActiveFile`|Saves the active buffer through the IDE.|After an approved change that must be persisted before build or tests.|
+|`GetEditorSelection`|Reads the current editor selection.|In actions directed at a snippet, such as explaining, reviewing, testing or refactoring.|
+|`GetCursorPosition`|Returns cursor file, row and column.|To contextualize errors, symbols, insertions and anchored revisions.|
+|`GetCompilerMessages`|Collects structured errors and warnings.|After a build or when the objective involves fixing build failures.|
 
-## Ambiente Delphi
+## Delphi environment
 
-| Ferramenta | O que faz | Quando é acionada |
+|Tool|What it does|When it is triggered|
 |---|---|---|
-| `GetDelphiEnvironmentProfile` | Retorna perfil sanitizado da IDE, projeto, paths, packages e bibliotecas. | Antes de sugerir APIs, componentes ou migrações dependentes do ambiente Delphi. |
+|`GetDelphiEnvironmentProfile`|Returns a sanitized IDE, project, path, package, and library profile.|Before suggesting APIs, components, or migrations that depend on the Delphi environment.|
 
-## Geração semântica de código
+## Semantic code generation
 
-| Ferramenta | O que faz | Quando é acionada |
+|Tool|What it does|When it is triggered|
 |---|---|---|
-| `PrepareMissingMembers` | Localiza contratos de interfaces ainda não implementados e prepara um patch idempotente com declarações e implementações. | Quando o agente precisa completar uma classe; depois da revisão, `ApplyPatch` solicita consentimento e aplica a mudança com undo. |
+|`PrepareMissingMembers`|Finds interface contracts that a class has not implemented and prepares an idempotent patch with declarations and implementations.|When the agent must complete a class; after review, `ApplyPatch` requests consent and applies the change with undo.|
 
-## Consultas ao índice semântico
+## Semantic index queries
 
-| Ferramenta | O que faz | Quando é acionada |
+|Tool|What it does|When it is triggered|
 |---|---|---|
-| `GetSemanticContext` | Retorna declarações indexadas e membros resolvidos por herança para um símbolo Delphi. | Quando o agente precisa compreender um tipo além da unit atual; Ghost Text, navegação e auditoria DFM/PAS usam o mesmo serviço automaticamente e voltam ao contexto limitado se o motor estiver indisponível. |
-| `FindSymbolReferences` | Localiza declarações e referências confirmadas de um símbolo em Pascal e DFM, com arquivo, linha e coluna. | Quando o usuário pede usos ou referências; homônimos exigem a unit e ocorrências ambíguas só aparecem quando solicitadas como candidatas. |
-| `GetTypeHierarchy` | Retorna ancestrais e descendentes de um tipo Delphi indexado, com profundidade e indicação de tipos externos. | Quando o usuário ou o agente precisa compreender herança antes de navegar, refatorar ou avaliar impacto; homônimos exigem a unit. |
-| `PrepareRenameSymbol` | Prepara uma renomeação semântica exata em Pascal e DFM, incluindo arquivos fechados e, opcionalmente, membros coordenados entre ancestrais e overrides. | Quando o usuário pede para renomear um símbolo; para hierarquias use `container`, `unit`, `includeHierarchy` e `signature` em overloads. Sempre produz preview para aplicação e rollback multiarquivo. |
-| `PrepareChangeSignature` | Prepara uma alteração transacional da assinatura de uma rotina Delphi em declarações, implementação e chamadas comprovadas. | Quando parâmetros precisam ser adicionados, removidos, renomeados ou reordenados; exige mappings explícitos, bindings para novos argumentos e bloqueia referências ambíguas. |
-| `PrepareExtractMethod` | Prepara a extração transacional da seleção ativa para um novo método Delphi, inferindo parâmetros e atualizando declaração, implementação e chamada. | Quando um bloco coeso de um método deve virar outro método; exige seleção estruturalmente segura, classe e identidade semântica não ambígua e produz preview reversível. |
-| `PrepareMoveType` | Prepara a movimentação transacional de um tipo Delphi entre units do projeto, incluindo declaração, métodos, dependências e consumidores confirmados. | Quando uma classe, interface, record ou helper de nível superior deve mudar de unit; bloqueia DFM, recursos, dependências privadas, referências ambíguas e ciclos de interface antes do preview reversível. |
+|`GetSemanticContext`|Returns indexed declarations and inheritance-resolved members for a Delphi symbol.|When the agent must understand a type beyond the current unit; Ghost Text, navigation, and DFM/PAS auditing use the same service automatically and return to bounded context when the engine is unavailable.|
+|`FindSymbolReferences`|Finds confirmed Pascal and DFM declarations and references with file, line, and column.|When the user asks for usages or references; homonyms require a unit and ambiguous occurrences appear only when explicitly requested as candidates.|
+|`GetTypeHierarchy`|Returns ancestors and descendants of an indexed Delphi type, including depth and external-type markers.|When the user or agent must understand inheritance before navigation, refactoring, or impact analysis; homonyms require a unit.|
+|`PrepareRenameSymbol`|Prepares an exact semantic rename across Pascal and DFM files, including closed files and optional coordination of members across ancestors and overrides.|When the user requests a symbol rename; for hierarchies use `container`, `unit`, `includeHierarchy`, and `signature` for overloads. It always produces a preview for multi-file application and rollback.|
+|`PrepareChangeSignature`|Prepares a transactional Delphi routine signature change across declarations, implementation, and proven calls.|When parameters must be added, removed, renamed, or reordered; it requires explicit mappings and new-argument bindings and blocks ambiguous references.|
+|`PrepareExtractMethod`|Prepares the active selection as a transactional Delphi method extraction, inferring parameters and updating declaration, implementation, and call.|When a cohesive block inside a method should become another method; it requires a structurally safe selection, a class, and an unambiguous semantic identity and produces a reversible preview.|
+|`PrepareMoveType`|Prepares a transactional Delphi type move between project units, including its declaration, methods, dependencies, and confirmed consumers.|When a top-level class, interface, record, or helper must change units; it blocks DFM, resources, private dependencies, ambiguous references, and interface cycles before creating a reversible preview.|
 
-## Validação unificada de código Delphi
+## Unified Delphi code validation
 
-| Ferramenta | O que faz | Quando é acionada |
+|Tool|What it does|When it is triggered|
 |---|---|---|
-| `ValidateDelphiCode` | Normaliza regras nativas, Check opcional do compilador, DelphiLint isolado e Sonar; também retorna correções estruturadas disponíveis. | Quando o usuário pede para validar a unit ativa ou o projeto; cada fonte informa seu estado e a ação necessária. |
+|`ValidateDelphiCode`|Normalizes native rules, an optional compiler Check, isolated DelphiLint, and Sonar; it also returns available structured fixes.|When the user asks to validate the active unit or project; each source reports its state and required action.|
 
-## Correções da validação de código
+## Code validation fixes
 
-| Ferramenta | O que faz | Quando é acionada |
+|Tool|What it does|When it is triggered|
 |---|---|---|
-| `PrepareCodeValidationFix` | Converte uma correção sugerida pelo DelphiLint em preview limitado, com revisão e fingerprint do conteúdo atual. | Após `ValidateDelphiCode` retornar uma correção; apenas prepara a alteração. A aplicação continua exigindo consentimento por `ApplyPatch` e pode ser revertida. |
+|`PrepareCodeValidationFix`|Converts a DelphiLint suggested fix into a bounded preview fingerprinted against current content.|After `ValidateDelphiCode` returns a fix; it only prepares the change. Applying still requires consent through `ApplyPatch` and remains reversible.|
 
-## Orientação Delphi curada
+## Curated Delphi guidance
 
-| Ferramenta | O que faz | Quando é acionada |
+|Tool|What it does|When it is triggered|
 |---|---|---|
-| `GetDelphiGuidance` | Retorna regras Delphi versionadas e citáveis filtradas pelo ambiente e tópico. | Antes de gerar ou revisar código cuja correção dependa de linguagem, memória, threads, VCL, FMX, Designer ou IDE64. |
+|`GetDelphiGuidance`|Returns versioned, citable Delphi rules filtered by environment and topic.|Before generating or reviewing code whose correctness depends on language, memory, threads, VCL, FMX, Designer, or IDE64.|
 
-## Consistência entre DFM e Pascal
+## DFM and Pascal consistency
 
-| Ferramenta | O que faz | Quando é acionada |
+|Tool|What it does|When it is triggered|
 |---|---|---|
-| `AuditActiveDfmPasConsistency` | Audita componentes, campos, classes e eventos do form ativo sem alterar arquivos. | Antes de modificar um form ou ao investigar erros de streaming, handlers e campos divergentes. |
-| `PrepareDfmPasAuditFix` | Prepara um patch revisável para um handler ou campo ausente suportado. | Depois da auditoria, somente quando o achado tem correção automática segura; aplicação e rollback usam as tools de patch existentes. |
+|`AuditActiveDfmPasConsistency`|Audits components, fields, classes, and events in the active form without changing files.|Before changing a form or when investigating streaming, handler, and field mismatch errors.|
+|`PrepareDfmPasAuditFix`|Prepares a reviewable patch for a supported missing handler or field.|After the audit, only when a finding has a safe automatic fix; application and rollback use the existing patch tools.|
 
-## Diff visual do Designer
+## Designer visual diff
 
-| Ferramenta | O que faz | Quando é acionada |
+|Tool|What it does|When it is triggered|
 |---|---|---|
-| `CaptureDesignerVisualSnapshot` | Captura em memória componentes, bounds, parent, seleção e propriedades permitidas do form ativo. | Antes e depois de uma proposta visual autorizada no Form Designer. |
-| `CompareDesignerVisualSnapshots` | Produz uma comparação antes/depois pronta para a timeline, incluindo estrutura, layout e propriedades. | Depois das duas capturas, antes de decidir sobre a proposta visual. |
-| `DecideDesignerVisualDiff` | Registra aceite ou rejeição final sem modificar o Designer. | Após revisar a comparação; a rejeição mantém o Designer intacto. |
-| `ClearDesignerVisualDiffArtifacts` | Limpa snapshots e comparações mantidos somente em memória. | Ao encerrar a jornada ou quando artefatos visuais locais não forem mais necessários. |
+|`CaptureDesignerVisualSnapshot`|Captures active-form components, bounds, parent, selection, and allowlisted properties in memory.|Before and after an authorized visual proposal in the Form Designer.|
+|`CompareDesignerVisualSnapshots`|Produces a timeline-ready before and after comparison of structure, layout, and properties.|After both captures and before deciding on the visual proposal.|
+|`DecideDesignerVisualDiff`|Records a final acceptance or rejection without changing the Designer.|After reviewing the comparison; rejection leaves the Designer untouched.|
+|`ClearDesignerVisualDiffArtifacts`|Clears snapshots and comparisons kept only in memory.|When ending the journey or when local visual artifacts are no longer needed.|
 
-## Recuperação de resultados compactados
+## Recovering compressed results
 
-| Ferramenta | O que faz | Quando é acionada |
+|Tool|What it does|When it is triggered|
 |---|---|---|
-| `GetToolResultSummary` | Retorna hash, tamanho e step de um resultado integral preservado pelo agente. | Quando uma etapa compactada informa um `artifactId` e o agente precisa conferir sua identidade antes de recuperar conteúdo. |
-| `GetToolResultRange` | Recupera até 4.096 caracteres do resultado integral sem reexecutar a ferramenta original. | Quando o contexto compactado omitiu um trecho necessário de build, teste, diff ou outro resultado armazenado. |
+|`GetToolResultSummary`|Returns hash, size and step of an integral result preserved by the agent.|When a compressed step reports a `artifactId` and the agent needs to verify its identity before retrieving content.|
+|`GetToolResultRange`|Retrieves at most 4,096 characters from the full result without rerunning the original tool.|When the compressed context omitted a necessary piece of build, test, diff, or other stored result.|
 
-## Saúde do projeto e da instalação
+## Project and installation health
 
-| Ferramenta | O que faz | Quando é acionada |
+|Tool|What it does|When it is triggered|
 |---|---|---|
-| `GetProjectHealth` | Consolida configuração, build, mensagens, testes e sinais de manutenção do projeto ativo. | No início de uma jornada, antes de propor melhorias ou para confirmar se o projeto está pronto para avançar. |
-| `GetInstallationHealth` | Diagnostica rota efetiva, provider, CLI, MCP, terminal, chat, tools e instalação. | Depois de instalar ou atualizar, no onboarding ou quando uma capacidade não funciona. |
-| `RunInstallationDeepDiagnostic` | Executa probes sanitizados de versão e autenticação da CLI efetiva e handshakes temporários de MCP externo. | Pelo comando `/doctor --deep`, após consentimento explícito, quando o diagnóstico local não explica uma falha real. |
-| `GetRadIAStatus` | Retorna um inventário sanitizado e filtrável da configuração, disponibilidade e prontidão atuais do RadIA. | Pelo comando `/status`, ao conferir uma instalação ou antes de orientar configuração e suporte. |
-| `GetMemoryDiagnosticsStatus` | Verifica diretório, versão, aceite de licença e DLL de diagnóstico do FastMM5 para a plataforma atual. | Antes de iniciar um diagnóstico de memória ou ao investigar por que o recurso não está pronto. |
-| `ConfigureMemoryDiagnostics` | Salva o diretório fornecido pelo usuário e o aceite explícito da licença do FastMM5, retornando a prontidão resultante. | Pelo assistente de configuração ou por chamada direta após consentimento estrutural. |
-| `PrepareMemoryInstrumentation` | Cria um preview com fingerprint para inserir o FastMM5 primeiro no projeto e habilitar diagnósticos somente em Debug. | Antes de alterar o DPR, depois de confirmar que FastMM5, plataforma e configuração estão prontos. |
-| `ApplyMemoryInstrumentation` | Revalida o fingerprint e aplica o preview ao buffer vivo do DPR com suporte ao Undo da IDE. | Após revisão e consentimento estrutural do usuário, antes do build diagnóstico. |
-| `RevertMemoryInstrumentation` | Restaura exatamente o conteúdo do DPR capturado antes da instrumentação. | No fim de uma sessão temporária, em cancelamentos e quando o usuário desfaz a instrumentação persistente. |
+|`GetProjectHealth`|Consolidates configuration, build, messages, tests and maintenance signals from the active project.|At the beginning of a journey, before proposing improvements or to confirm that the project is ready to move forward.|
+|`GetInstallationHealth`|Diagnoses the effective route, provider, CLI, MCP, terminal, chat, tools, and installation.|After installing or updating, during onboarding, or when a capability does not work.|
+|`RunInstallationDeepDiagnostic`|Runs sanitized effective-CLI version/authentication probes and temporary external MCP handshakes.|Through `/doctor --deep`, after explicit consent, when the local diagnostic does not explain a real failure.|
+|`GetRadIAStatus`|Returns a sanitized, filterable inventory of current RadIA configuration, availability, and readiness.|Using the command `/status`, when checking an installation or before providing configuration and support guidance.|
+|`GetMemoryDiagnosticsStatus`|Checks FastMM5 directory, version, license acceptance and diagnostic DLL for current platform.|Before starting a memory diagnostic or when investigating why the resource is not ready.|
+|`ConfigureMemoryDiagnostics`|Saves the user-supplied directory and explicit acceptance of the FastMM5 license, returning the resulting readiness.|Via the configuration wizard or by direct call after structural consent.|
+|`PrepareMemoryInstrumentation`|Creates a preview with fingerprint to insert FastMM5 first into the project and enable diagnostics only in Debug.|Before changing the DPR, after confirming that FastMM5, platform and configuration are ready.|
+|`ApplyMemoryInstrumentation`|Revalidates the fingerprint and applies the preview to the DPR live buffer with IDE Undo support.|After user structural review and consent, before diagnostic build.|
+|`RevertMemoryInstrumentation`|Restore exactly the contents of the DPR captured before instrumentation.|At the end of a temporary session, on cancellations, and when the user undoes persistent instrumentation.|
 
-## Instrumentação VCL runtime reversível
+## Reversible VCL runtime instrumentation
 
-| Ferramenta | O que faz | Quando é acionada |
+|Tool|What it does|When it is triggered|
 |---|---|---|
-| `PrepareRuntimeVclInstrumentation` | Analisa o projeto VCL ativo em Debug e prepara, sem alterar arquivos, a inclusão temporária do adaptador autenticado que enxerga controles VCL sem janela própria. | Antes de automatizar controles como `TLabel`, `TSpeedButton`, frames e componentes compostos que não aparecem na árvore Win32. |
-| `ApplyRuntimeVclInstrumentation` | Aplica exatamente o preview revisado ao DPR e cria as quatro units isoladas em `.radia/runtime`. | Depois da revisão e do consentimento para escrita estrutural; a aplicação instrumentada passa a publicar um endpoint local limitado durante sua execução. |
-| `RevertRuntimeVclInstrumentation` | Restaura o DPR original e remove somente as units geradas que continuam inalteradas. | Ao encerrar o diagnóstico, cancelar a automação ou retirar a instrumentação temporária do projeto. |
+|`PrepareRuntimeVclInstrumentation`|Analyze the active Debug VCL project and preview the authenticated runtime adapter without changing files.|Before automating `TLabel`, `TSpeedButton`, frames, or composite controls that are absent from the Win32 tree.|
+|`ApplyRuntimeVclInstrumentation`|Apply the reviewed DPR change and create four isolated units under `.radia/runtime`.|After structural-write consent; the instrumented application publishes a bounded local endpoint while it runs.|
+|`RevertRuntimeVclInstrumentation`|Restore the original DPR and remove only unchanged generated units.|When finishing or cancelling the runtime diagnosis or removing temporary instrumentation.|
 
-## Performance runtime comparável
+## Comparable runtime performance
 
-| Ferramenta | O que faz | Quando é acionada |
+|Tool|What it does|When it is triggered|
 |---|---|---|
-| `BeginRuntimePerformanceMeasurement` | Inicia amostragem limitada de CPU, memória e responsividade da janela para a sessão e o cenário já preparados. | Imediatamente antes de executar o preview de `PrepareRuntimeScenario`, informando uma chave estável para o cenário. |
-| `CompleteRuntimePerformanceMeasurement` | Encerra a amostragem e gera evidência somente se o mesmo cenário terminou com sucesso na mesma sessão e build. | Logo após `RunRuntimeScenario` concluir; medições insuficientes ou sessões trocadas são recusadas. |
-| `CompareRuntimePerformanceEvidence` | Compara duração, CPU, picos de working set/private bytes e amostras sem resposta entre dois builds. | Depois de repetir a mesma chave de cenário em sessão e build novos; sinaliza regressão acima de 10% ou piora de responsividade. |
-| `CancelRuntimePerformanceMeasurement` | Interrompe a amostragem ativa sem criar evidência. | Em cancelamentos, falhas do cenário ou quando o usuário decide abandonar a medição. |
-| `InspectFireDACUsage` | Mantém as contagens legadas e retorna o mesmo inventário estruturado da inspeção de projeto. | Para consumidores existentes e automações que ainda usam o nome original. |
-| `InspectFireDACProject` | Inventaria componentes e relações FireDAC em PAS e DFM limitados, sem executar SQL nem coletar credenciais. | Ao revisar a camada de dados antes das análises especializadas. |
-| `GetFireDACProjectReport` | Agrega inventário e análise sanitizada do SQL FireDAC embutido. | Ao revisar a camada FireDAC com localizações navegáveis. |
-| `AuditFireDACTransactions` | Audita fluxos transacionais em arquivos Pascal limitados, sem executar SQL ou conectar ao banco. | Ao localizar commit, rollback ou saída antecipada potencialmente inseguros. |
-| `InspectFireDACConfiguration` | Inspeciona configuração FireDAC limitada, descartando credenciais e paths absolutos. | Ao revisar drivers, connection definitions, options e bibliotecas antes da execução. |
-| `DiagnoseFireDACEnvironment` | Diagnostica estaticamente DriverID e driver links sem conectar nem instalar componentes. | Ao verificar a configuração de runtime antes de executar a aplicação. |
-| `AnalyzeFireDACThreadSafety` | Localiza componentes FireDAC compartilhados e acesso inseguro à UI em workers limitados. | Ao revisar tarefas paralelas antes de executar operações de banco em background. |
-| `AnalyzeFireDACQuery` | Analisa SQL limitado, statements e placeholders sem executar ou devolver o texto da consulta. | Ao revisar uma consulta FireDAC selecionada antes de qualquer execução. |
-| `ExplainFireDACQuery` | Estrutura fatos, hipóteses e limitações para explicação por IA sem ecoar o SQL. | Ao pedir uma explicação baseada na análise determinística da query. |
-| `ExplainFireDACFinding` | Estrutura um finding para explicação por IA sem aceitar evidência livre ou segredos. | Ao explicar impacto e próximos passos sem promover hipóteses a fatos. |
-| `ValidateFireDACParameters` | Valida nomes, tipos, direção, tamanho e estado null dos bindings sem executar SQL. | Ao localizar parâmetros inconsistentes antes de preparar uma correção. |
-| `GenerateFireDACRepositoryPreview` | Prepara uma unit de repository FireDAC determinística sem criar arquivos. | Ao revisar estrutura e ownership antes de adicionar um repository ao projeto. |
-| `GenerateFireDACDataModulePreview` | Prepara uma unit de DataModule com conexão FireDAC de ownership explícito. | Ao revisar a infraestrutura de conexão antes de criar o arquivo. |
-| `GenerateFireDACQueryPreview` | Prepara uma unit isolada de configuração de `TFDQuery` sem executar SQL. | Ao revisar uma consulta tipada antes de adicioná-la ao projeto. |
-| `GenerateFireDACDTOPreview` | Prepara uma unit DTO mínima e determinística. | Ao revisar o contrato de dados antes de criar o arquivo. |
-| `GenerateFireDACTests` | Prepara uma fixture DUnitX para o artefato FireDAC sem gravá-la. | Ao planejar a cobertura automatizada junto com o código de dados. |
-| `PrepareFireDACQueryOptimization` | Prepara um plano de otimização sem executar SQL e mantém ganhos sem plano de execução como hipóteses. | Depois da análise determinística, antes de qualquer alteração ou benchmark. |
-| `PrepareFireDACThreadSafetyPlan` | Prepara um plano de isolamento de conexão, dataset, transação e UI por worker. | Depois de localizar compartilhamento entre threads, antes de preparar um patch. |
-| `PrepareFireDACParameterFix` | Prepara uma troca determinística de accessor de parâmetro para um finding comprovado. | Depois de validar incompatibilidade de tipo, antes do consentimento de aplicação. |
-| `PrepareFireDACTransactionFix` | Prepara a inclusão determinística de rollback para um finding comprovado. | Depois da auditoria localizar um handler sem rollback, antes do consentimento. |
-| `PrepareFireDACFix` | Encaminha uma regra FireDAC suportada e comprovada ao preparador determinístico correspondente. | A partir da ação de correção de um finding no painel de problemas. |
-| `ApplyFireDACFix` | Aplica somente preview pertencente ao Advisor e com fingerprint ainda válido. | Depois da revisão e do consentimento explícito do usuário. |
-| `RevertFireDACFix` | Reverte somente uma correção FireDAC aplicada e ainda sem alterações posteriores. | Quando o usuário desfaz a correção ou um gate posterior solicita rollback. |
-| `DiagnoseDelphiDependencies` | Verifica paths declarados no projeto e manifestos de dependências sem instalar componentes. | Antes de preparar uma máquina ou corrigir falhas de compilação por dependência. |
-| `AuditDelphiLocalization` | Localiza textos visíveis em Pascal e DFM candidatos a `resourcestring`. | Antes de preparar uma extração revisável ou comparar idiomas. |
-| `PrepareLocalizationExtraction` | Prepara um patch imutável que move um literal da unit ativa para `resourcestring`, sem aplicar alterações. | Após escolher um candidato; a aplicação usa `ApplyPatch` com consentimento e a reversão usa `RevertPatch`. |
-| `ParseMemoryDiagnosticLog` | Interpreta um log FastMM5 limitado e autorizado, agrupando eventos, bytes, classes, stacks, linhas e fingerprints. | Depois de uma execução diagnóstica ou ao importar um log localizado dentro do workspace ativo. |
-| `PrepareMemoryDiagnosticSession` | Prepara um preview único com instrumentação, aquecimento, repetições e cenário runtime, sem executar o projeto. | Quando o usuário solicita um diagnóstico completo de memória e antes do consentimento de execução. |
-| `RunMemoryDiagnosticSession` | Instrumenta, compila, inicia somente o processo supervisionado, executa o cenário, coleta o log e restaura o DPR. | Depois da revisão do preview e do consentimento explícito para a sessão composta. |
-| `CancelMemoryDiagnosticSession` | Cancela build, cenário e somente o processo supervisionado pela sessão de memória ativa. | Quando o usuário cancela ou quando o limite da execução é atingido. |
-| `GetMemoryDiagnosticSessionStatus` | Informa a fase atual, mensagem operacional, preview e estado de cancelamento. | Durante uma sessão longa, pelo chat ou MCP, para acompanhar o progresso sem interferir na execução. |
-| `CompareMemoryDiagnosticEvidence` | Compara baseline e verificação de builds distintos sob o mesmo cenário e classifica como `fixed`, `improved`, `unchanged`, `regressed` ou `incomparable`. | Depois de aplicar uma correção e repetir exatamente o cenário original. |
-| `PrepareMemoryDiagnosticFix` | Escolhe o primeiro frame do projeto, informa arquivo, linha, rotina e número da alocação e encaminha a edição ao `PreparePatch`. | Depois de selecionar um grupo de leak ou erro cuja stack contenha código do projeto. |
+|`BeginRuntimePerformanceMeasurement`|Start bounded CPU, memory, and window-responsiveness sampling for the prepared scenario and active session.|Immediately before running a `PrepareRuntimeScenario` preview, using a stable scenario key.|
+|`CompleteRuntimePerformanceMeasurement`|Stop sampling and produce evidence only after the same scenario succeeds in the same session and build.|Immediately after `RunRuntimeScenario`; insufficient samples and changed sessions are rejected.|
+|`CompareRuntimePerformanceEvidence`|Compare duration, CPU, peak working set/private bytes, and unresponsive samples across builds.|After replaying the same scenario key in a distinct session and build; it flags changes above 10% or worse responsiveness.|
+|`CancelRuntimePerformanceMeasurement`|Stop active sampling without producing evidence.|When the scenario is cancelled or fails, or when the user abandons the measurement.|
+| `InspectFireDACUsage` | Preserves legacy counters and returns the same structured project inventory. | For existing consumers and automations that still use the original name. |
+| `InspectFireDACProject` | Inventories FireDAC components and relationships in bounded PAS and DFM files without executing SQL or collecting credentials. | When reviewing the data layer before specialized analysis. |
+| `GetFireDACProjectReport` | Aggregates inventory and sanitized analysis of embedded FireDAC SQL. | When reviewing the FireDAC layer with navigable locations. |
+| `AuditFireDACTransactions` | Audits transaction flows in bounded Pascal files without executing SQL or connecting to a database. | When locating potentially unsafe commit, rollback, or early-exit flows. |
+| `InspectFireDACConfiguration` | Inspects bounded FireDAC configuration while discarding credentials and absolute paths. | When reviewing drivers, connection definitions, options, and libraries before execution. |
+| `DiagnoseFireDACEnvironment` | Statically diagnoses DriverID and driver links without connecting or installing components. | When checking runtime configuration before running the application. |
+| `AnalyzeFireDACThreadSafety` | Finds shared FireDAC components and unsafe UI access in bounded workers. | When reviewing parallel tasks before running database operations in the background. |
+| `AnalyzeFireDACQuery` | Analyzes bounded SQL, statements, and placeholders without executing or returning the query text. | When reviewing a selected FireDAC query before any execution. |
+| `ExplainFireDACQuery` | Structures facts, hypotheses, and limitations for AI explanation without echoing SQL. | When requesting an explanation grounded in deterministic query analysis. |
+| `ExplainFireDACFinding` | Structures a finding for AI explanation without accepting free-form evidence or secrets. | When explaining impact and next steps without promoting hypotheses to facts. |
+| `ValidateFireDACParameters` | Validates binding names, types, directions, sizes, and null state without executing SQL. | When locating inconsistent parameters before preparing a fix. |
+| `GenerateFireDACRepositoryPreview` | Prepares a deterministic FireDAC repository unit without creating files. | When reviewing structure and ownership before adding a repository to the project. |
+| `GenerateFireDACDataModulePreview` | Prepares a DataModule unit with explicit FireDAC connection ownership. | When reviewing connection infrastructure before creating the file. |
+| `GenerateFireDACQueryPreview` | Prepares an isolated `TFDQuery` configuration unit without executing SQL. | When reviewing a typed query before adding it to the project. |
+| `GenerateFireDACDTOPreview` | Prepares a minimal, deterministic DTO unit. | When reviewing the data contract before creating the file. |
+| `GenerateFireDACTests` | Prepares a DUnitX fixture for the FireDAC artifact without writing it. | When planning automated coverage together with the data code. |
+| `PrepareFireDACQueryOptimization` | Prepares an optimization plan without executing SQL and keeps gains without an execution plan as hypotheses. | After deterministic analysis and before any change or benchmark. |
+| `PrepareFireDACThreadSafetyPlan` | Prepares a worker-isolation plan for connections, datasets, transactions, and UI. | After locating cross-thread sharing and before preparing a patch. |
+| `PrepareFireDACParameterFix` | Prepares a deterministic parameter accessor replacement for a proven finding. | After validating a type mismatch and before application consent. |
+| `PrepareFireDACTransactionFix` | Prepares deterministic rollback insertion for a proven finding. | After the audit locates a handler without rollback and before consent. |
+| `PrepareFireDACFix` | Routes a supported, proven FireDAC rule to its deterministic preparer. | From the fix action of a finding in the problems panel. |
+| `ApplyFireDACFix` | Applies only an Advisor-owned preview whose fingerprint remains valid. | After review and explicit user consent. |
+| `RevertFireDACFix` | Reverts only an applied FireDAC fix with no later editor changes. | When the user undoes the fix or a later gate requests rollback. |
+|`DiagnoseDelphiDependencies`|Check project paths and dependency manifests without installing components.|Before preparing a machine or repairing dependency-related build failures.|
+|`AuditDelphiLocalization`|Find visible Pascal and DFM text that may move to `resourcestring`.|Before preparing a reviewable extraction or comparing languages.|
+|`PrepareLocalizationExtraction`|Prepare an immutable patch that moves one active-unit literal to `resourcestring` without applying changes.|After selecting a candidate; application uses `ApplyPatch` with consent and reversal uses `RevertPatch`.|
+|`ParseMemoryDiagnosticLog`|Interprets a limited and authorized FastMM5 log, grouping events, bytes, classes, stacks, lines and fingerprints.|After a diagnostic run or when importing a log located within the active workspace.|
+|`PrepareMemoryDiagnosticSession`|Prepare a single preview with instrumentation, warm-up, repetitions and runtime scenario, without running the project.|When the user requests a full memory diagnosis and before execution consent.|
+|`RunMemoryDiagnosticSession`|Instruments, compiles, starts only the supervised process, runs the scenario, collects the log, and restores the DPR.|After preview review and explicit consent for composite session.|
+|`CancelMemoryDiagnosticSession`|Cancels build, scenario and only the process supervised by the active memory session.|When the user cancels or when the execution limit is reached.|
+|`GetMemoryDiagnosticSessionStatus`|Informs the current phase, operational message, preview and cancellation status.|During a long session, via chat or MCP, to monitor progress without interfering with execution.|
+|`CompareMemoryDiagnosticEvidence`|Compares baseline and verification of different builds under the same scenario and classifies as `fixed`, `improved`, `unchanged`, `regressed` or `incomparable`.|After applying a fix and repeating the original scenario exactly.|
+|`PrepareMemoryDiagnosticFix`|Choose the first frame of the project, enter file, line, routine and allocation number and forward the edit to `PreparePatch`.|After selecting a leak or error group whose stack contains project code.|
 
-## Navegação, símbolos e project groups
+## Navigation, symbols and project groups
 
-| Ferramenta | O que faz | Quando é acionada |
+|Tool|What it does|When it is triggered|
 |---|---|---|
-| `ListProjectGroupProjects` | Lista os projetos carregados no project group atual. | Para entender soluções com executável, packages, bibliotecas ou testes separados. |
-| `GetProjectDependencies` | Consulta as dependências reais do projeto ativo pela OTA. | Antes de decidir ordem de build, impacto ou relacionamento entre projetos. |
-| `GetUnitSymbols` | Extrai classes, records, interfaces e rotinas do buffer ativo com suas linhas. | Para localizar declarações sem pesquisar texto cegamente. |
-| `GetEditorSemanticContext` | Resume a unit ativa, o símbolo atual, imports e declarações próximas. | Antes de explicar, corrigir, testar ou completar código no ponto atual do editor. |
-| `NavigateToFile` | Abre um arquivo pertencente a um projeto carregado e posiciona o cursor. | Quando uma análise, erro ou plano aponta para arquivo, linha e coluna específicos. |
-| `NavigateToSymbol` | Posiciona o editor em um símbolo da unit ativa. | Depois de `GetUnitSymbols` ou quando o usuário pede para mostrar uma declaração. |
-| `NavigateToDevelopmentSurface` | Mapeia uma intenção ou superfície para Code ou Design. | Entre etapas Code/Design. |
-| `ListIDEActions` | Lista somente ações disponíveis na allowlist segura. | Antes de oferecer uma ação visual da IDE. |
-| `ExecuteIDEAction` | Executa uma ação allowlisted após consentimento. | Para abrir painéis ou buscas da IDE sem automação de UI frágil. |
+|`ListProjectGroupProjects`|Lists projects loaded into the current project group.|To understand solutions with separate executables, packages, libraries or tests.|
+|`GetProjectDependencies`|Query the actual dependencies of the active project via OTA.|Before deciding build order, impact or relationship between projects.|
+|`GetUnitSymbols`|Extracts classes, records, interfaces and routines from the active buffer with their lines.|To find statements without blindly searching text.|
+|`GetEditorSemanticContext`|Summarizes the active unit, current symbol, imports, and nearby declarations.|Before explaining, fixing, testing, or completing code at the current editor position.|
+|`NavigateToFile`|Opens a file belonging to a loaded project and positions the cursor.|When an analysis, error, or plan points to a specific file, row, and column.|
+|`NavigateToSymbol`|Positions the editor on a symbol of the active unit.|After `GetUnitSymbols` or when the user asks to show a statement.|
+|`NavigateToDevelopmentSurface`|Maps an intent or surface to Code or Design.|Between Code/Design stages.|
+|`ListIDEActions`|Lists only actions available in the safe allowlist.|Before offering a visual action from the IDE.|
+|`ExecuteIDEAction`|Performs an allowlisted action upon consent.|To open IDE panels or searches without fragile UI automation.|
 
-Navegação de arquivo é confinada aos projetos abertos. A execução de ações usa uma allowlist fixa,
-passa pela classificação `execution` e não aceita nomes arbitrários recebidos do agente ou MCP.
+File navigation is confined to open projects. Executing actions uses a fixed allowlist,
+passes `execution` classification and does not accept arbitrary names received from the agent or MCP.
 
-## Artefatos de produtividade seguros
+## Safe productivity artifacts
 
-| Ferramenta | O que faz | Quando é acionada |
+|Tool|What it does|When it is triggered|
 |---|---|---|
-| `PrepareApiDocumentation` | Prepara `API.md` determinístico com a API pública indexada do projeto. | Antes de criar documentação de API na raiz ou em subdiretório autorizado. |
-| `PrepareMockUnit` | Prepara uma unit de mock isolada para uma interface indexada. | Quando um teste precisa de um double compilável sem alterar código existente. |
-| `ApplyGeneratedArtifact` | Cria atomicamente o artefato revisado e registra a unit somente quando solicitado. | Depois da revisão do conteúdo, path, hash e consentimento de escrita. |
-| `RevertGeneratedArtifact` | Remove o artefato criado se seu conteúdo permanecer inalterado. | Para desfazer com segurança a geração aplicada. |
+|`PrepareApiDocumentation`|Previews deterministic `API.md` from the indexed public project API.|Before creating API documentation in the root or an authorized subdirectory.|
+|`PrepareMockUnit`|Previews an isolated mock unit for an indexed interface.|When a test needs a compilable double without changing existing code.|
+|`ApplyGeneratedArtifact`|Atomically creates the reviewed artifact and registers the unit only when requested.|After reviewing content, path, hash, and granting write consent.|
+|`RevertGeneratedArtifact`|Removes the created artifact if its content remains unchanged.|To safely undo applied generation.|
 
-## Diagnóstico de stack trace do projeto
+## Project stack trace diagnostics
 
-| Ferramenta | O que faz | Quando é acionada |
+|Tool|What it does|When it is activated|
 |---|---|---|
-| `AnalyzeProjectStackTrace` | Importa traces Delphi, MadExcept ou EurekaLog e resolve frames entre units do projeto. | Ao analisar um trace para obter arquivo, linha, método, confiança e destino navegável por frame. |
+|`AnalyzeProjectStackTrace`|Imports Delphi, MadExcept, or EurekaLog traces and resolves frames across project units.|When a trace needs file, line, method, confidence, and a navigable target for each frame.|
 
-## Análise Clean Uses
+## Clean uses analysis
 
-| Ferramenta | O que faz | Quando é acionada |
+|Tool|What it does|When it is activated|
 |---|---|---|
-| `PrepareCleanUses` | Prepara uma remoção conservadora de imports sem uso usando o índice semântico. | Antes de revisar e aplicar a limpeza pela infraestrutura reversível de patches. |
+|`PrepareCleanUses`|Prepares a conservative semantic removal of unused imports.|Before reviewing and applying cleanup through reversible patch infrastructure.|
 
-## Segurança de threads e PPL
+## Thread and PPL safety
 
-| Ferramenta | O que faz | Quando é acionada |
+| Tool | What it does | When it is used |
 |---|---|---|
-| `AnalyzeThreadingRisks` | Detecta acesso VCL inseguro, ausência de cancelamento e tratamento de exceções. | Antes de modernizar trabalho executado em background. |
-| `PrepareThreadModernization` | Valida as proteções e prepara um patch revisável e reversível. | Depois de corrigir todos os riscos apontados no trecho proposto. |
+| `AnalyzeThreadingRisks` | Detects unsafe VCL access and missing cancellation or exception handling. | Before modernizing background work. |
+| `PrepareThreadModernization` | Validates safeguards and prepares a reviewable, reversible patch. | After every reported risk is fixed in the proposed block. |
 
-## Retrofit OpenAPI de APIs existentes
+## Existing API OpenAPI retrofit
 
-| Ferramenta | O que faz | Quando é acionada |
+| Tool | What it does | When it is used |
 |---|---|---|
-| `InventoryExistingApiRoutes` | Inventaria rotas DEXT minimalistas e atributos de controllers nas units existentes. | Antes de preparar Swagger sem recriar o projeto. |
-| `PrepareOpenApiRetrofit` | Adiciona imports, metadados OpenAPI e middleware Swagger em um preview reversível da unit Startup. | Depois de revisar o inventário e abrir a unit Startup existente. |
+| `InventoryExistingApiRoutes` | Inventories DEXT minimal routes and controller attributes in existing units. | Before adding Swagger without recreating the project. |
+| `PrepareOpenApiRetrofit` | Adds OpenAPI imports, metadata, and Swagger middleware through a reversible Startup-unit preview. | After reviewing the inventory and opening the existing Startup unit. |
 
-## Modernização DEXT e de forms
+## DEXT and form modernization
 
-| Ferramenta | O que faz | Quando é acionada |
+| Tool | What it does | When it is used |
 |---|---|---|
-| `PrepareDextFormModernization` | Exige migração validada, paridade, fronteira DEXT, responsabilidade extraída e consistência DFM/PAS antes do preview multiarquivo. | Ao executar um lote revisável de adoção DEXT e decomposição. |
-| `RecordDextFormModernizationGate` | Registra evidências de build/testes e reverte o preview aplicado quando um gate falha. | Depois de aplicar e validar cada lote. |
+| `PrepareDextFormModernization` | Requires validated migration, parity, a DEXT boundary, an extracted responsibility, and DFM/Pascal consistency before a multi-file preview. | When executing a reviewable DEXT adoption and decomposition batch. |
+| `RecordDextFormModernizationGate` | Records build/test evidence and reverts an applied preview when either gate fails. | After applying and validating each batch. |
 
-## Patch de um arquivo
+## Patch a file
 
-| Ferramenta | O que faz | Quando é acionada |
+|Tool|What it does|When it is triggered|
 |---|---|---|
-| `PreparePatch` | Produz preview e hash-base para uma alteração em um arquivo. | Depois da análise e antes de qualquer edição simples. |
-| `ApplyPatch` | Revalida o preview e aplica o patch ao buffer ou arquivo correto. | Após aprovação e consentimento da mudança proposta. |
-| `RevertPatch` | Restaura o conteúdo anterior quando as precondições continuam válidas. | Quando o usuário ou agente decide desfazer um patch aplicado. |
+|`PreparePatch`|Produces preview and base hash for a change to a file.|After analysis and before any simple editing.|
+|`ApplyPatch`|Revalidates the preview and applies the patch to the correct buffer or file.|After approval and consent of the proposed change.|
+|`RevertPatch`|Restores previous content when preconditions remain valid.|When the user or agent decides to undo an applied patch.|
 
-## Patches de vários arquivos
+## Multi-file patches
 
-| Ferramenta | O que faz | Quando é acionada |
+|Tool|What it does|When it is triggered|
 |---|---|---|
-| `PrepareMultiFilePatch` | Cria um preview único para alterações coordenadas em vários arquivos. | Em refatorações que atravessam units ou exigem mudanças relacionadas. |
-| `ApplyMultiFilePatch` | Aplica o conjunto depois de validar todos os arquivos. | Quando o preview completo foi aprovado e nenhum arquivo ficou desatualizado. |
-| `RevertMultiFilePatch` | Reverte o conjunto de arquivos de forma coordenada. | Para desfazer integralmente uma alteração multi-arquivo aplicada. |
+|`PrepareMultiFilePatch`|Creates a single preview for coordinated changes across multiple files.|In refactorings that cross units or require related changes.|
+|`ApplyMultiFilePatch`|Applies the set after validating all files.|When the full preview has been approved and no files are out of date.|
+|`RevertMultiFilePatch`|Reverses the set of files in a coordinated manner.|To fully undo an applied multi-file change.|
 
-## Revisão por bloco
+## Block reviews
 
-| Ferramenta | O que faz | Quando é acionada |
+|Tool|What it does|When it is triggered|
 |---|---|---|
-| `ListBlockReviews` | Lista blocos ligados ao arquivo e à revisão-base, incluindo a decisão atual. | Depois que um preview simples ou multiarquivo publica uma sessão revisável. |
-| `DecideBlockReview` | Registra aceitar, rejeitar, editar ou solicitar alterações com comentário sem mudar o buffer. | Pelo gutter, menu, agente, chat ou MCP durante a revisão. |
-| `ApplyBlockReviews` | Compõe as decisões e aplica os arquivos em uma transação. | Quando nenhum bloco continua pendente e após consentimento de escrita. |
-| `ClearBlockReviews` | Descarta a sessão e suas decisões sem alterar arquivos. | Para cancelar a revisão ou abandonar um preview obsoleto. |
+|`ListBlockReviews`|Lists revision-bound blocks and their current decisions.|After a single or multi-file preview publishes a review session.|
+|`DecideBlockReview`|Records accept, reject, edit, or commented change requests without buffer mutation.|From gutter, menu, agent, chat, or MCP during review.|
+|`ApplyBlockReviews`|Composes all decisions and applies files in one transaction.|When no block remains pending and write consent is granted.|
+|`ClearBlockReviews`|Discards the session and decisions without changing files.|To cancel review or abandon a stale preview.|
 
-## Transações de desenvolvimento
+## Development Transactions
 
-| Ferramenta | O que faz | Quando é acionada |
+|Tool|What it does|When it is triggered|
 |---|---|---|
-| `PrepareDevelopmentTransaction` | Monta uma transação com mudanças de código, projeto e Designer. | Quando um objetivo precisa alterar diferentes superfícies como uma única unidade. |
-| `ApplyDevelopmentTransaction` | Executa as etapas da transação e preserva dados de reversão. | Depois da revisão da operação composta e das permissões necessárias. |
-| `RejectDevelopmentTransactionStep` | Rejeita uma etapa pendente. | Antes do apply seletivo. |
-| `RevertDevelopmentTransactionStep` | Reverte a última etapa aplicada. | No rollback gradual. |
-| `RevertDevelopmentTransaction` | Desfaz as etapas aplicadas em ordem segura. | Quando uma transação composta precisa ser revertida. |
+|`PrepareDevelopmentTransaction`|Assembles a transaction with code, project and Designer changes.|When an objective needs to change different surfaces as a single unit.|
+|`ApplyDevelopmentTransaction`|Executes transaction steps and preserves rollback data.|After review of the composite operation and required permissions.|
+|`RejectDevelopmentTransactionStep`|Rejects a pending step.|Before the selective application.|
+|`RevertDevelopmentTransactionStep`|Reverses the last applied step.|No gradual rollback.|
+|`RevertDevelopmentTransaction`|Undo the applied steps in a safe order.|When a compound transaction needs to be rolled back.|
 
-## Templates de projetos
+## Project templates
 
-| Ferramenta | O que faz | Quando é acionada |
+|Tool|What it does|When it is triggered|
 |---|---|---|
-| `PreviewProjectTemplate` | Renderiza a árvore e os arquivos de um template sem gravá-los. | Ao criar Console, VCL, FMX, Library, Package, DUnitX ou servidor DEXT. |
-| `CreateProjectFromTemplate` | Publica o projeto preparado usando staging e validações. | Depois que o usuário aprova o nome, destino, template e preview. |
-| `RevertCreatedProject` | Remove de forma controlada os arquivos criados pela operação. | Quando a criação precisa ser desfeita e os hashes ainda correspondem. |
-| `OpenCreatedProject` | Abre na IDE o projeto que acabou de ser criado. | Após a publicação bem-sucedida ou por solicitação explícita. |
-| `ValidateCreatedProject` | Compila e valida a estrutura do projeto gerado. | No fim do fluxo de criação ou quando o agente precisa confirmar que o template funciona. |
+|`PreviewProjectTemplate`|Renders a template's tree and files without saving them.|When creating Console, VCL, FMX, Library, Package, DUnitX or DEXT server.|
+|`CreateProjectFromTemplate`|Publishes the project prepared using staging and validations.|After the user approves the name, destination, template and preview.|
+|`RevertCreatedProject`|Removes files created by the operation in a controlled manner.|When the creation needs to be undone and the hashes still match.|
+|`OpenCreatedProject`|Open the project that was just created in the IDE.|Upon successful publication or by explicit request.|
+|`ValidateCreatedProject`|Compiles and validates the generated project structure.|At the end of the creation flow or when the agent needs to confirm that the template works.|
 
-## Arquivos do projeto
+## Project files
 
-| Ferramenta | O que faz | Quando é acionada |
+|Tool|What it does|When it is triggered|
 |---|---|---|
-| `PrepareAddProjectFile` | Prepara a criação e inclusão de uma unit ou form. | Antes de adicionar um novo arquivo à estrutura do projeto. |
-| `PrepareRemoveProjectFile` | Prepara a remoção de uma unit ou form. | Antes de excluir a referência e os arquivos associados. |
-| `ApplyProjectFileChange` | Efetiva a inclusão ou remoção preparada. | Depois do preview e do consentimento estrutural. |
-| `RevertProjectFileChange` | Restaura a estrutura e os arquivos anteriores. | Para desfazer uma alteração estrutural aplicada. |
+|`PrepareAddProjectFile`|Prepares the creation and inclusion of a unit or form.|Before adding a new file to the project structure.|
+|`PrepareRemoveProjectFile`|Prepares the removal of a unit or form.|Before deleting the reference and associated files.|
+|`ApplyProjectFileChange`|Effective the prepared inclusion or removal.|After preview and structural consent.|
+|`RevertProjectFileChange`|Restores the previous structure and files.|To undo an applied structural change.|
 
-## Revisões inline
+## Inline reviews
 
-| Ferramenta | O que faz | Quando é acionada |
+|Tool|What it does|When it is triggered|
 |---|---|---|
-| `PublishInlineReview` | Publica uma observação ancorada em arquivo, hash e linhas. | Quando uma revisão encontra um problema que deve aparecer no editor. |
-| `ListInlineReviews` | Lista as revisões inline atuais. | Para retomar uma análise ou consultar pendências antes de aplicar correções. |
-| `PrepareInlineReviewFix` | Converte a sugestão de uma revisão em preview de patch. | Quando o usuário decide corrigir uma observação publicada. |
-| `ApplyInlineReviewFix` | Aplica uma sugestão ancorada na revisão atual e remove a marca resolvida. | Após revisar o bloco e consentir com a alteração do buffer. |
-| `RejectInlineReview` | Rejeita uma sugestão e remove sua marca sem alterar o buffer. | Quando o usuário não deseja incorporar o bloco sugerido. |
-| `RemoveInlineReview` | Remove uma revisão específica sem alterar o código. | Depois de resolver, descartar ou considerar a observação inválida. |
-| `ClearInlineReviews` | Limpa as revisões do escopo solicitado. | Ao encerrar uma rodada de revisão ou reiniciar a análise. |
+|`PublishInlineReview`|Publishes an observation anchored to file, hash, and lines.|When a review finds an issue it should appear in the editor.|
+|`ListInlineReviews`|Lists current inline revisions.|To resume an analysis or consult pending issues before applying corrections.|
+|`PrepareInlineReviewFix`|Converts a review suggestion into a patch preview.|When the user decides to correct a published observation.|
+|`ApplyInlineReviewFix`|Applies a suggestion anchored to the current review and removes the resolved tag.|After reviewing the block and consenting to the buffer change.|
+|`RejectInlineReview`|Rejects a suggestion and removes its tag without changing the buffer.|When the user does not want to embed the suggested block.|
+|`RemoveInlineReview`|Removes a specific revision without changing the code.|After resolving, discard or consider the observation invalid.|
+|`ClearInlineReviews`|Clears the requested scope revisions.|When closing a review round or restarting analysis.|
 
 ## Build
 
-| Ferramenta | O que faz | Quando é acionada |
+|Tool|What it does|When it is triggered|
 |---|---|---|
-| `BuildProject` | Executa `make`, `build`, `check` ou `clean` com diagnósticos exclusivos da execução atual. | Para validar mudanças, reproduzir erros ou cumprir o gate de build. |
-| `CancelBuild` | Solicita o cancelamento cooperativo do build ativo. | Pelo botão de cancelamento, pelo agente ou quando um timeout é atingido. |
-| `GetBuildStatus` | Retorna estado, duração e resultado do build controlado. | Enquanto o agente acompanha a compilação ou antes de iniciar outra. |
+|`BuildProject`|Runs `make`, `build`, `check`, or `clean` with diagnostics from the current execution only.|To validate changes, reproduce errors, or meet the build gate.|
+|`CancelBuild`|Requests co-op cancellation of the active build.|By the cancel button, by the agent or when a timeout is reached.|
+|`GetBuildStatus`|Returns state, duration and result of the controlled build.|While the agent tracks the build or before starting another.|
 
-## Inspeção do Form Designer
+## Form Designer inspection
 
-| Ferramenta | O que faz | Quando é acionada |
+|Tool|What it does|When it is triggered|
 |---|---|---|
-| `GetActiveForm` | Identifica o formulário ativo e seu contexto de design. | Antes de consultar ou modificar componentes. |
-| `ListFormComponents` | Lista componentes, classes, propriedades básicas e hierarquia. | Para entender o formulário e planejar alterações visuais. |
+|`GetActiveForm`|Identifies the active form and its design context.|Before querying or modifying components.|
+|`ListFormComponents`|Lists components, classes, basic properties, and hierarchy.|To understand the form and plan visual changes.|
 
-## Layout do Form Designer
+## Form Designer Layout
 
-| Ferramenta | O que faz | Quando é acionada |
+|Tool|What it does|When it is triggered|
 |---|---|---|
-| `PrepareComponentLayout` | Cria preview de posição, tamanho, alinhamento ou ancoragem. | Antes de mover ou redimensionar um componente. |
-| `ApplyComponentLayout` | Aplica o layout depois de revalidar form e componente. | Após aprovação da mudança visual. |
-| `RevertComponentLayout` | Restaura o layout anterior. | Quando a alteração visual precisa ser desfeita. |
+|`PrepareComponentLayout`|Creates preview of position, size, alignment or anchoring.|Before moving or resizing a component.|
+|`ApplyComponentLayout`|Applies the layout after revalidating form and component.|After approval of the visual change.|
+|`RevertComponentLayout`|Restores the previous layout.|When the visual change needs to be undone.|
 
-## Propriedades do Form Designer
+## Form Designer Properties
 
-| Ferramenta | O que faz | Quando é acionada |
+|Tool|What it does|When it is triggered|
 |---|---|---|
-| `PrepareComponentProperty` | Prepara a mudança de uma propriedade compatível. | Antes de alterar Caption, Text, Enabled ou outra propriedade suportada. |
-| `ApplyComponentProperty` | Define a propriedade no Designer vivo. | Depois do preview e consentimento. |
-| `RevertComponentProperty` | Restaura o valor anterior da propriedade. | Para desfazer uma alteração de propriedade aplicada. |
+|`PrepareComponentProperty`|Prepares the move of a compatible property.|Before changing Caption, Text, Enabled, or another supported property.|
+|`ApplyComponentProperty`|Sets the property in Living Designer.|After preview and consent.|
+|`RevertComponentProperty`|Restores the property's previous value.|To undo an applied property change.|
 
-## Componentes do Form Designer
+## Form Designer Components
 
-| Ferramenta | O que faz | Quando é acionada |
+|Tool|What it does|When it is triggered|
 |---|---|---|
-| `PrepareAddFormComponent` | Prepara classe, nome, parent e posição de um novo componente. | Quando o objetivo pede a inclusão de um controle ou componente não visual. |
-| `PrepareRemoveFormComponent` | Prepara a remoção e captura o estado necessário à reversão. | Antes de excluir um componente existente. |
-| `ApplyFormComponentChange` | Adiciona ou remove o componente preparado. | Após validação do Designer e consentimento estrutural. |
-| `RevertFormComponentChange` | Reverte a inclusão ou remoção. | Quando a alteração de componentes precisa ser desfeita. |
+|`PrepareAddFormComponent`|Prepares class, name, parent and position of a new component.|When the objective calls for the inclusion of a non-visual control or component.|
+|`PrepareRemoveFormComponent`|Prepares for removal and captures the state required for rollback.|Before deleting an existing component.|
+|`ApplyFormComponentChange`|Adds or removes the prepared component.|After Designer validation and structural consent.|
+|`RevertFormComponentChange`|Reverses the addition or removal.|When component changes need to be undone.|
 
-## Eventos do Form Designer
+## Form Designer events
 
-| Ferramenta | O que faz | Quando é acionada |
+|Tool|What it does|When it is triggered|
 |---|---|---|
-| `PrepareFormEventHandler` | Prepara método, assinatura, corpo e vínculo do evento. | Quando um componente precisa responder a Click, Change ou outro evento suportado. |
-| `ApplyFormEventHandler` | Cria o método e conecta o evento de forma coordenada. | Depois da revisão da mudança de código e design. |
-| `RevertFormEventHandler` | Remove ou restaura o método e o vínculo anteriores. | Para desfazer a criação ou alteração do handler. |
+|`PrepareFormEventHandler`|Prepares event method, signature, body and link.|When a component needs to respond to Click, Change or other supported event.|
+|`ApplyFormEventHandler`|Creates the method and connects the event in a coordinated way.|After code and design change review.|
+|`RevertFormEventHandler`|Removes or restores the previous method and link.|To undo the creation or change of the handler.|
 
-## Inspeção do debugger
+## Debugger inspection
 
-| Ferramenta | O que faz | Quando é acionada |
+|Tool|What it does|When it is triggered|
 |---|---|---|
-| `GetDebuggerState` | Retorna estado, processo, thread e localização atuais. | Antes de qualquer comando de debug ou durante o acompanhamento da sessão. |
-| `ListBreakpoints` | Lista breakpoints conhecidos pela IDE. | Para entender onde a execução pode parar ou evitar duplicações. |
-| `GetCallStack` | Retorna a pilha do thread e frame atuais. | Quando a execução está pausada e é necessário localizar a origem de uma falha. |
+|`GetDebuggerState`|Returns current state, process, thread, and location.|Before any debug command or during session monitoring.|
+|`ListBreakpoints`|Lists breakpoints known by the IDE.|To understand where execution may stop or avoid duplication.|
+|`GetCallStack`|Returns the stack for the current thread and frame.|When execution is paused and it is necessary to locate the source of a failure.|
 
-## Controle do debugger
+## Debugger control
 
-| Ferramenta | O que faz | Quando é acionada |
+|Tool|What it does|When it is triggered|
 |---|---|---|
-| `PauseDebugging` | Solicita a pausa da aplicação em execução. | Quando é preciso inspecionar o estado atual. |
-| `ContinueDebugging` | Retoma uma sessão pausada. | Depois de concluir a inspeção ou alterar breakpoints. |
-| `StepInto` | Avança entrando na rotina chamada. | Para acompanhar em detalhe uma chamada relevante. |
-| `StepOver` | Executa a linha atual sem entrar nas chamadas. | Para avançar pelo fluxo no nível da rotina atual. |
-| `StepOut` | Continua até sair da rotina atual. | Quando a análise interna terminou e deve voltar ao chamador. |
-| `StopDebugging` | Encerra a sessão de depuração. | Ao concluir o diagnóstico, cancelar o objetivo ou atingir uma condição terminal. |
+|`PauseDebugging`|Requests to pause the running application.|When you need to inspect the current state.|
+|`ContinueDebugging`|Resumes a paused session.|After completing the inspection or changing breakpoints.|
+|`StepInto`|Advances by entering the called routine.|To follow a relevant call in detail.|
+|`StepOver`|Executes the current line without entering calls.|To advance through the flow at the current routine level.|
+|`StepOut`|Continue until you get out of your current routine.|When the internal analysis has finished and must return to the caller.|
+|`StopDebugging`|Ends the debug session.|Upon completion of the diagnosis, cancel the objective or reach a terminal condition.|
 
 ## Breakpoints
 
-| Ferramenta | O que faz | Quando é acionada |
+|Tool|What it does|When it is triggered|
 |---|---|---|
-| `AddBreakpoint` | Adiciona um breakpoint em arquivo e linha válidos. | Antes de iniciar ou continuar para observar um ponto específico. |
-| `RemoveBreakpoint` | Remove um breakpoint existente. | Quando o ponto não é mais necessário ou interfere no fluxo. |
-| `GetAdvancedBreakpointCapabilities` | Informa quais recursos avançados de breakpoint estão realmente disponíveis no Delphi 12 e 13 e explica limitações da OTA. | Antes de configurar condição, hit count, logpoint, thread ou filtro de exceção, evitando tentativas incompatíveis. |
-| `ConfigureBreakpoint` | Altera somente os campos informados de um breakpoint existente e devolve a configuração anterior para reversão. | Para criar breakpoint condicional, hit count ou logpoint; exige consentimento de escrita reversível e caminho dentro do projeto. |
+|`AddBreakpoint`|Adds a breakpoint to a valid file and line.|Before starting or continuing to note a specific point.|
+|`RemoveBreakpoint`|Removes an existing breakpoint.|When the point is no longer needed or interferes with the flow.|
+|`GetAdvancedBreakpointCapabilities`|Reports which advanced breakpoint features are actually available in Delphi 12 and 13 and explains OTA limitations.|Before configuring a condition, hit count, logpoint, thread, or exception filter, avoiding incompatible attempts.|
+|`ConfigureBreakpoint`|Changes only supplied fields of an existing breakpoint and returns its previous configuration for rollback.|For conditional breakpoints, hit counts, or logpoints; it requires reversible-write consent and a path inside the project.|
 
-## Sessão, expressões e watches
+## Session, expressions and watches
 
-| Ferramenta | O que faz | Quando é acionada |
+|Tool|What it does|When it is triggered|
 |---|---|---|
-| `EvaluateDebuggerExpression` | Avalia uma expressão segura no frame pausado. | Para consultar variável, campo ou expressão sem chamar código com efeitos colaterais. |
-| `AddDebuggerWatch` | Adiciona uma expressão à lista controlada de watches. | Quando um valor deve ser acompanhado ao longo de vários passos. |
-| `RemoveDebuggerWatch` | Remove um watch controlado. | Quando a expressão não precisa mais ser monitorada. |
-| `ListDebuggerWatches` | Lista os watches mantidos pelo RadIA. | Antes de avaliar ou reorganizar o conjunto acompanhado. |
-| `EvaluateDebuggerWatches` | Avalia os watches no frame atual. | Após uma pausa ou step para comparar os valores observados. |
-| `StartDebugging` | Valida e enfileira a ação Run oficial da IDE sem bloquear o request MCP. | Depois de consentimento específico; durante a execução, acompanhe com `GetRuntimeDebugSession` e `WaitForDebuggerEvent`. |
+|`EvaluateDebuggerExpression`|Evaluates a safe expression in the paused frame.|To query a variable, field or expression without calling code with side effects.|
+|`AddDebuggerWatch`|Adds an expression to the controlled list of watches.|When a value must be tracked over several steps.|
+|`RemoveDebuggerWatch`|Removes a controlled watch.|When the expression no longer needs to be monitored.|
+|`ListDebuggerWatches`|Lists watches maintained by RadIA.|Before evaluating or rearranging the monitored set.|
+|`EvaluateDebuggerWatches`|Evaluates the watches in the current frame.|After a pause or step to compare the observed values.|
+|`StartDebugging`|Validates and queues the IDE's official Run action without blocking the MCP request.|After specific execution consent; while running, follow with `GetRuntimeDebugSession` and `WaitForDebuggerEvent`.|
 
-## Conhecimento do projeto
+## Project knowledge
 
-| Ferramenta | O que faz | Quando é acionada |
+|Tool|What it does|When it is triggered|
 |---|---|---|
-| `IndexProjectKnowledge` | Constrói ou atualiza o índice local do projeto. | Na primeira busca, após mudanças relevantes ou por solicitação explícita. |
-| `SearchProjectKnowledge` | Pesquisa arquivos e trechos e oferece abertura direta da origem no chat. | Quando o agente precisa localizar contexto além da unit ativa. |
-| `GetKnowledgeStatus` | Informa estado, contagem e atualização do índice. | Para decidir se uma busca pode ser usada ou se é preciso reindexar. |
-| `GetKnowledgeDocument` | Recupera chunks e oferece abertura direta da origem no chat. | Depois que a busca identifica um resultado que precisa de leitura detalhada. |
-| `ClearProjectKnowledge` | Remove o índice reconstruível do projeto. | Para corrigir inconsistências, atender privacidade ou forçar reconstrução. |
+|`IndexProjectKnowledge`|Builds or updates the project's local index.|On the first search, after relevant changes or by explicit request.|
+|`SearchProjectKnowledge`|Searches files and snippets and offers direct opening of the source in chat.|When the agent needs to locate context beyond the active unit.|
+|`GetKnowledgeStatus`|Reports status, count and update of the index.|To decide if a search can be used or if it needs to be reindexed.|
+|`GetKnowledgeDocument`|Retrieves chunks and offers direct opening of the source in chat.|After the search identifies a result that needs detailed reading.|
+|`ClearProjectKnowledge`|Removes the rebuildable index from the project.|To fix inconsistencies, address privacy, or force reconstruction.|
 
-## Testes DUnitX
+## DUnitX Tests
 
-| Ferramenta | O que faz | Quando é acionada |
+|Tool|What it does|When it is triggered|
 |---|---|---|
-| `RunDUnitXTests` | Executa o runner autorizado e interpreta o relatório NUnit XML. | Depois do build ou quando o objetivo exige validar testes. |
-| `CancelDUnitXTests` | Solicita o encerramento da execução de testes. | Pelo usuário, agente ou timeout. |
-| `GetDUnitXStatus` | Retorna progresso, resultado e artefatos da execução. | Enquanto o agente acompanha os testes ou coleta falhas. |
-| `PlanImpactedDUnitXTests` | Calcula e explica o menor conjunto seguro de fixtures DUnitX afetadas por arquivos modificados. | Antes dos testes durante o desenvolvimento; usa dependências transitivas e cobertura disponível, com fallback para a suíte completa. |
-| `RunImpactedDUnitXTests` | Planeja e executa as fixtures afetadas ou toda a suíte quando a seleção não pode ser provada. | Após uma alteração localizada; nunca substitui as suítes completas obrigatórias do gate de release. |
+|`RunDUnitXTests`|Runs the authorized runner and interprets the NUnit XML report.|After the build or when the objective requires validating tests.|
+|`CancelDUnitXTests`|Requests the end of test execution.|By user, agent or timeout.|
+|`GetDUnitXStatus`|Returns execution progress, result, and artifacts.|While the agent monitors the tests or collects failures.|
+|`PlanImpactedDUnitXTests`|Calculates and explains the smallest safe DUnitX fixture set affected by changed files.|Before development-time tests; it uses transitive dependencies and available coverage with a full-suite fallback.|
+|`RunImpactedDUnitXTests`|Plans and runs affected fixtures or the full suite when a safe selection cannot be proven.|After a localized change; it never replaces the complete suites required by the release gate.|
 
-## Cobertura de código
+## Code coverage
 
-| Ferramenta | O que faz | Quando é acionada |
+|Tool|What it does|When it is triggered|
 |---|---|---|
-| `GetCoverageSummary` | Lê o bloco `stats` do relatório oficial do Delphi Code Coverage, confinado ao projeto ativo. | Depois dos testes, quando `CodeCoverage_Summary.xml` está disponível para registrar percentual, linhas e arquivos cobertos. |
+|`GetCoverageSummary`|Reads block `stats` from the official Delphi Code Coverage report, confined to the active project.|After testing, when `CodeCoverage_Summary.xml` is available to record percentage, lines and files covered.|
 
-## Timeline de debug
+## Debug timeline
 
-| Ferramenta | O que faz | Quando é acionada |
+|Tool|What it does|When it is triggered|
 |---|---|---|
-| `GetDebugTimeline` | Retorna eventos recentes de processo, estado, breakpoint e memória. | Para acompanhar a sessão sem polling destrutivo e explicar a sequência do debug. |
+|`GetDebugTimeline`|Returns recent process, state, breakpoint, and memory events.|To follow the session without destructive polling and explain the debug sequence.|
 
-## Correlação do depurador runtime
+## Runtime debugger correlation
 
-| Ferramenta | O que faz | Quando é acionada |
+|Tool|What it does|When it is triggered|
 |---|---|---|
-| `GetRuntimeDebugSession` | Retorna sessão, PID real, projeto, executável, build e última sequência correlacionados. | Depois de iniciar o debug e antes de observar ou automatizar a aplicação. |
-| `WaitForDebuggerEvent` | Aguarda estados do processo sem busy-wait e inclui a pilha quando ocorre parada ou exceção. | Para sincronizar o agente com exceção, parada, término ou futura descoberta de janela. |
-| `CancelDebuggerWait` | Interrompe imediatamente a espera ativa. | Ao cancelar o objetivo, trocar de projeto ou encerrar a depuração. |
+|`GetRuntimeDebugSession`|Returns session, real PID, project, executable, build and last sequence correlated.|After starting debugging and before observing or automating the application.|
+|`WaitForDebuggerEvent`|Waits for process states without busy-wait and includes the stack when stall or exception occurs.|To synchronize the agent with exception, stop, termination, or future window discovery.|
+|`CancelDebuggerWait`|Immediately stops active waiting.|When canceling the objective, switching projects, or ending debugging.|
 
-## Descoberta segura da aplicação em execução
+## Secure discovery of the running application
 
-| Ferramenta | O que faz | Quando é acionada |
+|Tool|What it does|When it is triggered|
 |---|---|---|
-| `GetRuntimeWindows` | Lista janelas autorizadas com ID opaco, processo, classe, texto sanitizado, proprietário, estado e capacidades. No IDE64, a identidade permanece segura mesmo quando uma aplicação Win32 não expõe o texto. | Depois de confirmar a sessão runtime e antes de preparar um cenário visual. |
-| `GetRuntimeControlTree` | Retorna a hierarquia sanitizada dos controles com janela própria, sem aceitar ou expor `HWND`. | Para localizar ações possíveis em uma janela retornada por `GetRuntimeWindows`. |
+|`GetRuntimeWindows`|Lists authorized windows with opaque ID, process, class, sanitized text, owner, state and capabilities. In IDE64, the identity remains secure even when a Win32 application does not expose text.|After committing the runtime session and before preparing a visual scenario.|
+|`GetRuntimeControlTree`|Returns the sanitized hierarchy of controls with their own window, without accepting or exposing `HWND`.|To find possible actions in a window returned by `GetRuntimeWindows`.|
 
-## Cenários runtime limitados
+## Limited runtime scenarios
 
-| Ferramenta | O que faz | Quando é acionada |
+|Tool|What it does|When it is triggered|
 |---|---|---|
-| `PrepareRuntimeScenario` | Valida ações, alvos, capacidades, duração, repetições e cria um preview com fingerprint. Alvos que só aparecem após uma ação anterior são validados dinamicamente na execução. | Depois da descoberta e antes de solicitar consentimento para interagir com a aplicação. |
-| `RunRuntimeScenario` | Revalida a sessão e executa exatamente o preview aprovado, restringindo seletores à janela raiz visível e habilitada do processo correlacionado. | Após o usuário revisar o roteiro; exige novo consentimento em toda execução. |
-| `CancelRuntimeScenario` | Interrompe a execução ou uma espera ativa sem solicitar consentimento. | Pelo botão ou comando de parada de emergência, pelo agente ou pelo MCP. |
-| `GetRuntimeScenarioStatus` | Retorna estado, repetição, ação atual, total concluído e eventual falha. | Para acompanhar o roteiro e coletar seu resultado estruturado. |
+|`PrepareRuntimeScenario`|Validates actions, targets, capabilities, duration, repetitions and creates a preview with fingerprint. Targets that only appear after a previous action are dynamically validated at execution.|After discovery and before requesting consent to interact with the application.|
+|`RunRuntimeScenario`|Revalidates the session and executes exactly the approved preview, restricting selectors to the visible and enabled root window of the correlated process.|After the user reviews the script; requires new consent for every execution.|
+|`CancelRuntimeScenario`|Stops execution or an active wait without requesting consent.|By emergency stop button or command, by the agent or by the MCP.|
+|`GetRuntimeScenarioStatus`|Returns state, repetition, current action, total completed and eventual failure.|To follow the script and collect its structured result.|
 
-## Captura visual runtime
+## Runtime visual capture
 
-| Ferramenta | O que faz | Quando é acionada |
+|Tool|What it does|When it is triggered|
 |---|---|---|
-| `CaptureRuntimeVisual` | Captura um PNG limitado da janela visível e restaurada pertencente ao PID da sessão atual, mantém a imagem em memória e publica anterior/posterior no card local do chat. | Depois de `GetRuntimeWindows`: use `phase=before` antes da interação e `phase=after` depois; exige consentimento em toda chamada. |
+|`CaptureRuntimeVisual`|Captures a bounded PNG of the visible, restored window owned by the current session PID, retains it in memory, and publishes before/after in the local chat card.|After `GetRuntimeWindows`: use `phase=before` before interaction and `phase=after` afterwards; every call requires consent.|
 
-## Evidências de diagnóstico runtime
+## Runtime diagnostic evidence
 
-| Ferramenta | O que faz | Quando é acionada |
+|Tool|What it does|When it is triggered|
 |---|---|---|
-| `CaptureRuntimeEvidence` | Registra sessão, build, cenário, último evento, pilha e até dez expressões em uma evidência sanitizada e identificada por fingerprint. | Uma vez na reprodução da falha e novamente, com `phase=verification`, após aplicar a correção e recompilar. |
-| `CompareRuntimeEvidence` | Compara uma evidência de falha com outra de verificação e informa se são comparáveis e se a falha foi removida. | Depois de repetir o mesmo cenário em uma nova sessão e em um build diferente; não altera código nem substitui a revisão humana. |
+|`CaptureRuntimeEvidence`|Records session, build, scenario, last event, stack and up to ten expressions in sanitized evidence identified by fingerprint.|Once when reproducing the crash and again, with `phase=verification`, after applying the fix and recompiling.|
+|`CompareRuntimeEvidence`|Compares a failure evidence with a verification evidence and reports whether they are comparable and whether the failure has been removed.|After repeating the same scenario in a new session and in a different build; does not change code or replace human review.|
 
-## Regressões runtime versionadas
+## Versioned runtime regressions
 
-| Ferramenta | O que faz | Quando é acionada |
+|Tool|What it does|When it is triggered|
 |---|---|---|
-| `PrepareRuntimeRegression` | Valida um cenário com seletores repetíveis, rejeita IDs ligados à sessão e cria o preview do artefato. | Depois de comprovar a correção e antes de gravar a regressão no projeto. |
-| `SaveRuntimeRegression` | Grava o preview em `.radia/runtime-scenarios/<id>.json` com schema, fingerprint e escrita atômica. | Após revisão e consentimento para escrita reversível. |
-| `RevertRuntimeRegression` | Restaura o artefato anterior ou remove o arquivo criado pela aplicação correspondente. | Quando o usuário desfaz a gravação ainda rastreada pelo runtime atual. |
-| `ListRuntimeRegressions` | Lista os cenários versionados do projeto ativo. | Para descobrir regressões disponíveis sem executar a aplicação. |
-| `PrepareSavedRuntimeScenario` | Valida a integridade do artefato, religa seletores persistidos à sessão atual e cria um preview executável. | Depois de iniciar nova sessão de debug; a execução continua em `RunRuntimeScenario` com consentimento próprio e pode repetir o roteiro até o limite versionado. |
+|`PrepareRuntimeRegression`|Validates a scenario with repeatable selectors, rejects IDs linked to the session and creates the artifact preview.|After proving the correction and before writing the regression to the project.|
+|`SaveRuntimeRegression`|Writes the preview to `.radia/runtime-scenarios/<id>.json` with schema, fingerprint and atomic writing.|After review and consent for reversible writing.|
+|`RevertRuntimeRegression`|Restores the previous artifact or removes the file created by the corresponding application.|When the user undoes the recording still tracked by the current runtime.|
+|`ListRuntimeRegressions`|Lists the active project's versioned scenarios.|To discover available regressions without running the application.|
+|`PrepareSavedRuntimeScenario`|Validates artifact integrity, rebinds persisted selectors to the current session, and creates an executable preview.|After starting new debug session; execution continues in `RunRuntimeScenario` with its own consent and can repeat the script up to the versioned limit.|
 
-## Git local
+## Local Git
 
-| Ferramenta | O que faz | Quando é acionada |
+|Tool|What it does|When it is triggered|
 |---|---|---|
-| `GetGitStatus` | Consulta branch e alterações do repositório do projeto ativo. | Antes de editar, revisar ou preparar um commit. |
-| `GetGitDiff` | Retorna o diff permitido para revisão. | Para verificar o resultado das mudanças e selecionar caminhos. |
-| `PreviewGitCommit` | Prepara mensagem, arquivos e fingerprint sem criar o commit. | Quando o objetivo solicita um commit local revisável. |
-| `CommitChanges` | Revalida o preview e cria somente o commit local. | Depois da revisão, consentimento e confirmação do fingerprint. |
+|`GetGitStatus`|Query branch and changes from the active project repository.|Before editing, reviewing, or staging a commit.|
+|`GetGitDiff`|Returns the diff allowed for review.|To check the result of changes and select paths.|
+|`PreviewGitCommit`|Prepares message, files and fingerprint without creating the commit.|When the target requests a reviewable local commit.|
+|`CommitChanges`|Revalidates the preview and creates only the local commit.|After review, consent and fingerprint confirmation.|
 
-## Mentor Delphi
+## Delphi mentor
 
-| Ferramenta | O que faz | Quando é acionada |
+| Tool | What it does | When it is triggered |
 |---|---|---|
-| `ExplainSelectedDelphiCode` | Monta uma explicação por nível, ancorada na seleção atual e em regras citadas. | No editor ou chat, quando o usuário pede ensino contextual de Delphi. |
+| `ExplainSelectedDelphiCode` | Builds a level-aware explanation anchored to the current selection and cited rules. | From editor or chat when contextual Delphi teaching is requested. |
 
-O conteúdo selecionado é usado somente na resposta corrente. A ferramenta retorna `retained: false` e
-não grava a seleção como material didático.
+Selected content is used only for the current response. The tool returns `retained: false` and does not
+store the selection as learning material.
 
-## Migração de acesso a dados legado
+## Legacy data access migration
 
-| Ferramenta | O que faz | Quando é acionada |
+| Tool | What it does | When it is triggered |
 |---|---|---|
-| `InventoryLegacyDataAccess` | Inventaria referências a BDE, ADO e dbExpress no projeto ativo. | Antes de planejar uma migração para FireDAC. |
-| `PlanLegacyMigrationBatches` | Agrupa os achados por tecnologia e arquivo em lotes limitados. | Depois do inventário, sem iniciar uma reescrita total. |
-| `PrepareLegacyMigrationBatch` | Prepara um preview reversível somente para substituições determinísticas. | Após revisar riscos e ações manuais do lote. |
-| `ApplyLegacyMigrationBatch` | Aplica um lote preparado e registra seu estado na sessão de migração. | Após revisão e consentimento, antes dos gates FireDAC, build e DUnitX. |
-| `RecordLegacyMigrationGate` | Registra fingerprints das evidências FireDAC, build e DUnitX e reverte o lote se um gate falhar. | Depois de aplicar e validar cada lote. |
-| `GetLegacyMigrationReport` | Consolida compatibilidade, gates e ações manuais pendentes. | Durante e ao encerrar a migração. |
-| `PlanDextAndFormModernization` | Planeja DEXT e decomposição de forms sem reescrita automática. | Depois de estabilizar os lotes FireDAC. |
+| `InventoryLegacyDataAccess` | Inventories BDE, ADO, and dbExpress references in the active project. | Before planning a FireDAC migration. |
+| `PlanLegacyMigrationBatches` | Groups findings by technology and file into bounded batches. | After inventory, without starting a full rewrite. |
+| `PrepareLegacyMigrationBatch` | Prepares a reversible preview only for deterministic replacements. | After reviewing batch risks and manual actions. |
+| `ApplyLegacyMigrationBatch` | Applies a prepared batch and records its state in the migration session. | After review and consent, before the FireDAC, build, and DUnitX gates. |
+| `RecordLegacyMigrationGate` | Records FireDAC, build, and DUnitX evidence fingerprints and reverts the batch when a gate fails. | After applying and validating each batch. |
+| `GetLegacyMigrationReport` | Consolidates compatibility, gates, and pending manual actions. | During and at the end of migration. |
+| `PlanDextAndFormModernization` | Plans DEXT and form decomposition without automatic rewriting. | After stabilizing the FireDAC batches. |
 
-## Inspeção segura de banco local
+## Safe local database inspection
 
-| Ferramenta | O que faz | Quando é acionada |
+| Tool | What it does | When it is triggered |
 |---|---|---|
-| `InspectLocalSQLiteDatabase` | Lê tabelas, views e colunas de um arquivo SQLite dentro do workspace sem executar SQL fornecido pelo usuário. | Quando o agente precisa conhecer o schema local antes de propor uma consulta. |
-| `CompareFireDACCodeWithSchema` | Compara expectativas FireDAC tipadas com um schema SQLite local autorizado e read-only. | Ao validar tabelas, colunas, tipos e nulabilidade sem consultar dados. |
-| `GenerateFireDACSchemaReport` | Gera um relatório FireDAC sanitizado do schema SQLite local sem consultar linhas. | Ao documentar tabelas, views, colunas e flags sensíveis do banco autorizado. |
-| `PreviewLocalSQLiteQuery` | Executa uma única consulta somente leitura, limita o resultado a 500 linhas e oculta colunas sensíveis no grid e no CSV. | Depois que o usuário revisa a consulta; exige consentimento em toda execução. |
+| `InspectLocalSQLiteDatabase` | Reads tables, views, and columns from a workspace-local SQLite file without executing user SQL. | When the agent needs the local schema before proposing a query. |
+| `CompareFireDACCodeWithSchema` | Compares typed FireDAC expectations with an authorized read-only local SQLite schema. | When validating tables, columns, types, and nullability without querying row data. |
+| `GenerateFireDACSchemaReport` | Generates a sanitized FireDAC report from the local SQLite schema without querying rows. | When documenting tables, views, columns, and sensitive flags in the authorized database. |
+| `PreviewLocalSQLiteQuery` | Runs one read-only query, limits results to 500 rows, and redacts sensitive columns in the grid and CSV. | After the user reviews the query; consent is required on every execution. |
 
-## Exemplos de acionamento
+## Trigger examples
 
-Por comando direto:
+By direct command:
 
 ```text
 /tool GetIDEState
@@ -508,24 +508,24 @@ Por comando direto:
 /tool BuildProject {"mode":"check"}
 ```
 
-Por objetivo do agente:
+By agent objective:
 
 ```text
 /agent run localize a origem do erro, prepare a correção, valide o build e execute os testes
 ```
 
-Nesse exemplo, o agente pode combinar leitura do workspace, conhecimento local, patch, build,
-mensagens do compilador e DUnitX. A seleção exata depende do plano aprovado e dos resultados de
-cada etapa.
+In this example, the agent can combine workspace read, local knowledge, patch, build,
+compiler messages and DUnitX. Exact selection depends on the approved plan and results of
+each step.
 
-Por MCP, consulte primeiro `tools/list` e depois use `tools/call`. Veja
-[Integração MCP](../guides/mcp_integration_guide.md).
+For MCP, first query `tools/list` and then use `tools/call`. Look
+[MCP Integration](../guides/mcp_integration_guide.md).
 
-## Limites importantes
+## Important limits
 
-- A presença no catálogo não garante que a ferramenta seja válida no estado atual da IDE.
-- Designer exige formulário e contexto de design compatíveis.
-- Avaliação e call stack exigem debugger pausado e frame válido.
-- Build, testes, execução, Git e mutações podem exigir consentimento.
-- `Apply` e `Revert` dependem do identificador e das precondições produzidos pela etapa anterior.
-- Paths fora do workspace, conteúdo desatualizado e operações não suportadas são recusados.
+- Presence in the catalog does not guarantee that the tool is valid in the current state of the IDE.
+- Designer requires compatible form and design context.
+- Evaluation and call stack require paused debugger and valid frame.
+- Build, testing, execution, Git, and mutations may require consent.
+- `Apply` and `Revert` depend on the identifier and preconditions produced by the previous step.
+- Paths outside the workspace, outdated content, and unsupported operations are rejected.

@@ -1,62 +1,44 @@
-# Configuração do FastMM5
+# FastMM5 configuration
 
-O RadIA usa uma instalação fornecida pelo usuário e não redistribui arquivos do FastMM5. A integração
-aceita Delphi 12/Win32, Delphi 13/Win32 e Delphi 13/IDE64.
+RadIA uses a user-supplied FastMM5 installation and does not redistribute FastMM5 files. The
+integration supports Delphi 12/Win32, Delphi 13/Win32, and Delphi 13/IDE64.
 
-## Pela tela de Configurações
+## Settings screen
 
-1. Abra **RadIA > Settings > Memory Diagnostics**.
-2. Informe a raiz do FastMM5, por exemplo `D:\Delphi\FastMM5`.
-3. Marque o aceite de que a dependência é fornecida pelo usuário e possui licença própria.
-4. Clique em **Validate installation**.
-5. Salve as configurações.
+1. Open **RadIA > Settings > Memory Diagnostics**.
+2. Enter the FastMM5 root, such as `D:\Delphi\FastMM5`.
+3. Acknowledge that the dependency is user-supplied and governed by its own license.
+4. Select **Validate installation**.
+5. Save the settings.
 
-O RadIA verifica `FastMM5.pas`, identifica a versão declarada e procura a DLL FullDebugMode adequada
-à arquitetura atual. A tela mostra o motivo exato quando o backend não está pronto.
+RadIA checks `FastMM5.pas`, identifies the declared version, and locates the FullDebugMode library
+for the current architecture. The screen reports the exact reason when the backend is not ready.
 
-Para `D:\Delphi\FastMM5`, a instalação validada contém FastMM5 5.07,
-`FullDebugMode DLL\Precompiled\FastMM_FullDebugMode.dll` e
-`FullDebugMode DLL\Precompiled\FastMM_FullDebugMode64.dll`.
+The validated `D:\Delphi\FastMM5` layout contains FastMM5 5.07 and both precompiled Win32 and Win64
+FullDebugMode libraries.
 
-## Pelo chat, modo agente ou MCP
+## Chat, agent mode, or MCP
 
-- `/tool GetMemoryDiagnosticsStatus {}` consulta a prontidão sem alterar configurações.
+- `/tool GetMemoryDiagnosticsStatus {}` reads readiness without changing configuration.
 - `/tool ConfigureMemoryDiagnostics {"rootPath":"D:\\Delphi\\FastMM5","licenseAcknowledged":true}`
-  prepara a alteração. Por ser uma escrita estrutural de configuração, a política de consentimento
-  pode pedir aprovação antes da execução.
+  prepares the setting change. Consent may be requested because this is a structural configuration
+  write.
 
-Depois da configuração, o agente chama `GetMemoryDiagnosticsStatus` antes de propor uma sessão de
-diagnóstico. Nenhum projeto é instrumentado durante essa consulta.
+The agent checks readiness before proposing a diagnostic session. This check never instruments a
+project.
 
-## Como o usuário participa
+## Stored values
 
-- configurar e validar não altera nenhum projeto;
-- preparar uma sessão apresenta DPR, cenário, repetições, limites e impacto do Full Debug Mode;
-- executar exige consentimento explícito e nunca reutiliza silenciosamente uma aprovação anterior;
-- o status pode ser consultado durante a execução;
-- cancelar interrompe build, cenário e somente o processo iniciado pela sessão;
-- a restauração do DPR ocorre mesmo quando build, cenário, parser ou cancelamento falham.
+RadIA stores only the user-provided root, explicit license acknowledgement, and bounded execution
+limits. Source and runtime libraries remain in the user's directory. Defaults are 120 seconds,
+50 MiB of log output, and 10 repetitions.
 
-## O que é armazenado
+Preparing a session shows the affected DPR, scenario, repetitions, limits, and Full Debug Mode
+impact. Running always requires explicit consent. Cancellation stops the build, scenario, and only
+the process started by that session. The DPR is restored on success, failure, timeout, or
+cancellation.
 
-O RadIA guarda somente o caminho raiz, o aceite explícito da licença e os limites de execução. O
-código-fonte e as DLLs permanecem na pasta do usuário. Os valores padrão limitam cada execução a
-120 segundos, 50 MiB de log e 10 repetições.
+If recovery finds a third, user-edited DPR state, RadIA fails closed with
+`memory_recovery_conflict` and does not overwrite it.
 
-## Estados de prontidão
-
-- `ready`: fonte, versão, aceite e DLL da arquitetura estão válidos;
-- `unavailable`: o caminho ainda não foi configurado;
-- `invalid`: faltam arquivos ou o aceite da licença;
-- `incompatible`: a versão não pôde ser identificada.
-
-## Solução rápida de problemas
-
-- **`unavailable`**: informe o diretório que contém `FastMM5.pas`;
-- **`invalid`**: confirme o aceite e as DLLs na subpasta `FullDebugMode DLL\Precompiled`;
-- **target incorreto**: selecione Debug/Win32 ou Debug/Win64 no projeto ativo;
-- **preview obsoleto**: salve ou revise as mudanças e prepare novamente;
-- **conflito de recuperação**: o RadIA preserva a edição divergente e pede revisão manual, sem
-  sobrescrevê-la.
-
-Consulte também a [sessão guiada de diagnóstico](fastmm5_diagnostic_session.md).
+See also the [guided diagnostic session](fastmm5_diagnostic_session.md).

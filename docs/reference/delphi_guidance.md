@@ -1,21 +1,21 @@
-# Orientação Delphi curada
+# Curated Delphi guidance
 
-O RadIA inclui um catálogo local e versionado de regras Delphi para complementar o contexto do agente
-com cuidados aplicáveis à versão da IDE, ao framework e à arquitetura ativos. As regras são somente
-leitura, não fazem consultas externas e usam citações estáveis no formato
-`[radia-delphi:<identificador>@<versão-do-schema>]`.
+RadIA includes a local, versioned Delphi rule catalog that complements the agent context with safeguards
+applicable to the active IDE version, framework, and architecture. Rules are read-only, perform no
+external requests, and use stable citations in the form
+`[radia-delphi:<identifier>@<schema-version>]`.
 
-## Uso
+## Usage
 
-O serviço de chat acrescenta automaticamente até seis regras compatíveis ao prompt do sistema. Para
-consultar o catálogo diretamente, execute:
+The chat service automatically appends up to six compatible rules to the system prompt. To query the
+catalog directly, run:
 
 ```text
 /tool GetDelphiGuidance
 ```
 
-A tool aceita os filtros opcionais `version`, `framework`, `architecture`, `topic` e `id`. `maxCount`
-limita o resultado entre 1 e 50 regras. Valores vazios ou `any` não restringem a consulta.
+The tool accepts the optional `version`, `framework`, `architecture`, `topic`, and `id` filters.
+`maxCount` limits the result to between 1 and 50 rules. Empty values and `any` do not restrict a query.
 
 ```json
 {
@@ -27,26 +27,26 @@ limita o resultado entre 1 e 50 regras. Valores vazios ou `any` não restringem 
 }
 ```
 
-## Cobertura inicial
+## Initial coverage
 
-O catálogo cobre indexação de strings, ciclo de vida de objetos, acesso à UI em threads, ownership de
-componentes, serviços de plataforma FMX, compatibilidade com Delphi 12 e 13, segurança de ponteiros na
-IDE64, consistência entre DFM e Pascal, imports e limite de parâmetros.
+The catalog covers string indexing, object lifetime, threaded UI access, component ownership, FMX
+platform services, Delphi 12 and 13 compatibility, IDE64 pointer safety, DFM and Pascal consistency,
+imports, and parameter limits.
 
-## Versão, ordem e precedência
+## Versioning, order, and precedence
 
-- `schemaVersion` define o contrato de cada regra; a versão inicial é `1`.
-- Regras aplicáveis são ordenadas por prioridade decrescente e, em empate, por identificador.
-- Uma consulta por `id` seleciona exatamente uma regra compatível.
-- Regras específicas de versão, framework ou arquitetura complementam as regras gerais.
-- O catálogo embutido é a fonte autoritativa nesta versão. Extensões organizacionais ainda não são
-  carregadas e não devem reutilizar o namespace de citações embutido.
+- `schemaVersion` defines each rule contract; the initial version is `1`.
+- Applicable rules are sorted by descending priority and then by identifier.
+- An `id` query selects exactly one compatible rule.
+- Version-, framework-, or architecture-specific rules complement general rules.
+- The built-in catalog is authoritative in this version. Organization extensions are not loaded yet and
+  must not reuse the built-in citation namespace.
 
-Quando uma regra influenciar uma resposta, o agente deve preservar a citação correspondente. A citação
-permite localizar o identificador e a versão do contrato sem expor caminhos locais.
+When a rule affects an answer, the agent must preserve its citation. The citation identifies the rule and
+contract version without exposing local paths.
 
-## Recuperação
+## Recovery
 
-Se nenhuma regra for retornada, confira os seletores com `GetDelphiEnvironmentProfile` e repita a
-consulta sem `topic` ou `id`. Uma falha ao montar o perfil não interrompe o chat: a orientação adicional
-é omitida e o evento é registrado no log do serviço.
+If no rule is returned, inspect the selectors with `GetDelphiEnvironmentProfile` and repeat the query
+without `topic` or `id`. A profile-building failure does not interrupt chat: the additional guidance is
+omitted and the service records the event in its log.

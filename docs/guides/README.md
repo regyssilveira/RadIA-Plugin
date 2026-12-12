@@ -1,66 +1,66 @@
-# Guias de uso
+# Usage guides
 
-Guias orientados a tarefas. Para campos, comandos e catálogos, consulte as
-[referências](../reference/README.md).
+Task-oriented guides. See the [reference](../reference/README.md) for fields, commands, and
+catalogs.
 
-## Chat, agente e contexto
+## Chat, agent, and context
 
-- [Manual do usuário](user_manual.md)
-- [Chat e sessões](user_guide_chat_sessions.md)
-- [Ferramentas agentivas](user_guide_agentic_tools.md)
-- [Contrato de execução autônoma](autonomous_execution_contract.md)
-- [Contexto compartilhado da jornada](shared_journey_context.md)
-- [Compactação de resultados](agent_result_compaction.md)
-- [Configurações hierárquicas](hierarchical_settings.md)
+- [User manual](user_manual.md)
+- [Chat and sessions](user_guide_chat_sessions.md)
+- [Agentic tools](user_guide_agentic_tools.md)
+- [Autonomous execution contract](autonomous_execution_contract.md)
+- [Shared journey context](shared_journey_context.md)
+- [Result compaction](agent_result_compaction.md)
+- [Hierarchical settings](hierarchical_settings.md)
 
-## Código e projetos
+## Code and projects
 
-- [Editor e geração](user_guide_editor_generation.md)
-- [Jornadas ponta a ponta](user_guide_journeys.md)
+- [Editor and generation](user_guide_editor_generation.md)
+- [End-to-end journeys](user_guide_journeys.md)
 - [New Project Wizard](project_wizard.md)
-- [Operações estruturais de projeto](project_file_operations.md)
-- [Documentação de API e mocks seguros](safe_productivity_tools.md)
-- [Gerenciamento do cache](cache_management.md)
-- [Revisão automática ao salvar](automatic_save_review.md)
+- [Structural project operations](project_file_operations.md)
+- [Safe API documentation and mocks](safe_productivity_tools.md)
+- [Cache management](cache_management.md)
+- [Automatic review on save](automatic_save_review.md)
 - [Clean Uses](clean_uses.md)
-- [Transações de desenvolvimento](development_transactions.md)
-- [Refatoração semântica segura](semantic_refactoring.md)
-- [Conhecimento do projeto](user_guide_project_knowledge.md)
-- [Mentor Delphi](delphi_mentor.md)
-- [Runner DUnitX](dunitx_runner.md)
-- [Fluxo Git](git_workflow.md)
-- [Migração de acesso a dados legado](legacy_data_migration.md)
+- [Development transactions](development_transactions.md)
+- [Safe semantic refactoring](semantic_refactoring.md)
+- [Project knowledge](user_guide_project_knowledge.md)
+- [Delphi Mentor](delphi_mentor.md)
+- [DUnitX runner](dunitx_runner.md)
+- [Git workflow](git_workflow.md)
+- [Legacy data-access migration](legacy_data_migration.md)
 - [FireDAC Advisor](firedac_advisor.md)
-- [Banco de dados local com segurança](local_database.md)
-- [Jornadas DEXT](user_guide_dext_journeys.md)
-- [Assistente de threads e PPL](threading_assistant.md)
-- [Retrofit OpenAPI/Swagger](openapi_retrofit.md)
-- [Modernização DEXT e decomposição de forms](dext_form_modernization.md)
+- [Safe local database access](local_database.md)
+- [DEXT journeys](user_guide_dext_journeys.md)
+- [Thread and PPL assistant](threading_assistant.md)
+- [OpenAPI/Swagger retrofit](openapi_retrofit.md)
+- [DEXT adoption and form decomposition](dext_form_modernization.md)
 
-## Editor, Designer e revisão
+## Editor, Designer, and review
 
-- [Assistência inline e FIM](inline_completion.md)
-- [Inteligência semântica: estado, acionamento e limites](../reference/semantic_intelligence.md)
-- [Revisão por bloco](block_reviews.md)
-- [Designer e debugger](user_guide_designer_debugger.md)
-- [Auditoria DFM/PAS](dfm_pas_audit.md)
-- [Diff visual do Designer](designer_visual_diff.md)
+- [Inline assistance and FIM](inline_completion.md)
+- [Semantic intelligence: status, activation, and limits](../reference/semantic_intelligence.md)
+- [Block review](block_reviews.md)
+- [Designer and debugger](user_guide_designer_debugger.md)
+- [DFM/PAS audit](dfm_pas_audit.md)
+- [Designer visual diff](designer_visual_diff.md)
 
-## Diagnóstico
+## Diagnostics
 
-- [Diagnóstico e análise](user_guide_diagnostics_analysis.md)
-- [Automação de diagnóstico runtime](runtime_debug_automation.md)
-- [Configuração do FastMM5](fastmm5_configuration.md)
-- [Instrumentação FastMM5](fastmm5_instrumentation.md)
-- [Sessão de diagnóstico de memória](fastmm5_diagnostic_session.md)
-- [Parser de evidências FastMM5](fastmm5_evidence_parser.md)
-- [Solução de problemas](troubleshooting_agentic_platform.md)
+- [Diagnostics and analysis](user_guide_diagnostics_analysis.md)
+- [Runtime diagnostic automation](runtime_debug_automation.md)
+- [FastMM5 configuration](fastmm5_configuration.md)
+- [FastMM5 instrumentation](fastmm5_instrumentation.md)
+- [Memory diagnostic session](fastmm5_diagnostic_session.md)
+- [FastMM5 evidence parser](fastmm5_evidence_parser.md)
+- [Troubleshooting](troubleshooting_agentic_platform.md)
 
-## Integrações
+## Integrations
 
-- [Executores nativo e CLI](cli_executors.md)
+- [Native and CLI executors](cli_executors.md)
 - [Terminal](terminal.md)
-- [Integração MCP](mcp_integration_guide.md)
-- [Proxy do GitHub Copilot](copilot_proxy_guide.md)
-- [Extensões declarativas](declarative_extensions.md)
-- [Portabilidade de skills](skill_portability.md)
+- [MCP integration](mcp_integration_guide.md)
+- [GitHub Copilot proxy](copilot_proxy_guide.md)
+- [Declarative extensions](declarative_extensions.md)
+- [Skill portability](skill_portability.md)

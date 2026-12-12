@@ -1,48 +1,48 @@
-# Contexto compartilhado de jornada
+# Shared journey context
 
-O contexto compartilhado permite continuar a mesma tarefa no chat, terminal e editor sem copiar o
-histórico completo entre superfícies. Cada jornada referencia somente a conversa do RadIA, o projeto
-Delphi, o executor atual e seu estado de atividade.
+Shared context lets one task continue across chat, terminal, and editor without copying complete
+history between surfaces. Each journey references only the RadIA conversation, Delphi project,
+current executor, and activity state.
 
-## Como usar
+## How to use it
 
-Ao abrir ou selecionar uma conversa com um projeto ativo, o RadIA cria ou restaura uma jornada para
-essa combinação. O compositor mostra **Journey: _identificador_** e o terminal apresenta o mesmo
-identificador e projeto.
+When a conversation is opened or selected with an active project, RadIA creates or restores a
+journey for that combination. The composer shows **Journey: _identifier_**, and the terminal shows
+the same identifier and project.
 
-- Clique em **Journey > Detach** ou use `/context detach` para interromper o compartilhamento.
-- Clique em **Journey > Link** ou use `/context` para vincular novamente.
-- Use `/context new` para descartar o vínculo atual e criar uma identidade nova.
-- Ao selecionar outra conversa, o chat restaura a jornada correspondente. Use
-  `/context switch <identificador>` para localizar e abrir diretamente outra jornada do projeto ativo.
-- Trocar de conversa restaura a jornada daquela conversa.
-- Trocar de projeto cria uma jornada diferente e impede mistura entre workspaces.
+- Click **Journey > Detach** or use `/context detach` to stop sharing.
+- Click **Journey > Link** or use `/context` to link again.
+- Use `/context new` to discard the current link and create a new identity.
+- Selecting another conversation restores its journey. Use `/context switch <identifier>` to find
+  and directly open another journey from the active project.
+- Switching conversations restores that conversation's journey.
+- Switching projects creates a different journey and prevents workspace mixing.
 
-`/context` também informa conversa, executor e identificador ativos. A troca é recusada quando o
-identificador pertence a outro projeto, evitando mistura de workspaces.
+`/context` also reports the active conversation, executor, and identifier. Switching is rejected
+when the identifier belongs to another project, preventing workspace mixing.
 
-## O que atravessa as superfícies
+## What crosses surfaces
 
-| Dado | Compartilhado | Motivo |
+| Data | Shared | Reason |
 |---|---|---|
-| Identificador da jornada | Sim | Correlacionar chat, terminal e editor |
-| Conversa do RadIA | Referência | Manter isolamento entre chats |
-| Projeto Delphi | Referência | Impedir contexto de outro workspace |
-| Executor | Sim | Explicar a rota efetiva |
-| Estado `idle`, `running` ou `cancelling` | Sim | Manter o ciclo de atividade coerente |
-| Histórico integral do chat | Não | Evitar exposição e contexto irrestrito |
-| Saída integral do terminal | Não | Evitar envio implícito de logs |
-| Conteúdo de outros arquivos | Não | Respeitar seleção e limites do editor |
+| Journey identifier | Yes | Correlate chat, terminal, and editor |
+| RadIA conversation | Reference | Isolate chats |
+| Delphi project | Reference | Prevent context from another workspace |
+| Executor | Yes | Explain the effective route |
+| `idle`, `running`, or `cancelling` state | Yes | Keep activity lifecycle coherent |
+| Complete chat history | No | Avoid unrestricted exposure and context |
+| Complete terminal output | No | Avoid implicit log submission |
+| Content from other files | No | Respect editor selection and limits |
 
-O editor acrescenta apenas jornada, conversa e executor ao contexto de projeto quando o arquivo
-ativo pertence ao mesmo diretório do `.dproj`. O terminal usa a identidade na autorização do
-comando e continua exigindo o consentimento configurado.
+The editor adds only journey, conversation, and executor to project context when the active file
+belongs to the same `.dproj` directory. The terminal uses the identity in command authorization and
+continues to require configured consent.
 
-## Cancelamento e privacidade
+## Cancellation and privacy
 
-Chat e terminal publicam o mesmo estado de atividade. Ao solicitar cancelamento, a jornada passa
-para `cancelling`; ao concluir o callback do processo, volta para `idle`. Esse estado não concede
-permissões, não transfere credenciais e não substitui os controles de cancelamento de cada processo.
+Chat and terminal publish the same activity state. When cancellation is requested, the journey
+moves to `cancelling`; when the process callback completes, it returns to `idle`. This state grants
+no permission, transfers no credentials, and does not replace each process cancellation control.
 
-As jornadas ficam somente na memória da instância atual da IDE. Conversas e sessões CLI continuam
-com sua persistência própria; fechar o Delphi remove os vínculos de jornada transitórios.
+Journeys live only in the current IDE instance memory. Conversations and CLI sessions keep their
+own persistence; closing Delphi removes transient journey links.

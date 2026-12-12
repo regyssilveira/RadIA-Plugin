@@ -1,565 +1,565 @@
-# Catálogo de ferramentas internas do RadIA
+# RadIA built-in tool catalog
 
-> Gerado pelo manifesto do runtime e pela referência operacional. Não edite manualmente. Execute `scripts/Update-RadIA.RuntimeToolCatalog.ps1`.
+> Generated from the runtime manifest and Pascal tool descriptors. Do not edit manually. Run `scripts/Update-RadIA.RuntimeToolCatalog.ps1`.
 
-Esta lista contém somente as ferramentas internas registradas pelo pacote atual. Ideias de arquitetura e roadmap permanecem em `tool_catalog.md`.
+This list contains only the built-in tools registered by the current package. Architecture ideas and roadmap items remain in `tool_catalog.md`.
 
-## Workspace e editor
+## Workspace
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `GetIDEState` | Retorna versão, arquitetura e estado geral da IDE. | `RadIA.Core.WorkspaceTools.pas` |
-| `GetActiveProject` | Identifica o projeto ativo e seu caminho autorizado. | `RadIA.Core.WorkspaceTools.pas` |
-| `GetActiveUnit` | Identifica a unit ativa no editor. | `RadIA.Core.WorkspaceTools.pas` |
-| `ListOpenFiles` | Lista arquivos abertos e buffers disponíveis. | `RadIA.Core.WorkspaceTools.pas` |
-| `ListProjectUnits` | Lista as units pertencentes ao projeto ativo. | `RadIA.Core.WorkspaceTools.pas` |
-| `GetEditorContent` | Lê o conteúdo vivo de um buffer da IDE. | `RadIA.Core.WorkspaceTools.pas` |
-| `SaveActiveFile` | Salva o buffer ativo pela própria IDE. | `RadIA.Core.WorkspaceTools.pas` |
-| `GetEditorSelection` | Lê a seleção atual do editor. | `RadIA.Core.WorkspaceTools.pas` |
-| `GetCursorPosition` | Retorna arquivo, linha e coluna do cursor. | `RadIA.Core.WorkspaceTools.pas` |
-| `GetCompilerMessages` | Coleta erros e warnings estruturados. | `RadIA.Core.WorkspaceTools.pas` |
+| `GetIDEState` | Returns the active Delphi IDE version and capabilities. | `RadIA.Core.WorkspaceTools.pas` |
+| `GetActiveProject` | Returns metadata for the active Delphi project. | `RadIA.Core.WorkspaceTools.pas` |
+| `GetActiveUnit` | Returns the active Delphi unit name. | `RadIA.Core.WorkspaceTools.pas` |
+| `ListOpenFiles` | Lists files currently open in the Delphi IDE. | `RadIA.Core.WorkspaceTools.pas` |
+| `ListProjectUnits` | Lists units owned by the active Delphi project. | `RadIA.Core.WorkspaceTools.pas` |
+| `GetEditorContent` | Returns the live active editor content with a revision. | `RadIA.Core.WorkspaceTools.pas` |
+| `SaveActiveFile` | Saves the active Delphi editor buffer through the IDE. | `RadIA.Core.WorkspaceTools.pas` |
+| `GetEditorSelection` | Returns the active editor selection and cursor position. | `RadIA.Core.WorkspaceTools.pas` |
+| `GetCursorPosition` | Returns the active editor cursor position. | `RadIA.Core.WorkspaceTools.pas` |
+| `GetCompilerMessages` | Returns structured compiler messages from the IDE. | `RadIA.Core.WorkspaceTools.pas` |
 
-## Ambiente Delphi
+## Delphi environment
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `GetDelphiEnvironmentProfile` | Retorna perfil sanitizado da IDE, projeto, paths, packages e bibliotecas. | `RadIA.Core.DelphiEnvironmentTools.pas` |
+| `GetDelphiEnvironmentProfile` | Returns a sanitized profile of the active Delphi IDE and project. | `RadIA.Core.DelphiEnvironmentTools.pas` |
 
-## Geração semântica de código
+## Semantic code generation
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `PrepareMissingMembers` | Localiza contratos de interfaces ainda não implementados e prepara um patch idempotente com declarações e implementações. | `RadIA.Core.SemanticMemberTools.pas` |
+| `PrepareMissingMembers` | Prepares an idempotent patch for indexed interface members missing from a class. | `RadIA.Core.SemanticMemberTools.pas` |
 
-## Consultas ao índice semântico
+## Semantic index queries
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `GetSemanticContext` | Retorna declarações indexadas e membros resolvidos por herança para um símbolo Delphi. | `RadIA.Core.SemanticQueryTools.pas` |
-| `FindSymbolReferences` | Localiza declarações e referências confirmadas de um símbolo em Pascal e DFM, com arquivo, linha e coluna. | `RadIA.Core.SemanticQueryTools.pas` |
+| `GetSemanticContext` | Returns indexed declarations and resolved inherited members for a Delphi symbol. | `RadIA.Core.SemanticQueryTools.pas` |
+| `FindSymbolReferences` | Finds confirmed Delphi symbol declarations and references. Ambiguous occurrences are excluded unless explicitly requested. | `RadIA.Core.SemanticQueryTools.pas` |
 
-## Hierarquia semântica de tipos
+## Semantic type hierarchy
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `GetTypeHierarchy` | Retorna ancestrais e descendentes de um tipo Delphi indexado, com profundidade e indicação de tipos externos. | `RadIA.Core.SemanticHierarchyTools.pas` |
+| `GetTypeHierarchy` | Returns indexed Delphi ancestors and descendants without changing code. | `RadIA.Core.SemanticHierarchyTools.pas` |
 
-## Refatoração semântica
+## Semantic refactoring
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `PrepareRenameSymbol` | Prepara uma renomeação semântica exata em Pascal e DFM, incluindo arquivos fechados e, opcionalmente, membros coordenados entre ancestrais e overrides. | `RadIA.Core.SemanticRefactoringTools.pas` |
+| `PrepareRenameSymbol` | Prepares an exact semantic Delphi symbol rename, optionally across a proven class hierarchy. | `RadIA.Core.SemanticRefactoringTools.pas` |
 
-## Refatoração semântica de assinaturas
+## Semantic signature refactoring
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `PrepareChangeSignature` | Prepara uma alteração transacional da assinatura de uma rotina Delphi em declarações, implementação e chamadas comprovadas. | `RadIA.Core.SemanticChangeSignatureTools.pas` |
+| `PrepareChangeSignature` | Prepares a transactional Delphi routine signature change across declarations, implementations, and calls. | `RadIA.Core.SemanticChangeSignatureTools.pas` |
 
-## Extração semântica de métodos
+## Semantic method extraction
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `PrepareExtractMethod` | Prepara a extração transacional da seleção ativa para um novo método Delphi, inferindo parâmetros e atualizando declaração, implementação e chamada. | `RadIA.Core.SemanticExtractMethodTools.pas` |
+| `PrepareExtractMethod` | Prepares a transactional Extract Method refactoring from the active Delphi selection. | `RadIA.Core.SemanticExtractMethodTools.pas` |
 
-## Movimentação semântica de tipos
+## Semantic type movement
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `PrepareMoveType` | Prepara a movimentação transacional de um tipo Delphi entre units do projeto, incluindo declaração, métodos, dependências e consumidores confirmados. | `RadIA.Core.SemanticMoveTypeTools.pas` |
+| `PrepareMoveType` | Prepares a transactional Delphi type move between project units. | `RadIA.Core.SemanticMoveTypeTools.pas` |
 
-## Validação unificada de código Delphi
+## Unified Delphi code validation
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `ValidateDelphiCode` | Normaliza regras nativas, Check opcional do compilador, DelphiLint isolado e Sonar; também retorna correções estruturadas disponíveis. | `RadIA.Core.CodeValidationTools.pas` |
+| `ValidateDelphiCode` | Validates Delphi code with native, compiler, DelphiLint, and Sonar evidence. | `RadIA.Core.CodeValidationTools.pas` |
 
-## Correções da validação de código
+## Code validation fixes
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `PrepareCodeValidationFix` | Converte uma correção sugerida pelo DelphiLint em preview limitado, com revisão e fingerprint do conteúdo atual. | `RadIA.Core.CodeValidationFixes.pas` |
+| `PrepareCodeValidationFix` | Prepares a fingerprinted preview for a DelphiLint suggested fix. | `RadIA.Core.CodeValidationFixes.pas` |
 
-## Orientação Delphi curada
+## Curated Delphi guidance
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `GetDelphiGuidance` | Retorna regras Delphi versionadas e citáveis filtradas pelo ambiente e tópico. | `RadIA.Core.DelphiGuidanceTools.pas` |
+| `GetDelphiGuidance` | Returns cited Delphi guidance filtered by environment and topic. | `RadIA.Core.DelphiGuidanceTools.pas` |
 
-## Consistência entre DFM e Pascal
+## DFM and Pascal consistency
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `AuditActiveDfmPasConsistency` | Audita componentes, campos, classes e eventos do form ativo sem alterar arquivos. | `RadIA.Core.DfmPasAuditTools.pas` |
-| `PrepareDfmPasAuditFix` | Prepara um patch revisável para um handler ou campo ausente suportado. | `RadIA.Core.DfmPasAuditTools.pas` |
+| `AuditActiveDfmPasConsistency` | Audits the active DFM and Pascal pair without modifying either file. | `RadIA.Core.DfmPasAuditTools.pas` |
+| `PrepareDfmPasAuditFix` | Prepares a reviewable Pascal patch for a supported DFM audit finding. | `RadIA.Core.DfmPasAuditTools.pas` |
 
-## Diff visual do Designer
+## Designer visual diff
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `CaptureDesignerVisualSnapshot` | Captura em memória componentes, bounds, parent, seleção e propriedades permitidas do form ativo. | `RadIA.Core.DesignerVisualDiffTools.pas` |
-| `CompareDesignerVisualSnapshots` | Produz uma comparação antes/depois pronta para a timeline, incluindo estrutura, layout e propriedades. | `RadIA.Core.DesignerVisualDiffTools.pas` |
-| `DecideDesignerVisualDiff` | Registra aceite ou rejeição final sem modificar o Designer. | `RadIA.Core.DesignerVisualDiffTools.pas` |
-| `ClearDesignerVisualDiffArtifacts` | Limpa snapshots e comparações mantidos somente em memória. | `RadIA.Core.DesignerVisualDiffTools.pas` |
+| `CaptureDesignerVisualSnapshot` | Captures a bounded in-memory snapshot of the active Form Designer. | `RadIA.Core.DesignerVisualDiffTools.pas` |
+| `CompareDesignerVisualSnapshots` | Returns a timeline-ready before and after Designer comparison. | `RadIA.Core.DesignerVisualDiffTools.pas` |
+| `DecideDesignerVisualDiff` | Accepts or rejects a visual comparison without mutating the Designer. | `RadIA.Core.DesignerVisualDiffTools.pas` |
+| `ClearDesignerVisualDiffArtifacts` | Clears bounded in-memory Designer snapshots and comparisons. | `RadIA.Core.DesignerVisualDiffTools.pas` |
 
-## Recuperação de resultados do agente
+## Agent result recovery
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `GetToolResultSummary` | Retorna hash, tamanho e step de um resultado integral preservado pelo agente. | `RadIA.Core.AgentResultTools.pas` |
-| `GetToolResultRange` | Recupera até 4.096 caracteres do resultado integral sem reexecutar a ferramenta original. | `RadIA.Core.AgentResultTools.pas` |
+| `GetToolResultSummary` | Return metadata for a complete agent tool result artifact. | `RadIA.Core.AgentResultTools.pas` |
+| `GetToolResultRange` | Return a bounded range from a complete agent tool result artifact. | `RadIA.Core.AgentResultTools.pas` |
 
-## Saúde do projeto
+## Project health
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `GetProjectHealth` | Consolida configuração, build, mensagens, testes e sinais de manutenção do projeto ativo. | `RadIA.Core.ProjectHealthTools.pas` |
+| `GetProjectHealth` | Scores project health and recommends prioritized Delphi journeys. | `RadIA.Core.ProjectHealthTools.pas` |
 
-## Saúde da instalação
+## Installation health
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `GetInstallationHealth` | Diagnostica rota efetiva, provider, CLI, MCP, terminal, chat, tools e instalação. | `RadIA.Core.InstallationHealthTools.pas` |
-| `RunInstallationDeepDiagnostic` | Executa probes sanitizados de versão e autenticação da CLI efetiva e handshakes temporários de MCP externo. | `RadIA.Core.InstallationHealthTools.pas` |
-| `GetRadIAStatus` | Retorna um inventário sanitizado e filtrável da configuração, disponibilidade e prontidão atuais do RadIA. | `RadIA.Core.InstallationHealthTools.pas` |
+| `GetInstallationHealth` | Diagnoses the effective route, CLI, MCP, terminal, chat, tools, and installation readiness. | `RadIA.Core.InstallationHealthTools.pas` |
+| `RunInstallationDeepDiagnostic` | Runs consented CLI version and authentication probes plus external MCP handshakes. | `RadIA.Core.InstallationHealthTools.pas` |
+| `GetRadIAStatus` | Returns a sanitized, filterable snapshot of RadIA configuration and readiness. | `RadIA.Core.InstallationHealthTools.pas` |
 
-## Navegação na IDE e grafo do projeto
+## IDE navigation and project graph
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `ListProjectGroupProjects` | Lista os projetos carregados no project group atual. | `RadIA.Core.IDENavigationTools.pas` |
-| `GetProjectDependencies` | Consulta as dependências reais do projeto ativo pela OTA. | `RadIA.Core.IDENavigationTools.pas` |
-| `GetUnitSymbols` | Extrai classes, records, interfaces e rotinas do buffer ativo com suas linhas. | `RadIA.Core.IDENavigationTools.pas` |
-| `GetEditorSemanticContext` | Resume a unit ativa, o símbolo atual, imports e declarações próximas. | `RadIA.Core.IDENavigationTools.pas` |
-| `NavigateToFile` | Abre um arquivo pertencente a um projeto carregado e posiciona o cursor. | `RadIA.Core.IDENavigationTools.pas` |
-| `NavigateToSymbol` | Posiciona o editor em um símbolo da unit ativa. | `RadIA.Core.IDENavigationTools.pas` |
-| `NavigateToDevelopmentSurface` | Mapeia uma intenção ou superfície para Code ou Design. | `RadIA.Core.IDENavigationTools.pas` |
-| `ListIDEActions` | Lista somente ações disponíveis na allowlist segura. | `RadIA.Core.IDENavigationTools.pas` |
-| `ExecuteIDEAction` | Executa uma ação allowlisted após consentimento. | `RadIA.Core.IDENavigationTools.pas` |
+| `ListProjectGroupProjects` | Lists every project in the active Delphi project group. | `RadIA.Core.IDENavigationTools.pas` |
+| `GetProjectDependencies` | Lists project dependencies configured by the active project group. | `RadIA.Core.IDENavigationTools.pas` |
+| `GetUnitSymbols` | Lists declarations and source lines from the active unit. | `RadIA.Core.IDENavigationTools.pas` |
+| `GetEditorSemanticContext` | Returns the active unit, symbol, imports, and nearby declarations. | `RadIA.Core.IDENavigationTools.pas` |
+| `NavigateToFile` | Opens a source file owned by an open project and selects a position. | `RadIA.Core.IDENavigationTools.pas` |
+| `NavigateToSymbol` | Moves the active editor to a declared symbol. | `RadIA.Core.IDENavigationTools.pas` |
+| `NavigateToDevelopmentSurface` | Activates Code or Design from an explicit surface or development intent. | `RadIA.Core.IDENavigationTools.pas` |
+| `ListIDEActions` | Lists available IDE actions from the safe allowlist. | `RadIA.Core.IDENavigationTools.pas` |
+| `ExecuteIDEAction` | Executes a consented IDE action from the safe allowlist. | `RadIA.Core.IDENavigationTools.pas` |
 
 ## Patches
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `PreparePatch` | Produz preview e hash-base para uma alteração em um arquivo. | `RadIA.Core.PatchTools.pas` |
-| `ApplyPatch` | Revalida o preview e aplica o patch ao buffer ou arquivo correto. | `RadIA.Core.PatchTools.pas` |
-| `RevertPatch` | Restaura o conteúdo anterior quando as precondições continuam válidas. | `RadIA.Core.PatchTools.pas` |
+| `PreparePatch` | Prepares an immutable editor patch preview without changing the buffer. | `RadIA.Core.PatchTools.pas` |
+| `ApplyPatch` | Applies a reviewed patch when the active buffer revision still matches. | `RadIA.Core.PatchTools.pas` |
+| `RevertPatch` | Reverts an applied patch when the buffer still matches its proposed revision. | `RadIA.Core.PatchTools.pas` |
 
-## Patches em múltiplos arquivos
+## Multi-file patches
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `PrepareMultiFilePatch` | Cria um preview único para alterações coordenadas em vários arquivos. | `RadIA.Core.MultiFilePatchTools.pas` |
-| `ApplyMultiFilePatch` | Aplica o conjunto depois de validar todos os arquivos. | `RadIA.Core.MultiFilePatchTools.pas` |
-| `RevertMultiFilePatch` | Reverte o conjunto de arquivos de forma coordenada. | `RadIA.Core.MultiFilePatchTools.pas` |
+| `PrepareMultiFilePatch` | Prepares one immutable preview for a multi-buffer edit transaction. | `RadIA.Core.MultiFilePatchTools.pas` |
+| `ApplyMultiFilePatch` | Applies all reviewed buffer edits or compensates every partial write. | `RadIA.Core.MultiFilePatchTools.pas` |
+| `RevertMultiFilePatch` | Reverts all applied buffer edits or restores the proposed transaction. | `RadIA.Core.MultiFilePatchTools.pas` |
 
-## Revisões por bloco
+## Block reviews
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `ListBlockReviews` | Lista blocos ligados ao arquivo e à revisão-base, incluindo a decisão atual. | `RadIA.Core.BlockReviewTools.pas` |
-| `DecideBlockReview` | Registra aceitar, rejeitar, editar ou solicitar alterações com comentário sem mudar o buffer. | `RadIA.Core.BlockReviewTools.pas` |
-| `ApplyBlockReviews` | Compõe as decisões e aplica os arquivos em uma transação. | `RadIA.Core.BlockReviewTools.pas` |
-| `ClearBlockReviews` | Descarta a sessão e suas decisões sem alterar arquivos. | `RadIA.Core.BlockReviewTools.pas` |
+| `ListBlockReviews` | Lists revision-bound patch blocks and their pending review decisions. | `RadIA.Core.BlockReviewTools.pas` |
+| `DecideBlockReview` | Records accept, reject, edit, or commented change requests without buffer mutation. | `RadIA.Core.BlockReviewTools.pas` |
+| `ApplyBlockReviews` | Applies all resolved block decisions as one preconditioned multi-file transaction. | `RadIA.Core.BlockReviewTools.pas` |
+| `ClearBlockReviews` | Discards the active review session without changing editor buffers. | `RadIA.Core.BlockReviewTools.pas` |
 
-## Transações de desenvolvimento
+## Development transactions
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `PrepareDevelopmentTransaction` | Monta uma transação com mudanças de código, projeto e Designer. | `RadIA.Core.DevelopmentTransactionTools.pas` |
-| `ApplyDevelopmentTransaction` | Executa as etapas da transação e preserva dados de reversão. | `RadIA.Core.DevelopmentTransactionTools.pas` |
-| `RevertDevelopmentTransaction` | Desfaz as etapas aplicadas em ordem segura. | `RadIA.Core.DevelopmentTransactionTools.pas` |
-| `RejectDevelopmentTransactionStep` | Rejeita uma etapa pendente. | `RadIA.Core.DevelopmentTransactionTools.pas` |
-| `RevertDevelopmentTransactionStep` | Reverte a última etapa aplicada. | `RadIA.Core.DevelopmentTransactionTools.pas` |
+| `PrepareDevelopmentTransaction` | Groups reviewed code, project, and Designer previews. | `RadIA.Core.DevelopmentTransactionTools.pas` |
+| `ApplyDevelopmentTransaction` | Applies all grouped operations with reverse-order compensation. | `RadIA.Core.DevelopmentTransactionTools.pas` |
+| `RevertDevelopmentTransaction` | Reverts all grouped operations with symmetric compensation. | `RadIA.Core.DevelopmentTransactionTools.pas` |
+| `RejectDevelopmentTransactionStep` | Rejects one pending step before the reviewed plan is applied. | `RadIA.Core.DevelopmentTransactionTools.pas` |
+| `RevertDevelopmentTransactionStep` | Reverts the latest applied step while preserving plan ordering. | `RadIA.Core.DevelopmentTransactionTools.pas` |
 
-## Templates de projeto
+## Project templates
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `PreviewProjectTemplate` | Renderiza a árvore e os arquivos de um template sem gravá-los. | `RadIA.Core.ProjectTemplateTools.pas` |
-| `CreateProjectFromTemplate` | Publica o projeto preparado usando staging e validações. | `RadIA.Core.ProjectTemplateTools.pas` |
-| `RevertCreatedProject` | Remove de forma controlada os arquivos criados pela operação. | `RadIA.Core.ProjectTemplateTools.pas` |
-| `OpenCreatedProject` | Abre na IDE o projeto que acabou de ser criado. | `RadIA.Core.ProjectTemplateTools.pas` |
-| `ValidateCreatedProject` | Compila e valida a estrutura do projeto gerado. | `RadIA.Core.ProjectTemplateTools.pas` |
+| `PreviewProjectTemplate` | Previews deterministic project files without changing the workspace. | `RadIA.Core.ProjectTemplateTools.pas` |
+| `CreateProjectFromTemplate` | Creates the reviewed project atomically from an immutable preview. | `RadIA.Core.ProjectTemplateTools.pas` |
+| `RevertCreatedProject` | Removes a project previously created from the same reviewed preview. | `RadIA.Core.ProjectTemplateTools.pas` |
+| `OpenCreatedProject` | Opens a committed generated project in the Delphi IDE. | `RadIA.Core.ProjectTemplateTools.pas` |
+| `ValidateCreatedProject` | Opens and builds a generated project, rolling it back on failure. | `RadIA.Core.ProjectTemplateTools.pas` |
 
-## Arquivos de projeto
+## Project files
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `PrepareAddProjectFile` | Prepara a criação e inclusão de uma unit ou form. | `RadIA.Core.ProjectFileTools.pas` |
-| `PrepareRemoveProjectFile` | Prepara a remoção de uma unit ou form. | `RadIA.Core.ProjectFileTools.pas` |
-| `ApplyProjectFileChange` | Efetiva a inclusão ou remoção preparada. | `RadIA.Core.ProjectFileTools.pas` |
-| `RevertProjectFileChange` | Restaura a estrutura e os arquivos anteriores. | `RadIA.Core.ProjectFileTools.pas` |
+| `PrepareAddProjectFile` | Previews deterministic unit or form files without writing. | `RadIA.Core.ProjectFileTools.pas` |
+| `PrepareRemoveProjectFile` | Previews unregistering a file without deleting it from disk. | `RadIA.Core.ProjectFileTools.pas` |
+| `ApplyProjectFileChange` | Creates files before registration or unregisters without deletion. | `RadIA.Core.ProjectFileTools.pas` |
+| `RevertProjectFileChange` | Reverts the reviewed project file structure change. | `RadIA.Core.ProjectFileTools.pas` |
 
-## Artefatos de produtividade seguros
+## Safe productivity artifacts
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `PrepareApiDocumentation` | Prepara `API.md` determinístico com a API pública indexada do projeto. | `RadIA.Core.ProductivityGenerationTools.pas` |
-| `PrepareMockUnit` | Prepara uma unit de mock isolada para uma interface indexada. | `RadIA.Core.ProductivityGenerationTools.pas` |
-| `ApplyGeneratedArtifact` | Cria atomicamente o artefato revisado e registra a unit somente quando solicitado. | `RadIA.Core.ProductivityGenerationTools.pas` |
-| `RevertGeneratedArtifact` | Remove o artefato criado se seu conteúdo permanecer inalterado. | `RadIA.Core.ProductivityGenerationTools.pas` |
+| `PrepareApiDocumentation` | Previews deterministic API.md content from indexed public project symbols. | `RadIA.Core.ProductivityGenerationTools.pas` |
+| `PrepareMockUnit` | Previews an isolated Pascal mock unit for an indexed interface. | `RadIA.Core.ProductivityGenerationTools.pas` |
+| `ApplyGeneratedArtifact` | Creates one reviewed artifact and optionally registers a Pascal unit. | `RadIA.Core.ProductivityGenerationTools.pas` |
+| `RevertGeneratedArtifact` | Removes an unchanged artifact created from the reviewed preview. | `RadIA.Core.ProductivityGenerationTools.pas` |
 
-## Diagnóstico de stack trace do projeto
+## Project stack trace diagnostics
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `AnalyzeProjectStackTrace` | Importa traces Delphi, MadExcept ou EurekaLog e resolve frames entre units do projeto. | `RadIA.Core.StackTraceTools.pas` |
+| `AnalyzeProjectStackTrace` | Parses Delphi, MadExcept, or EurekaLog traces and resolves frames across project units. | `RadIA.Core.StackTraceTools.pas` |
 
-## Análise Clean Uses
+## Clean uses analysis
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `PrepareCleanUses` | Prepara uma remoção conservadora de imports sem uso usando o índice semântico. | `RadIA.Core.CleanUsesTools.pas` |
+| `PrepareCleanUses` | Prepares a conservative semantic preview that removes unused Pascal units. | `RadIA.Core.CleanUsesTools.pas` |
 
-## Segurança de threads e PPL
+## Thread and PPL safety
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `AnalyzeThreadingRisks` | Detecta acesso VCL inseguro, ausência de cancelamento e tratamento de exceções. | `RadIA.Core.ThreadingAssistantTools.pas` |
-| `PrepareThreadModernization` | Valida as proteções e prepara um patch revisável e reversível. | `RadIA.Core.ThreadingAssistantTools.pas` |
+| `AnalyzeThreadingRisks` | Detects VCL access, cancellation, and exception-handling risks in Delphi background work. | `RadIA.Core.ThreadingAssistantTools.pas` |
+| `PrepareThreadModernization` | Validates safeguards and prepares a reviewable Delphi threading patch. | `RadIA.Core.ThreadingAssistantTools.pas` |
 
-## Retrofit OpenAPI de APIs existentes
+## Existing API OpenAPI retrofit
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `InventoryExistingApiRoutes` | Inventaria rotas DEXT minimalistas e atributos de controllers nas units existentes. | `RadIA.Core.OpenApiRetrofitTools.pas` |
-| `PrepareOpenApiRetrofit` | Adiciona imports, metadados OpenAPI e middleware Swagger em um preview reversível da unit Startup. | `RadIA.Core.OpenApiRetrofitTools.pas` |
+| `InventoryExistingApiRoutes` | Inventories existing DEXT minimal routes and controller attributes without changing the project. | `RadIA.Core.OpenApiRetrofitTools.pas` |
+| `PrepareOpenApiRetrofit` | Prepares a reviewable Swagger integration patch for an existing DEXT startup unit. | `RadIA.Core.OpenApiRetrofitTools.pas` |
 
-## Modernização DEXT e de forms
+## DEXT and form modernization
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `PrepareDextFormModernization` | Exige migração validada, paridade, fronteira DEXT, responsabilidade extraída e consistência DFM/PAS antes do preview multiarquivo. | `RadIA.Core.DextFormModernizationTools.pas` |
-| `RecordDextFormModernizationGate` | Registra evidências de build/testes e reverte o preview aplicado quando um gate falha. | `RadIA.Core.DextFormModernizationTools.pas` |
+| `PrepareDextFormModernization` | Validates migration, parity, DEXT boundaries, and DFM/Pascal consistency before a reversible patch. | `RadIA.Core.DextFormModernizationTools.pas` |
+| `RecordDextFormModernizationGate` | Records build and test evidence and reverts the modernization when a gate fails. | `RadIA.Core.DextFormModernizationTools.pas` |
 
-## Revisões inline
+## Inline reviews
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `PublishInlineReview` | Publica uma observação ancorada em arquivo, hash e linhas. | `RadIA.Core.InlineReviewTools.pas` |
-| `ListInlineReviews` | Lista as revisões inline atuais. | `RadIA.Core.InlineReviewTools.pas` |
-| `PrepareInlineReviewFix` | Converte a sugestão de uma revisão em preview de patch. | `RadIA.Core.InlineReviewTools.pas` |
-| `ApplyInlineReviewFix` | Aplica uma sugestão ancorada na revisão atual e remove a marca resolvida. | `RadIA.Core.InlineReviewTools.pas` |
-| `RejectInlineReview` | Rejeita uma sugestão e remove sua marca sem alterar o buffer. | `RadIA.Core.InlineReviewTools.pas` |
-| `RemoveInlineReview` | Remove uma revisão específica sem alterar o código. | `RadIA.Core.InlineReviewTools.pas` |
-| `ClearInlineReviews` | Limpa as revisões do escopo solicitado. | `RadIA.Core.InlineReviewTools.pas` |
+| `PublishInlineReview` | Publishes a revision-anchored review in the active editor. | `RadIA.Core.InlineReviewTools.pas` |
+| `ListInlineReviews` | Lists reviews that match the active editor revision. | `RadIA.Core.InlineReviewTools.pas` |
+| `PrepareInlineReviewFix` | Creates a reversible patch preview from a review suggestion. | `RadIA.Core.InlineReviewTools.pas` |
+| `ApplyInlineReviewFix` | Applies one revision-anchored inline review suggestion. | `RadIA.Core.InlineReviewTools.pas` |
+| `RejectInlineReview` | Rejects one inline review without changing the buffer. | `RadIA.Core.InlineReviewTools.pas` |
+| `RemoveInlineReview` | Removes one inline review decoration. | `RadIA.Core.InlineReviewTools.pas` |
+| `ClearInlineReviews` | Clears all RadIA inline review decorations. | `RadIA.Core.InlineReviewTools.pas` |
 
 ## Build
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `BuildProject` | Executa `make`, `build`, `check` ou `clean` com diagnósticos exclusivos da execução atual. | `RadIA.Core.BuildTools.pas` |
-| `CancelBuild` | Solicita o cancelamento cooperativo do build ativo. | `RadIA.Core.BuildTools.pas` |
-| `GetBuildStatus` | Retorna estado, duração e resultado do build controlado. | `RadIA.Core.BuildTools.pas` |
+| `BuildProject` | Builds the active project and returns diagnostics from this build only. | `RadIA.Core.BuildTools.pas` |
+| `CancelBuild` | Requests cancellation of the active background build. | `RadIA.Core.BuildTools.pas` |
+| `GetBuildStatus` | Returns the current or most recent build status. | `RadIA.Core.BuildTools.pas` |
 
-## Inspeção do Form Designer
+## Form Designer inspection
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `GetActiveForm` | Identifica o formulário ativo e seu contexto de design. | `RadIA.Core.DesignerTools.pas` |
-| `ListFormComponents` | Lista componentes, classes, propriedades básicas e hierarquia. | `RadIA.Core.DesignerTools.pas` |
+| `GetActiveForm` | Returns a snapshot of the active live Form Designer. | `RadIA.Core.DesignerTools.pas` |
+| `ListFormComponents` | Lists components from the active live Form Designer. | `RadIA.Core.DesignerTools.pas` |
 
-## Layout do Form Designer
+## Form Designer layout
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `PrepareComponentLayout` | Cria preview de posição, tamanho, alinhamento ou ancoragem. | `RadIA.Core.DesignerMutationTools.pas` |
-| `ApplyComponentLayout` | Aplica o layout depois de revalidar form e componente. | `RadIA.Core.DesignerMutationTools.pas` |
-| `RevertComponentLayout` | Restaura o layout anterior. | `RadIA.Core.DesignerMutationTools.pas` |
+| `PrepareComponentLayout` | Prepares an immutable preview for a component layout change. | `RadIA.Core.DesignerMutationTools.pas` |
+| `ApplyComponentLayout` | Applies a reviewed layout change to the live Form Designer. | `RadIA.Core.DesignerMutationTools.pas` |
+| `RevertComponentLayout` | Reverts an applied layout change when preconditions still match. | `RadIA.Core.DesignerMutationTools.pas` |
 
-## Propriedades do Form Designer
+## Form Designer properties
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `PrepareComponentProperty` | Prepara a mudança de uma propriedade compatível. | `RadIA.Core.DesignerPropertyTools.pas` |
-| `ApplyComponentProperty` | Define a propriedade no Designer vivo. | `RadIA.Core.DesignerPropertyTools.pas` |
-| `RevertComponentProperty` | Restaura o valor anterior da propriedade. | `RadIA.Core.DesignerPropertyTools.pas` |
+| `PrepareComponentProperty` | Prepares an immutable preview for a safe component property change. | `RadIA.Core.DesignerPropertyTools.pas` |
+| `ApplyComponentProperty` | Applies a reviewed property change to the live Form Designer. | `RadIA.Core.DesignerPropertyTools.pas` |
+| `RevertComponentProperty` | Reverts an applied property change when preconditions still match. | `RadIA.Core.DesignerPropertyTools.pas` |
 
-## Componentes do Form Designer
+## Form Designer components
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `PrepareAddFormComponent` | Prepara classe, nome, parent e posição de um novo componente. | `RadIA.Core.DesignerComponentTools.pas` |
-| `PrepareRemoveFormComponent` | Prepara a remoção e captura o estado necessário à reversão. | `RadIA.Core.DesignerComponentTools.pas` |
-| `ApplyFormComponentChange` | Adiciona ou remove o componente preparado. | `RadIA.Core.DesignerComponentTools.pas` |
-| `RevertFormComponentChange` | Reverte a inclusão ou remoção. | `RadIA.Core.DesignerComponentTools.pas` |
+| `PrepareAddFormComponent` | Prepares a reviewed preview for adding an allowlisted VCL component. | `RadIA.Core.DesignerComponentTools.pas` |
+| `PrepareRemoveFormComponent` | Prepares a reviewed preview for removing an allowlisted VCL component. | `RadIA.Core.DesignerComponentTools.pas` |
+| `ApplyFormComponentChange` | Applies a reviewed component creation or removal. | `RadIA.Core.DesignerComponentTools.pas` |
+| `RevertFormComponentChange` | Reverts an applied component creation or removal. | `RadIA.Core.DesignerComponentTools.pas` |
 
-## Eventos do Form Designer
+## Form Designer events
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `PrepareFormEventHandler` | Prepara método, assinatura, corpo e vínculo do evento. | `RadIA.Core.DesignerEventTools.pas` |
-| `ApplyFormEventHandler` | Cria o método e conecta o evento de forma coordenada. | `RadIA.Core.DesignerEventTools.pas` |
-| `RevertFormEventHandler` | Remove ou restaura o método e o vínculo anteriores. | `RadIA.Core.DesignerEventTools.pas` |
+| `PrepareFormEventHandler` | Prepares an atomic source and Form Designer event handler preview. | `RadIA.Core.DesignerEventTools.pas` |
+| `ApplyFormEventHandler` | Creates and binds a reviewed handler through the live Form Designer. | `RadIA.Core.DesignerEventTools.pas` |
+| `RevertFormEventHandler` | Unbinds the handler and restores the reviewed Pascal source snapshot. | `RadIA.Core.DesignerEventTools.pas` |
 
-## Inspeção do debugger
+## Debugger inspection
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `GetDebuggerState` | Retorna estado, processo, thread e localização atuais. | `RadIA.Core.DebuggerTools.pas` |
-| `ListBreakpoints` | Lista breakpoints conhecidos pela IDE. | `RadIA.Core.DebuggerTools.pas` |
-| `GetCallStack` | Retorna a pilha do thread e frame atuais. | `RadIA.Core.DebuggerTools.pas` |
+| `GetDebuggerState` | Returns a read-only snapshot of the IDE debugger. | `RadIA.Core.DebuggerTools.pas` |
+| `ListBreakpoints` | Lists source breakpoints without changing debugger state. | `RadIA.Core.DebuggerTools.pas` |
+| `GetCallStack` | Returns the current debugger thread call stack without changing execution. | `RadIA.Core.DebuggerTools.pas` |
 
-## Controle do debugger
+## Debugger control
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `PauseDebugging` | Solicita a pausa da aplicação em execução. | `RadIA.Core.DebuggerControlTools.pas` |
-| `ContinueDebugging` | Retoma uma sessão pausada. | `RadIA.Core.DebuggerControlTools.pas` |
-| `StepInto` | Avança entrando na rotina chamada. | `RadIA.Core.DebuggerControlTools.pas` |
-| `StepOver` | Executa a linha atual sem entrar nas chamadas. | `RadIA.Core.DebuggerControlTools.pas` |
-| `StepOut` | Continua até sair da rotina atual. | `RadIA.Core.DebuggerControlTools.pas` |
-| `StopDebugging` | Encerra a sessão de depuração. | `RadIA.Core.DebuggerControlTools.pas` |
+| `PauseDebugging` | Pauses the current debug process. | `RadIA.Core.DebuggerControlTools.pas` |
+| `ContinueDebugging` | Continues the current stopped debug process. | `RadIA.Core.DebuggerControlTools.pas` |
+| `StepInto` | Executes the next source statement and steps into calls. | `RadIA.Core.DebuggerControlTools.pas` |
+| `StepOver` | Executes the next source statement without entering calls. | `RadIA.Core.DebuggerControlTools.pas` |
+| `StepOut` | Continues until the current routine returns. | `RadIA.Core.DebuggerControlTools.pas` |
+| `StopDebugging` | Terminates the current debug process. | `RadIA.Core.DebuggerControlTools.pas` |
 
-## Breakpoints do debugger
+## Debugger breakpoints
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `AddBreakpoint` | Adiciona um breakpoint em arquivo e linha válidos. | `RadIA.Core.DebuggerBreakpointTools.pas` |
-| `RemoveBreakpoint` | Remove um breakpoint existente. | `RadIA.Core.DebuggerBreakpointTools.pas` |
-| `GetAdvancedBreakpointCapabilities` | Informa quais recursos avançados de breakpoint estão realmente disponíveis no Delphi 12 e 13 e explica limitações da OTA. | `RadIA.Core.DebuggerBreakpointTools.pas` |
-| `ConfigureBreakpoint` | Altera somente os campos informados de um breakpoint existente e devolve a configuração anterior para reversão. | `RadIA.Core.DebuggerBreakpointTools.pas` |
+| `AddBreakpoint` | Adds a reviewed source breakpoint inside the active workspace. | `RadIA.Core.DebuggerBreakpointTools.pas` |
+| `RemoveBreakpoint` | Removes an existing source breakpoint after explicit confirmation. | `RadIA.Core.DebuggerBreakpointTools.pas` |
+| `GetAdvancedBreakpointCapabilities` | Reports reliable advanced breakpoint capabilities for Delphi 12 and 13. | `RadIA.Core.DebuggerBreakpointTools.pas` |
+| `ConfigureBreakpoint` | Configures a conditional breakpoint, hit count, logpoint, or thread filter. | `RadIA.Core.DebuggerBreakpointTools.pas` |
 
-## Sessões do debugger e watches
+## Debugger sessions and watches
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `EvaluateDebuggerExpression` | Avalia uma expressão segura no frame pausado. | `RadIA.Core.DebuggerInspectionTools.pas` |
-| `AddDebuggerWatch` | Adiciona uma expressão à lista controlada de watches. | `RadIA.Core.DebuggerInspectionTools.pas` |
-| `RemoveDebuggerWatch` | Remove um watch controlado. | `RadIA.Core.DebuggerInspectionTools.pas` |
-| `ListDebuggerWatches` | Lista os watches mantidos pelo RadIA. | `RadIA.Core.DebuggerInspectionTools.pas` |
-| `EvaluateDebuggerWatches` | Avalia os watches no frame atual. | `RadIA.Core.DebuggerInspectionTools.pas` |
-| `StartDebugging` | Valida e enfileira a ação Run oficial da IDE sem bloquear o request MCP. | `RadIA.Core.DebuggerInspectionTools.pas` |
+| `EvaluateDebuggerExpression` | Evaluates an expression without debugger side effects. | `RadIA.Core.DebuggerInspectionTools.pas` |
+| `AddDebuggerWatch` | Adds an expression to the bounded RadIA watch list. | `RadIA.Core.DebuggerInspectionTools.pas` |
+| `RemoveDebuggerWatch` | Removes an expression from the RadIA watch list. | `RadIA.Core.DebuggerInspectionTools.pas` |
+| `ListDebuggerWatches` | Lists the bounded RadIA debugger watch expressions. | `RadIA.Core.DebuggerInspectionTools.pas` |
+| `EvaluateDebuggerWatches` | Evaluates all RadIA watches without side effects. | `RadIA.Core.DebuggerInspectionTools.pas` |
+| `StartDebugging` | Validates and queues the active project under the debugger without blocking the MCP request. | `RadIA.Core.DebuggerInspectionTools.pas` |
 
-## Conhecimento do projeto
+## Project knowledge
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `IndexProjectKnowledge` | Constrói ou atualiza o índice local do projeto. | `RadIA.Core.KnowledgeTools.pas` |
-| `SearchProjectKnowledge` | Pesquisa arquivos e trechos e oferece abertura direta da origem no chat. | `RadIA.Core.KnowledgeTools.pas` |
-| `GetKnowledgeStatus` | Informa estado, contagem e atualização do índice. | `RadIA.Core.KnowledgeTools.pas` |
-| `GetKnowledgeDocument` | Recupera chunks e oferece abertura direta da origem no chat. | `RadIA.Core.KnowledgeTools.pas` |
-| `ClearProjectKnowledge` | Remove o índice reconstruível do projeto. | `RadIA.Core.KnowledgeTools.pas` |
+| `IndexProjectKnowledge` | Incrementally indexes local Delphi source files for offline search. | `RadIA.Core.KnowledgeTools.pas` |
+| `SearchProjectKnowledge` | Searches the active project index and returns traceable source chunks. | `RadIA.Core.KnowledgeTools.pas` |
+| `GetKnowledgeStatus` | Returns local index status and aggregate counts for the active project. | `RadIA.Core.KnowledgeTools.pas` |
+| `GetKnowledgeDocument` | Returns bounded traceable chunks for one indexed project file. | `RadIA.Core.KnowledgeTools.pas` |
+| `ClearProjectKnowledge` | Removes the derived local index for the active project. | `RadIA.Core.KnowledgeTools.pas` |
 
-## Execução de testes DUnitX
+## DUnitX test runner
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `RunDUnitXTests` | Executa o runner autorizado e interpreta o relatório NUnit XML. | `RadIA.Core.DUnitXTools.pas` |
-| `CancelDUnitXTests` | Solicita o encerramento da execução de testes. | `RadIA.Core.DUnitXTools.pas` |
-| `GetDUnitXStatus` | Retorna progresso, resultado e artefatos da execução. | `RadIA.Core.DUnitXTools.pas` |
+| `RunDUnitXTests` | Run a workspace-confined DUnitX executable and return its NUnit report. | `RadIA.Core.DUnitXTools.pas` |
+| `CancelDUnitXTests` | Cancel the active DUnitX test process. | `RadIA.Core.DUnitXTools.pas` |
+| `GetDUnitXStatus` | Return the current DUnitX runner status. | `RadIA.Core.DUnitXTools.pas` |
 
-## Testes DUnitX selecionados por impacto
+## Impact-based DUnitX tests
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `PlanImpactedDUnitXTests` | Calcula e explica o menor conjunto seguro de fixtures DUnitX afetadas por arquivos modificados. | `RadIA.Core.TestImpactTools.pas` |
-| `RunImpactedDUnitXTests` | Planeja e executa as fixtures afetadas ou toda a suíte quando a seleção não pode ser provada. | `RadIA.Core.TestImpactTools.pas` |
+| `PlanImpactedDUnitXTests` | Explains the smallest safe DUnitX fixture set for workspace changes. | `RadIA.Core.TestImpactTools.pas` |
+| `RunImpactedDUnitXTests` | Plans, explains, and runs impacted DUnitX fixtures or the full suite. | `RadIA.Core.TestImpactTools.pas` |
 
-## Evidências de cobertura de código
+## Code coverage evidence
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `GetCoverageSummary` | Lê o bloco `stats` do relatório oficial do Delphi Code Coverage, confinado ao projeto ativo. | `RadIA.Core.CoverageTools.pas` |
+| `GetCoverageSummary` | Read an authoritative Delphi Code Coverage summary from the workspace. | `RadIA.Core.CoverageTools.pas` |
 
-## Linha do tempo de eventos do debugger
+## Debugger event timeline
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `GetDebugTimeline` | Retorna eventos recentes de processo, estado, breakpoint e memória. | `RadIA.Core.DebugTimelineTools.pas` |
+| `GetDebugTimeline` | Read debugger lifecycle events captured from RAD Studio notifications. | `RadIA.Core.DebugTimelineTools.pas` |
 
-## Correlação do debugger em runtime
+## Runtime debugger correlation
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `GetRuntimeDebugSession` | Retorna sessão, PID real, projeto, executável, build e última sequência correlacionados. | `RadIA.Core.RuntimeDebugTools.pas` |
-| `WaitForDebuggerEvent` | Aguarda estados do processo sem busy-wait e inclui a pilha quando ocorre parada ou exceção. | `RadIA.Core.RuntimeDebugTools.pas` |
-| `CancelDebuggerWait` | Interrompe imediatamente a espera ativa. | `RadIA.Core.RuntimeDebugTools.pas` |
+| `GetRuntimeDebugSession` | Return the correlated project, build, and debug process identity. | `RadIA.Core.RuntimeDebugTools.pas` |
+| `WaitForDebuggerEvent` | Wait for a correlated debugger event and capture its call stack. | `RadIA.Core.RuntimeDebugTools.pas` |
+| `CancelDebuggerWait` | Cancel the active debugger event wait immediately. | `RadIA.Core.RuntimeDebugTools.pas` |
 
-## Descoberta de janelas em runtime
+## Runtime window discovery
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `GetRuntimeWindows` | Lista janelas autorizadas com ID opaco, processo, classe, texto sanitizado, proprietário, estado e capacidades. No IDE64, a identidade permanece segura mesmo quando uma aplicação Win32 não expõe o texto. | `RadIA.Core.RuntimeDiscoveryTools.pas` |
-| `GetRuntimeControlTree` | Retorna a hierarquia sanitizada dos controles com janela própria, sem aceitar ou expor `HWND`. | `RadIA.Core.RuntimeDiscoveryTools.pas` |
+| `GetRuntimeWindows` | List opaque windows confined to the active runtime debug session. | `RadIA.Core.RuntimeDiscoveryTools.pas` |
+| `GetRuntimeControlTree` | Return safe selectors and capabilities for an authorized window. | `RadIA.Core.RuntimeDiscoveryTools.pas` |
 
-## Cenários limitados de runtime
+## Bounded runtime scenarios
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `PrepareRuntimeScenario` | Valida ações, alvos, capacidades, duração, repetições e cria um preview com fingerprint. Alvos que só aparecem após uma ação anterior são validados dinamicamente na execução. | `RadIA.Core.RuntimeScenarioTools.pas` |
-| `RunRuntimeScenario` | Revalida a sessão e executa exatamente o preview aprovado, restringindo seletores à janela raiz visível e habilitada do processo correlacionado. | `RadIA.Core.RuntimeScenarioTools.pas` |
-| `CancelRuntimeScenario` | Interrompe a execução ou uma espera ativa sem solicitar consentimento. | `RadIA.Core.RuntimeScenarioTools.pas` |
-| `GetRuntimeScenarioStatus` | Retorna estado, repetição, ação atual, total concluído e eventual falha. | `RadIA.Core.RuntimeScenarioTools.pas` |
+| `PrepareRuntimeScenario` | Validate and preview a bounded runtime scenario without executing it. | `RadIA.Core.RuntimeScenarioTools.pas` |
+| `RunRuntimeScenario` | Execute one prepared runtime scenario after explicit consent. | `RadIA.Core.RuntimeScenarioTools.pas` |
+| `CancelRuntimeScenario` | Immediately stop the active runtime scenario without consent. | `RadIA.Core.RuntimeScenarioTools.pas` |
+| `GetRuntimeScenarioStatus` | Return progress and outcome for the current runtime scenario. | `RadIA.Core.RuntimeScenarioTools.pas` |
 
-## Captura visual runtime
+## Runtime visual capture
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `CaptureRuntimeVisual` | Captura um PNG limitado da janela visível e restaurada pertencente ao PID da sessão atual, mantém a imagem em memória e publica anterior/posterior no card local do chat. | `RadIA.Core.RuntimeVisualTools.pas` |
+| `CaptureRuntimeVisual` | Capture a bounded PNG of one visible window owned by the active runtime process. | `RadIA.Core.RuntimeVisualTools.pas` |
 
-## Evidências de diagnóstico em runtime
+## Runtime diagnostic evidence
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `CaptureRuntimeEvidence` | Registra sessão, build, cenário, último evento, pilha e até dez expressões em uma evidência sanitizada e identificada por fingerprint. | `RadIA.Core.RuntimeEvidenceTools.pas` |
-| `CompareRuntimeEvidence` | Compara uma evidência de falha com outra de verificação e informa se são comparáveis e se a falha foi removida. | `RadIA.Core.RuntimeEvidenceTools.pas` |
+| `CaptureRuntimeEvidence` | Capture sanitized session, scenario, exception, stack, and values. | `RadIA.Core.RuntimeEvidenceTools.pas` |
+| `CompareRuntimeEvidence` | Compare failure and verification evidence across rebuilt sessions. | `RadIA.Core.RuntimeEvidenceTools.pas` |
 
-## Regressões versionadas de runtime
+## Versioned runtime regressions
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `PrepareRuntimeRegression` | Valida um cenário com seletores repetíveis, rejeita IDs ligados à sessão e cria o preview do artefato. | `RadIA.Core.RuntimeRegressionTools.pas` |
-| `SaveRuntimeRegression` | Grava o preview em `.radia/runtime-scenarios/<id>.json` com schema, fingerprint e escrita atômica. | `RadIA.Core.RuntimeRegressionTools.pas` |
-| `RevertRuntimeRegression` | Restaura o artefato anterior ou remove o arquivo criado pela aplicação correspondente. | `RadIA.Core.RuntimeRegressionTools.pas` |
-| `ListRuntimeRegressions` | Lista os cenários versionados do projeto ativo. | `RadIA.Core.RuntimeRegressionTools.pas` |
-| `PrepareSavedRuntimeScenario` | Valida a integridade do artefato, religa seletores persistidos à sessão atual e cria um preview executável. | `RadIA.Core.RuntimeRegressionTools.pas` |
+| `PrepareRuntimeRegression` | Validate a replayable visual scenario and preview its artifact. | `RadIA.Core.RuntimeRegressionTools.pas` |
+| `SaveRuntimeRegression` | Save the reviewed runtime regression under the active project. | `RadIA.Core.RuntimeRegressionTools.pas` |
+| `RevertRuntimeRegression` | Restore or remove the artifact written by a regression save. | `RadIA.Core.RuntimeRegressionTools.pas` |
+| `ListRuntimeRegressions` | List versioned visual regressions in the active project. | `RadIA.Core.RuntimeRegressionTools.pas` |
+| `PrepareSavedRuntimeScenario` | Load a saved regression and prepare it for the current session. | `RadIA.Core.RuntimeRegressionTools.pas` |
 
-## Commits Git locais revisáveis
+## Reviewable local Git commits
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `GetGitStatus` | Consulta branch e alterações do repositório do projeto ativo. | `RadIA.Core.GitTools.pas` |
-| `GetGitDiff` | Retorna o diff permitido para revisão. | `RadIA.Core.GitTools.pas` |
-| `PreviewGitCommit` | Prepara mensagem, arquivos e fingerprint sem criar o commit. | `RadIA.Core.GitTools.pas` |
-| `CommitChanges` | Revalida o preview e cria somente o commit local. | `RadIA.Core.GitTools.pas` |
+| `GetGitStatus` | Return Git status scoped to the active Delphi project workspace. | `RadIA.Core.GitTools.pas` |
+| `GetGitDiff` | Return an unstaged Git diff for workspace-confined paths. | `RadIA.Core.GitTools.pas` |
+| `PreviewGitCommit` | Preview selected paths and freeze their fingerprint without staging. | `RadIA.Core.GitTools.pas` |
+| `CommitChanges` | Create the reviewed local Git commit without pushing. | `RadIA.Core.GitTools.pas` |
 
-## Diagnóstico de memória com FastMM5
+## FastMM5 memory diagnostics
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `GetMemoryDiagnosticsStatus` | Verifica diretório, versão, aceite de licença e DLL de diagnóstico do FastMM5 para a plataforma atual. | `RadIA.Core.FastMM5.pas` |
-| `ConfigureMemoryDiagnostics` | Salva o diretório fornecido pelo usuário e o aceite explícito da licença do FastMM5, retornando a prontidão resultante. | `RadIA.Core.FastMM5.pas` |
+| `GetMemoryDiagnosticsStatus` | Checks FastMM5 configuration, version, license acknowledgement, and runtime library readiness. | `RadIA.Core.FastMM5.pas` |
+| `ConfigureMemoryDiagnostics` | Stores the user-provided FastMM5 root and explicit license acknowledgement, then reports readiness. | `RadIA.Core.FastMM5.pas` |
 
-## Instrumentação reversível de memória
+## Reversible memory instrumentation
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `PrepareMemoryInstrumentation` | Cria um preview com fingerprint para inserir o FastMM5 primeiro no projeto e habilitar diagnósticos somente em Debug. | `RadIA.Core.MemoryInstrumentation.pas` |
-| `ApplyMemoryInstrumentation` | Revalida o fingerprint e aplica o preview ao buffer vivo do DPR com suporte ao Undo da IDE. | `RadIA.Core.MemoryInstrumentation.pas` |
-| `RevertMemoryInstrumentation` | Restaura exatamente o conteúdo do DPR capturado antes da instrumentação. | `RadIA.Core.MemoryInstrumentation.pas` |
+| `PrepareMemoryInstrumentation` | Previews reversible FastMM5 instrumentation for the active Debug project without changing its IDE buffer. | `RadIA.Core.MemoryInstrumentation.pas` |
+| `ApplyMemoryInstrumentation` | Applies a fresh FastMM5 instrumentation preview to the live project source buffer. | `RadIA.Core.MemoryInstrumentation.pas` |
+| `RevertMemoryInstrumentation` | Restores the exact project source captured before FastMM5 instrumentation. | `RadIA.Core.MemoryInstrumentation.pas` |
 
-## Instrumentação VCL runtime reversível
+## Reversible VCL runtime instrumentation
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `PrepareRuntimeVclInstrumentation` | Analisa o projeto VCL ativo em Debug e prepara, sem alterar arquivos, a inclusão temporária do adaptador autenticado que enxerga controles VCL sem janela própria. | `RadIA.Core.RuntimeVclInstrumentation.pas` |
-| `ApplyRuntimeVclInstrumentation` | Aplica exatamente o preview revisado ao DPR e cria as quatro units isoladas em `.radia/runtime`. | `RadIA.Core.RuntimeVclInstrumentation.pas` |
-| `RevertRuntimeVclInstrumentation` | Restaura o DPR original e remove somente as units geradas que continuam inalteradas. | `RadIA.Core.RuntimeVclInstrumentation.pas` |
+| `PrepareRuntimeVclInstrumentation` | Previews reversible VCL runtime instrumentation for the active Debug project. | `RadIA.Core.RuntimeVclInstrumentation.pas` |
+| `ApplyRuntimeVclInstrumentation` | Adds the reviewed runtime adapter units and starts them only in the instrumented application. | `RadIA.Core.RuntimeVclInstrumentation.pas` |
+| `RevertRuntimeVclInstrumentation` | Removes unchanged runtime adapter units and restores the reviewed project source. | `RadIA.Core.RuntimeVclInstrumentation.pas` |
 
-## Performance runtime comparável
+## Comparable runtime performance
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `BeginRuntimePerformanceMeasurement` | Inicia amostragem limitada de CPU, memória e responsividade da janela para a sessão e o cenário já preparados. | `RadIA.Core.RuntimePerformance.pas` |
-| `CompleteRuntimePerformanceMeasurement` | Encerra a amostragem e gera evidência somente se o mesmo cenário terminou com sucesso na mesma sessão e build. | `RadIA.Core.RuntimePerformance.pas` |
-| `CompareRuntimePerformanceEvidence` | Compara duração, CPU, picos de working set/private bytes e amostras sem resposta entre dois builds. | `RadIA.Core.RuntimePerformance.pas` |
-| `CancelRuntimePerformanceMeasurement` | Interrompe a amostragem ativa sem criar evidência. | `RadIA.Core.RuntimePerformance.pas` |
+| `BeginRuntimePerformanceMeasurement` | Starts bounded sampling for the active runtime session before a reviewed scenario. | `RadIA.Core.RuntimePerformance.pas` |
+| `CompleteRuntimePerformanceMeasurement` | Stops sampling after a successful scenario and returns bounded evidence. | `RadIA.Core.RuntimePerformance.pas` |
+| `CompareRuntimePerformanceEvidence` | Compares the same scenario across distinct runtime sessions and builds. | `RadIA.Core.RuntimePerformance.pas` |
+| `CancelRuntimePerformanceMeasurement` | Cancels active performance sampling without producing evidence. | `RadIA.Core.RuntimePerformance.pas` |
 
-## Diagnóstico de consultas FireDAC
+## FireDAC query diagnostics
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `AnalyzeFireDACQuery` | Analisa SQL limitado, statements e placeholders sem executar ou devolver o texto da consulta. | `RadIA.Core.FireDAC.Tools.pas` |
-| `ValidateFireDACParameters` | Valida nomes, tipos, direção, tamanho e estado null dos bindings sem executar SQL. | `RadIA.Core.FireDAC.Tools.pas` |
-| `ExplainFireDACQuery` | Estrutura fatos, hipóteses e limitações para explicação por IA sem ecoar o SQL. | `RadIA.Core.FireDAC.Tools.pas` |
-| `ExplainFireDACFinding` | Estrutura um finding para explicação por IA sem aceitar evidência livre ou segredos. | `RadIA.Core.FireDAC.Tools.pas` |
+| `AnalyzeFireDACQuery` | Analyzes bounded SQL text without connecting to or querying a database. | `RadIA.Core.FireDAC.Tools.pas` |
+| `ValidateFireDACParameters` | Validates FireDAC binding names, types, directions, sizes, and null state without executing SQL. | `RadIA.Core.FireDAC.Tools.pas` |
+| `ExplainFireDACQuery` | Structures deterministic SQL facts, hypotheses, and limitations for AI explanation. | `RadIA.Core.FireDAC.Tools.pas` |
+| `ExplainFireDACFinding` | Structures a FireDAC finding for AI explanation without accepting evidence or secret values. | `RadIA.Core.FireDAC.Tools.pas` |
 
-## Previews seguros de artefatos FireDAC
+## Safe FireDAC artifact previews
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `GenerateFireDACRepositoryPreview` | Prepara uma unit de repository FireDAC determinística sem criar arquivos. | `RadIA.Core.FireDAC.Generation.pas` |
-| `GenerateFireDACDataModulePreview` | Prepara uma unit de DataModule com conexão FireDAC de ownership explícito. | `RadIA.Core.FireDAC.Generation.pas` |
-| `GenerateFireDACQueryPreview` | Prepara uma unit isolada de configuração de `TFDQuery` sem executar SQL. | `RadIA.Core.FireDAC.Generation.pas` |
-| `GenerateFireDACDTOPreview` | Prepara uma unit DTO mínima e determinística. | `RadIA.Core.FireDAC.Generation.pas` |
-| `GenerateFireDACTests` | Prepara uma fixture DUnitX para o artefato FireDAC sem gravá-la. | `RadIA.Core.FireDAC.Generation.pas` |
+| `GenerateFireDACRepositoryPreview` | Prepares a deterministic FireDAC repository preview without creating files. | `RadIA.Core.FireDAC.Generation.pas` |
+| `GenerateFireDACDataModulePreview` | Prepares a deterministic FireDAC data module preview without creating files. | `RadIA.Core.FireDAC.Generation.pas` |
+| `GenerateFireDACQueryPreview` | Prepares a deterministic FireDAC query preview without creating files. | `RadIA.Core.FireDAC.Generation.pas` |
+| `GenerateFireDACDTOPreview` | Prepares a deterministic FireDAC DTO preview without creating files. | `RadIA.Core.FireDAC.Generation.pas` |
+| `GenerateFireDACTests` | Prepares a deterministic FireDAC DUnitX test preview without creating files. | `RadIA.Core.FireDAC.Generation.pas` |
 
-## Planos FireDAC orientados por evidências
+## Evidence-aware FireDAC plans
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `PrepareFireDACQueryOptimization` | Prepara um plano de otimização sem executar SQL e mantém ganhos sem plano de execução como hipóteses. | `RadIA.Core.FireDAC.Plans.pas` |
-| `PrepareFireDACThreadSafetyPlan` | Prepara um plano de isolamento de conexão, dataset, transação e UI por worker. | `RadIA.Core.FireDAC.Plans.pas` |
+| `PrepareFireDACQueryOptimization` | Prepares an evidence-aware FireDAC query optimization plan without executing SQL. | `RadIA.Core.FireDAC.Plans.pas` |
+| `PrepareFireDACThreadSafetyPlan` | Prepares a deterministic FireDAC worker-isolation plan without changing source files. | `RadIA.Core.FireDAC.Plans.pas` |
 
-## Correções FireDAC reversíveis
+## Reversible FireDAC fixes
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `PrepareFireDACParameterFix` | Prepara uma troca determinística de accessor de parâmetro para um finding comprovado. | `RadIA.Core.FireDAC.Fixes.pas` |
-| `PrepareFireDACTransactionFix` | Prepara a inclusão determinística de rollback para um finding comprovado. | `RadIA.Core.FireDAC.Fixes.pas` |
-| `PrepareFireDACFix` | Encaminha uma regra FireDAC suportada e comprovada ao preparador determinístico correspondente. | `RadIA.Core.FireDAC.Fixes.pas` |
-| `ApplyFireDACFix` | Aplica somente preview pertencente ao Advisor e com fingerprint ainda válido. | `RadIA.Core.FireDAC.Fixes.pas` |
-| `RevertFireDACFix` | Reverte somente uma correção FireDAC aplicada e ainda sem alterações posteriores. | `RadIA.Core.FireDAC.Fixes.pas` |
+| `PrepareFireDACParameterFix` | Prepares a proven FireDAC parameter accessor fix without changing the editor. | `RadIA.Core.FireDAC.Fixes.pas` |
+| `PrepareFireDACTransactionFix` | Prepares a proven missing FireDAC rollback fix without changing the editor. | `RadIA.Core.FireDAC.Fixes.pas` |
+| `PrepareFireDACFix` | Routes a proven supported FireDAC finding to a deterministic patch preview. | `RadIA.Core.FireDAC.Fixes.pas` |
+| `ApplyFireDACFix` | Applies a reviewed FireDAC-owned fix when its editor fingerprint still matches. | `RadIA.Core.FireDAC.Fixes.pas` |
+| `RevertFireDACFix` | Reverts an applied FireDAC-owned fix when its proposed fingerprint still matches. | `RadIA.Core.FireDAC.Fixes.pas` |
 
-## Diagnóstico do ecossistema Delphi
+## Delphi ecosystem diagnostics
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `InspectFireDACUsage` | Mantém as contagens legadas e retorna o mesmo inventário estruturado da inspeção de projeto. | `RadIA.Core.DelphiEcosystemTools.pas` |
-| `InspectFireDACProject` | Inventaria componentes e relações FireDAC em PAS e DFM limitados, sem executar SQL nem coletar credenciais. | `RadIA.Core.DelphiEcosystemTools.pas` |
-| `GetFireDACProjectReport` | Agrega inventário e análise sanitizada do SQL FireDAC embutido. | `RadIA.Core.DelphiEcosystemTools.pas` |
-| `AuditFireDACTransactions` | Audita fluxos transacionais em arquivos Pascal limitados, sem executar SQL ou conectar ao banco. | `RadIA.Core.DelphiEcosystemTools.pas` |
-| `InspectFireDACConfiguration` | Inspeciona configuração FireDAC limitada, descartando credenciais e paths absolutos. | `RadIA.Core.DelphiEcosystemTools.pas` |
-| `DiagnoseFireDACEnvironment` | Diagnostica estaticamente DriverID e driver links sem conectar nem instalar componentes. | `RadIA.Core.DelphiEcosystemTools.pas` |
-| `AnalyzeFireDACThreadSafety` | Localiza componentes FireDAC compartilhados e acesso inseguro à UI em workers limitados. | `RadIA.Core.DelphiEcosystemTools.pas` |
-| `DiagnoseDelphiDependencies` | Verifica paths declarados no projeto e manifestos de dependências sem instalar componentes. | `RadIA.Core.DelphiEcosystemTools.pas` |
-| `AuditDelphiLocalization` | Localiza textos visíveis em Pascal e DFM candidatos a `resourcestring`. | `RadIA.Core.DelphiEcosystemTools.pas` |
-| `PrepareLocalizationExtraction` | Prepara um patch imutável que move um literal da unit ativa para `resourcestring`, sem aplicar alterações. | `RadIA.Core.DelphiEcosystemTools.pas` |
+| `InspectFireDACUsage` | Returns the structured FireDAC project inventory while preserving legacy usage counters. | `RadIA.Core.DelphiEcosystemTools.pas` |
+| `InspectFireDACProject` | Inventories FireDAC components and relationships in bounded PAS and DFM files without executing SQL. | `RadIA.Core.DelphiEcosystemTools.pas` |
+| `GetFireDACProjectReport` | Returns a bounded FireDAC inventory and sanitized embedded SQL analysis without execution. | `RadIA.Core.DelphiEcosystemTools.pas` |
+| `AuditFireDACTransactions` | Audits bounded Pascal transaction flows without executing SQL or connecting to a database. | `RadIA.Core.DelphiEcosystemTools.pas` |
+| `InspectFireDACConfiguration` | Inspects bounded FireDAC configuration while discarding credentials and absolute paths. | `RadIA.Core.DelphiEcosystemTools.pas` |
+| `DiagnoseFireDACEnvironment` | Diagnoses static FireDAC driver configuration without connections or installation. | `RadIA.Core.DelphiEcosystemTools.pas` |
+| `AnalyzeFireDACThreadSafety` | Finds shared FireDAC components and unsafe UI access in bounded background contexts. | `RadIA.Core.DelphiEcosystemTools.pas` |
+| `DiagnoseDelphiDependencies` | Diagnoses Delphi project search paths and dependency manifests without installing anything. | `RadIA.Core.DelphiEcosystemTools.pas` |
+| `AuditDelphiLocalization` | Inventories user-visible Pascal and DFM literals for localization review. | `RadIA.Core.DelphiEcosystemTools.pas` |
+| `PrepareLocalizationExtraction` | Prepares an immutable patch that moves one active-unit literal to resourcestring. | `RadIA.Core.DelphiEcosystemTools.pas` |
 
-## Inspeção segura de banco local
+## Safe local database inspection
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `InspectLocalSQLiteDatabase` | Lê tabelas, views e colunas de um arquivo SQLite dentro do workspace sem executar SQL fornecido pelo usuário. | `RadIA.Core.LocalDatabaseTools.pas` |
-| `PreviewLocalSQLiteQuery` | Executa uma única consulta somente leitura, limita o resultado a 500 linhas e oculta colunas sensíveis no grid e no CSV. | `RadIA.Core.LocalDatabaseTools.pas` |
-| `CompareFireDACCodeWithSchema` | Compara expectativas FireDAC tipadas com um schema SQLite local autorizado e read-only. | `RadIA.Core.LocalDatabaseTools.pas` |
-| `GenerateFireDACSchemaReport` | Gera um relatório FireDAC sanitizado do schema SQLite local sem consultar linhas. | `RadIA.Core.LocalDatabaseTools.pas` |
+| `InspectLocalSQLiteDatabase` | Reads tables, views, and columns from a workspace-local SQLite database without executing user SQL. | `RadIA.Core.LocalDatabaseTools.pas` |
+| `PreviewLocalSQLiteQuery` | Runs one reviewed read-only SQLite query with bounded rows and sanitized grid and CSV output. | `RadIA.Core.LocalDatabaseTools.pas` |
+| `CompareFireDACCodeWithSchema` | Compares typed FireDAC expectations with an authorized workspace-local SQLite schema. | `RadIA.Core.LocalDatabaseTools.pas` |
+| `GenerateFireDACSchemaReport` | Generates a sanitized FireDAC-oriented report from a workspace-local SQLite schema. | `RadIA.Core.LocalDatabaseTools.pas` |
 
-## Evidências de logs do FastMM5
+## FastMM5 log evidence
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `ParseMemoryDiagnosticLog` | Interpreta um log FastMM5 limitado e autorizado, agrupando eventos, bytes, classes, stacks, linhas e fingerprints. | `RadIA.Core.FastMM5LogParser.pas` |
+| `ParseMemoryDiagnosticLog` | Parses a bounded FastMM5 log inside the active workspace into structured, fingerprinted memory events. | `RadIA.Core.FastMM5LogParser.pas` |
 
-## Sessões compostas de diagnóstico de memória
+## Composed memory diagnostic sessions
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `PrepareMemoryDiagnosticSession` | Prepara um preview único com instrumentação, aquecimento, repetições e cenário runtime, sem executar o projeto. | `RadIA.Core.MemoryDiagnosticSession.pas` |
-| `RunMemoryDiagnosticSession` | Instrumenta, compila, inicia somente o processo supervisionado, executa o cenário, coleta o log e restaura o DPR. | `RadIA.Core.MemoryDiagnosticSession.pas` |
-| `CancelMemoryDiagnosticSession` | Cancela build, cenário e somente o processo supervisionado pela sessão de memória ativa. | `RadIA.Core.MemoryDiagnosticSession.pas` |
-| `GetMemoryDiagnosticSessionStatus` | Informa a fase atual, mensagem operacional, preview e estado de cancelamento. | `RadIA.Core.MemoryDiagnosticSession.pas` |
+| `PrepareMemoryDiagnosticSession` | Previews an instrumented FastMM5 runtime scenario with warmup and measured repetitions. | `RadIA.Core.MemoryDiagnosticSession.pas` |
+| `RunMemoryDiagnosticSession` | Builds, debugs, reproduces, stops, parses, and reverts a prepared memory diagnostic. | `RadIA.Core.MemoryDiagnosticSession.pas` |
+| `CancelMemoryDiagnosticSession` | Cancels the active memory diagnostic, debugger, build, and runtime scenario. | `RadIA.Core.MemoryDiagnosticSession.pas` |
+| `GetMemoryDiagnosticSessionStatus` | Returns the current composed memory diagnostic phase and cancellation state. | `RadIA.Core.MemoryDiagnosticSession.pas` |
 
-## Mentor Delphi
+## Delphi mentor
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `ExplainSelectedDelphiCode` | Monta uma explicação por nível, ancorada na seleção atual e em regras citadas. | `RadIA.Core.DelphiMentor.pas` |
+| `ExplainSelectedDelphiCode` | Builds a level-aware explanation anchored to selected Delphi code and cited rules. | `RadIA.Core.DelphiMentor.pas` |
 
-## Migração de acesso a dados legado
+## Legacy data migration
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `InventoryLegacyDataAccess` | Inventaria referências a BDE, ADO e dbExpress no projeto ativo. | `RadIA.Core.LegacyDataMigrationTools.pas` |
-| `PlanLegacyMigrationBatches` | Agrupa os achados por tecnologia e arquivo em lotes limitados. | `RadIA.Core.LegacyDataMigrationTools.pas` |
-| `PrepareLegacyMigrationBatch` | Prepara um preview reversível somente para substituições determinísticas. | `RadIA.Core.LegacyDataMigrationTools.pas` |
-| `ApplyLegacyMigrationBatch` | Aplica um lote preparado e registra seu estado na sessão de migração. | `RadIA.Core.LegacyDataMigrationTools.pas` |
-| `RecordLegacyMigrationGate` | Registra fingerprints das evidências FireDAC, build e DUnitX e reverte o lote se um gate falhar. | `RadIA.Core.LegacyDataMigrationTools.pas` |
-| `GetLegacyMigrationReport` | Consolida compatibilidade, gates e ações manuais pendentes. | `RadIA.Core.LegacyDataMigrationTools.pas` |
-| `PlanDextAndFormModernization` | Planeja DEXT e decomposição de forms sem reescrita automática. | `RadIA.Core.LegacyDataMigrationTools.pas` |
+| `InventoryLegacyDataAccess` | Inventories BDE, ADO and dbExpress references in the active project. | `RadIA.Core.LegacyDataMigrationTools.pas` |
+| `PlanLegacyMigrationBatches` | Groups legacy data findings into bounded technology and file batches. | `RadIA.Core.LegacyDataMigrationTools.pas` |
+| `PrepareLegacyMigrationBatch` | Prepares a reversible preview for deterministic changes in one batch. | `RadIA.Core.LegacyDataMigrationTools.pas` |
+| `ApplyLegacyMigrationBatch` | Applies one prepared migration batch before FireDAC, build and test gates. | `RadIA.Core.LegacyDataMigrationTools.pas` |
+| `RecordLegacyMigrationGate` | Records build and test evidence, reverting a failed applied batch. | `RadIA.Core.LegacyDataMigrationTools.pas` |
+| `GetLegacyMigrationReport` | Reports batch compatibility, gate evidence and required manual actions. | `RadIA.Core.LegacyDataMigrationTools.pas` |
+| `PlanDextAndFormModernization` | Plans DEXT adoption and form decomposition after data migration. | `RadIA.Core.LegacyDataMigrationTools.pas` |
 
-## Correção orientada por evidências de memória
+## Memory evidence correction workflow
 
-| Ferramenta | O que faz | Unit de origem |
+| Tool | Purpose | Source unit |
 |---|---|---|
-| `CompareMemoryDiagnosticEvidence` | Compara baseline e verificação de builds distintos sob o mesmo cenário e classifica como `fixed`, `improved`, `unchanged`, `regressed` ou `incomparable`. | `RadIA.Core.MemoryEvidence.pas` |
-| `PrepareMemoryDiagnosticFix` | Escolhe o primeiro frame do projeto, informa arquivo, linha, rotina e número da alocação e encaminha a edição ao `PreparePatch`. | `RadIA.Core.MemoryEvidence.pas` |
+| `CompareMemoryDiagnosticEvidence` | Compares two independent memory sessions and classifies the result. | `RadIA.Core.MemoryEvidence.pas` |
+| `PrepareMemoryDiagnosticFix` | Selects the first project allocation frame for a reviewable patch. | `RadIA.Core.MemoryEvidence.pas` |
 
-## Resumo
+## Summary
 
-- Grupos registrados: 68
-- Ferramentas internas registradas: 213
-- Extensões podem registrar ferramentas adicionais em runtime.
-- O comando `/tools` permanece autoritativo para a instância ativa da IDE.
+- Registered groups: 68
+- Registered built-in tools: 213
+- Extensions can register additional tools at runtime.
+- The `/tools` command remains authoritative for the active IDE instance.

@@ -1,30 +1,30 @@
-# Arquitetura Agentiva do RadIA
+# RadIA Agentive Architecture
 
-## 1. Objetivo
+## 1. Objective
 
-Este documento define a arquitetura-alvo para evoluir o RadIA de um chat multi-provider para uma
-plataforma agentiva segura e integrada à IDE Delphi.
+This document defines the target architecture to evolve RadIA from a multi-provider chat to a
+secure agentive platform integrated with the Delphi IDE.
 
-A arquitetura deve permitir que o chat nativo e clientes externos utilizem as mesmas capacidades
-do workspace, sem duplicar regras de acesso à Open Tools API (OTA), consentimento ou auditoria.
+The architecture must allow native chat and external clients to use the same capabilities
+of the workspace, without duplicating Open Tools API (OTA) access rules, consent or auditing.
 
-Esta especificação é uma implementação independente. Nenhum código, recurso, texto ou contrato
-interno de produtos analisados como referência deve ser copiado.
+This specification is implementation independent. No code, feature, text or contract
+of products analyzed as reference must be copied.
 
-## 2. Princípios
+## 2. Principles
 
-1. O registro interno de ferramentas é independente de MCP, UI e providers.
-2. O MCP é um adaptador de transporte, não o núcleo do produto.
-3. Toda dependência de `ToolsAPI`, `DesignIntf` ou interfaces internas da IDE fica em `Source/Integration`.
-4. O Core trabalha apenas com contratos e tipos próprios do RadIA.
-5. Leituras e mutações passam pela mesma cadeia de políticas.
-6. Uma mutação deve possuir precondições, consentimento, auditoria e resultado verificável.
-7. Operações OTA e VCL executam na main thread.
-8. Rede, indexação, parsing pesado e processos externos executam em background.
-9. Toda operação deve aceitar cancelamento e respeitar o ciclo de vida do wizard.
-10. Recursos não suportados por determinada IDE devem falhar de forma explícita e previsível.
+1. The internal registration of tools is independent of MCP, UI and providers.
+2. The MCP is a transport adapter, not the core of the product.
+3. All dependencies on `ToolsAPI`, `DesignIntf` or internal IDE interfaces are in `Source/Integration`.
+4. Core only works with RadIA contracts and types.
+5. Readings and mutations go through the same policy chain.
+6. A mutation must have preconditions, consent, audit and verifiable result.
+7. OTA and VCL operations execute on the main thread.
+8. Networking, indexing, heavy parsing and external processes run in the background.
+9. Every operation must accept cancellation and respect the wizard's life cycle.
+10. Features not supported by a given IDE must fail explicitly and predictably.
 
-## 3. Visão de componentes
+## 3. Component view
 
 ```text
 Chat Presenter ----------------------+
@@ -48,86 +48,86 @@ Policy Pipeline --> Audit Log
 Policy Pipeline --> Sensitive Data Redactor
 ```
 
-## 4. Camadas
+## 4. Layers
 
 ### 4.1 Core
 
-Responsabilidades:
+Responsibilities:
 
-- Descritores e schemas das ferramentas.
-- Registro e descoberta de ferramentas.
-- Contexto de execução.
-- Cadeia de políticas.
-- Consentimento abstrato.
-- Auditoria abstrata.
-- Tipos da fachada de workspace.
-- Representação de patches e precondições.
-- Tipos de conhecimento e busca.
+- Tool descriptors and schemas.
+- Tool registration and discovery.
+- Execution context.
+- Policy chain.
+- Abstract consent.
+- Abstract audit.
+- Workspace facade types.
+- Representation of patches and preconditions.
+- Types of knowledge and search.
 
-O Core não deve importar `ToolsAPI`, `Vcl.*`, WebView2 ou implementações de transporte.
+The Core must not import `ToolsAPI`, `Vcl.*`, WebView2, or transport implementations.
 
 ### 4.2 Integration
 
-Responsabilidades:
+Responsibilities:
 
-- Implementar a fachada de workspace usando OTA.
-- Fazer marshalling para a main thread.
-- Resolver projeto, module, source editor, edit view e form editor.
-- Detectar capacidades disponíveis na versão atual da IDE.
-- Integrar build, debugger, project group e designer.
-- Preservar buffers vivos e alterações ainda não salvas.
+- Implement the workspace facade using OTA.
+- Marshaling to the main thread.
+- Resolve project, module, source editor, edit view and form editor.
+- Detect capabilities available in the current version of the IDE.
+- Integrate build, debugger, project group and designer.
+- Preserve live buffers and unsaved changes.
 
 ### 4.3 UI
 
-Responsabilidades:
+Responsibilities:
 
-- Mostrar chamadas de ferramentas.
-- Solicitar consentimento.
-- Exibir progresso, resultado, arquivos afetados e auditoria.
-- Apresentar diff e permitir aceitar ou rejeitar.
-- Nunca executar OTA diretamente.
+- Show tool calls.
+- Request consent.
+- View progress, result, affected files and audit.
+- Present diff and allow accept or reject.
+- Never run OTA directly.
 
 ### 4.4 Transport
 
-Responsabilidades:
+Responsibilities:
 
-- Traduzir MCP para o registro interno.
-- Autenticar a instância local.
-- Aplicar limites de payload e timeout.
-- Encerrar junto ao ciclo de vida do plugin.
+- Translate MCP to internal registry.
+- Authenticate the local instance.
+- Apply payload and timeout limits.
+- Close with the plugin lifecycle.
 
-Implementação atual:
+Current implementation:
 
-- `TRadIAMcpProtocol` traduz JSON-RPC/MCP para o registry sem duplicar ferramentas.
-- `TRadIANamedPipeMcpServer` mantém o transporte local fora do Core e cria uma sessão por cliente.
-- O endpoint efêmero usa ACL do Windows limitada ao owner e ao sistema.
-- `RadIAMcpBridge.exe` adapta o pipe privado ao transporte stdio padrão do MCP.
-- Requisições externas passam pelo executor de políticas com origem, sessão e projeto.
-- `notifications/cancelled` sinaliza tokens cooperativos enquanto a chamada continua em background.
-- Cada conexão aceita uma chamada em voo; excesso de concorrência retorna erro JSON-RPC `-32003`.
-- Durante o splash, negociação e catálogo continuam disponíveis, mas `tools/call` retorna `-32004`
-  até existir uma janela principal `TAppBuilder` visível. O cliente deve aguardar e repetir.
-- `radia/metrics` retorna somente contadores sanitizados e não inclui prompts, argumentos ou código.
-- Cada processo publica descoberta própria por PID; o arquivo legado só é removido pela instância
-  que ainda comprova ownership do endpoint.
-- O shutdown interrompe o worker antes de liberar logger, container e integração OTA.
+- `TRadIAMcpProtocol` translates JSON-RPC/MCP to the registry without duplicating tools.
+- `TRadIANamedPipeMcpServer` maintains local transport outside of the Core and creates one session per client.
+- The ephemeral endpoint uses Windows ACL limited to the owner and the system.
+- `RadIAMcpBridge.exe` adapts the private pipe to MCP's standard stdio transport.
+- External requests pass through the policy enforcer with origin, session and project.
+- `notifications/cancelled` signals cooperative tokens while the call continues in the background.
+- Each connection accepts one in-flight call; Excessive competition returns JSON-RPC error `-32003`.
+- During the splash, trading and catalog are still available, but `tools/call` returns `-32004`
+until there is a `TAppBuilder` main window visible. The customer must wait and repeat.
+- `radia/metrics` returns only sanitized counters and does not include prompts, arguments, or code.
+- Each process publishes its own discovery by PID; the legacy file is only removed by the instance
+which also proves ownership of the endpoint.
+- Shutdown stops the worker before releasing logger, container and OTA integration.
 
 ### 4.5 Knowledge
 
-Responsabilidades:
+Responsibilities:
 
-- Extrair símbolos e chunks do projeto.
-- Manter índice incremental por workspace.
-- Executar busca lexical e, futuramente, vetorial.
-- Retornar fontes rastreáveis.
-- Não decidir por conta própria quais mutações executar.
+- Extract symbols and chunks from the project.
+- Maintain incremental index per workspace.
+- Perform lexical and, in the future, vector search.
+- Return traceable sources.
+- Do not decide on your own which mutations to perform.
 
-## 5. Contratos iniciais
+## 5. Initial contracts
 
-Os nomes abaixo são propostas. A declaração Pascal definitiva deve ser criada somente no primeiro
-slice de implementação.
+The names below are proposals. The definitive Pascal declaration must be created only in the first
+implementation slice.
 
-### 5.1 Ferramentas
+### 5.1 Tools
 
 - `IRadIATool`
 - `IRadIAToolRegistry`
@@ -139,17 +139,17 @@ slice de implementação.
 - `TRadIAToolContext`
 - `TRadIAToolError`
 
-Um descritor deve conter:
+A descriptor must contain:
 
-- Nome estável.
-- Versão do contrato.
-- Descrição em inglês para consumo por modelos.
-- Schema de entrada.
-- Schema de saída.
-- Nível de risco.
-- Capacidade exigida da IDE.
-- Timeout padrão.
-- Indicação de idempotência.
+- Stable name.
+- Contract version.
+- Description in English for consumption by models.
+- Input schema.
+- Output schema.
+- Risk level.
+- Required capacity of the IDE.
+- Default timeout.
+- Indication of idempotency.
 
 ### 5.2 Workspace
 
@@ -163,10 +163,10 @@ Um descritor deve conter:
 - `IRadIALiveFormService`
 - `IRadIAIDEStateService`
 
-A fachada coordena os serviços, mas não deve se tornar uma classe monolítica. Cada serviço possui
-responsabilidade única e pode ser substituído por fake nos testes.
+The facade coordinates services, but should not become a monolithic class. Each service has
+single responsibility and can be replaced by fake in tests.
 
-### 5.3 Segurança
+### 5.3 Security
 
 - `IRadIAConsentService`
 - `IRadIAAuditLog`
@@ -176,7 +176,7 @@ responsabilidade única e pode ser substituído por fake nos testes.
 - `TRadIAConsentDecision`
 - `TRadIAAuditEvent`
 
-### 5.4 Extensões
+### 5.4 Extensions
 
 - `IRadIAToolExtension`
 - `IRadIAToolExtensionRegistrar`
@@ -184,108 +184,108 @@ responsabilidade única e pode ser substituído por fake nos testes.
 - `IRadIAToolExtensionRegistration`
 - `TRadIAToolExtensionDescriptor`
 
-A API versionada fornece a extensões confiáveis somente um registrar limitado. As ferramentas são
-validadas e publicadas atomicamente no registry compartilhado, portanto continuam sujeitas às mesmas
-políticas, ao consentimento, à auditoria e aos limites do MCP. Cada extensão declara um prefixo de
-ownership e mantém um token que remove suas ferramentas antes do descarregamento da BPL.
+The versioned API provides trusted extensions with only a limited registrar. The tools are
+validated and published atomically in the shared registry, therefore they remain subject to the same
+policies, consent, audit and MCP limits. Each extension declares a prefix
+ownership and maintains a token that removes its tools prior to BPL offloading.
 
-## 6. Fluxo de execução
+## 6. Execution flow
 
-### 6.1 Leitura
+### 6.1 Reading
 
-1. Consumidor cria uma requisição com identificador de correlação.
-2. Registry resolve a ferramenta.
-3. Executor valida schema, capacidade e ciclo de vida.
-4. Policy classifica a ação.
-5. Ferramenta consulta a fachada.
-6. Resultado é limitado e sanitizado.
-7. Auditoria registra metadados, sem conteúdo sensível.
+1. Consumer creates a request with correlation identifier.
+2. Registry resolves the tool.
+3. Executor validates schema, capacity and lifecycle.
+4. Policy classifies the action.
+5. Facade query tool.
+6. Result is limited and sanitized.
+7. Audit records metadata, without sensitive content.
 
-### 6.2 Mutação
+### 6.2 Mutation
 
-1. Ferramenta lê o estado vivo e calcula precondições.
-2. Ferramenta produz um plano ou patch, sem alterar a IDE.
-3. UI apresenta resumo e diff.
-4. Consentimento é solicitado.
-5. Precondições são verificadas novamente.
-6. Mutação é aplicada na main thread.
-7. Estado final é relido e comparado ao esperado.
-8. Auditoria registra resultado e artefatos afetados.
-9. Um identificador de reversão é devolvido quando aplicável.
+1. Tool reads the alive state and calculates preconditions.
+2. Tool produces a plan or patch without changing the IDE.
+3. UI presents summary and diff.
+4. Consent is requested.
+5. Preconditions are checked again.
+6. Mutation is applied on the main thread.
+7. Final state is re-read and compared to expected.
+8. Audit records results and affected artifacts.
+9. A rollback identifier is returned when applicable.
 
-### 6.3 Build agentivo
+### 6.3 Agentive Build
 
-1. Alteração aprovada é aplicada.
-2. Build é solicitado separadamente.
-3. Mensagens são coletadas estruturadamente.
-4. Erros podem alimentar nova proposta.
-5. Cada nova mutação exige revisão conforme a política.
-6. O número de iterações é limitado.
-7. Executar a aplicação exige consentimento distinto do build.
+1. Approved change is applied.
+2. Build is requested separately.
+3. Messages are collected structuredly.
+4. Errors can feed a new proposal.
+5. Each new mutation requires review according to policy.
+6. The number of iterations is limited.
+7. Running the application requires consent other than the build.
 
 ## 7. Thread safety
 
-- Chamadas OTA e VCL devem usar uma abstração única de dispatcher da main thread.
-- A ferramenta nunca deve manter referências OTA após o término da chamada.
-- Callbacks enfileirados verificam `IRadIALifecycleGuard`.
-- Cancelamento impede novas etapas, mas não interrompe uma operação OTA no meio de uma escrita.
-- Escritas devem ser pequenas, determinísticas e verificadas.
-- Nenhum diálogo deve ser criado por uma thread secundária.
+- OTA and VCL calls must use a single main thread dispatcher abstraction.
+- The tool should never keep OTA references after the call ends.
+- Queued callbacks check `IRadIALifecycleGuard`.
+- Cancellation prevents further steps, but does not interrupt an OTA operation in the middle of writing.
+- Writes should be small, deterministic and verified.
+- No dialog should be created by a secondary thread.
 
 ## 8. Shutdown
 
-O encerramento seguro é requisito arquitetural:
+Secure termination is an architectural requirement:
 
-1. Invalidar o lifecycle guard.
-2. Recusar novas chamadas.
-3. Cancelar operações de rede, indexação e processos filhos.
-4. Encerrar listeners MCP.
-5. Drenar apenas callbacks seguros.
-6. Desassociar WebView2 conforme a política já existente.
-7. Não liberar ativamente WebView2 quando `GIsShuttingDown` estiver ativo.
-8. Evitar unload da BPL enquanto callbacks ainda possam executar.
+1. Invalidate the lifecycle guard.
+2. Decline new calls.
+3. Cancel network operations, indexing, and child processes.
+4. Terminate MCP listeners.
+5. Drain safe callbacks only.
+6. Disassociate WebView2 according to the existing policy.
+7. Do not actively release WebView2 when `GIsShuttingDown` is active.
+8. Avoid unloading the BPL while callbacks can still execute.
 
-## 9. Persistência
+## 9. Persistence
 
-Na primeira fase, o registro de ferramentas não requer persistência.
+In the first phase, tool registration does not require persistence.
 
-Auditoria e conhecimento devem utilizar stores abstratos. SQLite pode ser adotado posteriormente,
-desde que:
+Audit and knowledge must use abstract stores. SQLite can be adopted later,
+provided that:
 
-- Possua migrações versionadas.
-- Use transações.
-- Não armazene credenciais.
-- Permita exportar dados portáveis.
-- Tenha política clara de retenção e exclusão.
+- Have versioned migrations.
+- Use transactions.
+- Do not store credentials.
+- Allow exporting portable data.
+- Have a clear retention and deletion policy.
 
-## 10. Fronteiras de implementação
+## 10. Implementation boundaries
 
-### Incluído
+### Included
 
-- Chat nativo consumindo ferramentas internas.
-- MCP consumindo o mesmo registry.
-- Ferramentas OTA read-only e mutáveis.
-- Consentimento e auditoria.
-- Patches, build, designer, debugger e conhecimento.
-- Pacotes locais de extensão usando a API pública versionada.
+- Native chat using internal tools.
+- MCP consuming the same registry.
+- Read-only and changeable OTA tools.
+- Consent and audit.
+- Patches, build, designer, debugger and knowledge.
+- Local extension packages using the public versioned API.
 
-### Não incluído inicialmente
+### Not initially included
 
-- Automação genérica do desktop.
-- Terminal completo.
-- Execução automática sem consentimento.
-- Catálogo remoto de extensões.
-- Banco vetorial obrigatório.
-- Dependência obrigatória de Python.
+- Generic desktop automation.
+- Complete terminal.
+- Automatic execution without consent.
+- Remote extension catalog.
+- Mandatory vector bank.
+- Mandatory Python dependency.
 
-## 11. Critérios arquiteturais
+## 11. Architectural criteria
 
-A arquitetura estará implementada quando:
+The architecture will be implemented when:
 
-- O chat não chamar OTA diretamente para executar ferramentas.
-- MCP puder ser removido sem afetar o chat ou o registry.
-- Ferramentas puderem ser testadas com uma fachada fake.
-- Toda mutação passar por política, consentimento e auditoria.
-- Capacidades não suportadas falharem sem crash.
-- Shutdown encerrar transports e tarefas sem deadlock.
-- A matriz Delphi aplicável estiver verde.
+- Chat does not call OTA directly to run tools.
+- MCP can be removed without affecting chat or the registry.
+- Tools can be tested with a fake facade.
+- Every mutation goes through policy, consent and audit.
+- Unsupported capabilities fail without crashing.
+- Shutdown terminate transports and tasks without deadlock.
+- The applicable Delphi matrix is ​​green.

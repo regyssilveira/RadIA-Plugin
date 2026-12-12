@@ -155,7 +155,7 @@ test('combined response picker contains all choices and constrains narrow layout
 
 
 test('combined picker is explained in the guide and central settings reference', () => {
-  for (const suffix of ['', '.en']) {
+  for (const suffix of ['.pt-BR', '']) {
     for (const name of ['guides/user_guide_chat_sessions', 'reference/settings_reference']) {
       const content = fs.readFileSync(`docs/${name}${suffix}.md`, 'utf8');
       for (const label of ['Provider', 'Model', 'Thinking']) assert.ok(content.includes(label));

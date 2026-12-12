@@ -1,62 +1,62 @@
-# Guia de Uso: Diagnóstico de Erros & Análise de Código
+# User Guide: Diagnostics & Code Analysis
 
-Este guia detalha como utilizar as ferramentas avançadas do **Rad IA** para localizar e depurar erros de compilação, analisar stack traces de exceções e realizar análises estáticas de qualidade e segurança em seu código Object Pascal.
-
----
-
-## Saúde consolidada do projeto
-
-Digite `/health` para abrir um cartão com score de 0 a 100 e riscos priorizados da IDE, compilador,
-último build, última execução DUnitX e conhecimento local. Quando houver uma correção conhecida,
-**Preparar ação** coloca a jornada recomendada no campo do chat. O RadIA não executa a jornada
-automaticamente: você pode revisar, complementar ou apagar o comando antes de enviá-lo.
-
-## 1. Depurador de Compilação (Smart Build Debugger)
-
-Muitas vezes, erros apontados pelo compilador do Delphi (DCC) são enigmáticos ou difíceis de rastrear na primeira leitura (por exemplo, erros de sintaxe decorrentes de declarações incorretas de tipos ou literais de string que violam o limite de 255 caracteres). O Rad IA integra-se à janela de mensagens da IDE para ajudar.
-
-### Como Utilizar:
-1. Compile seu projeto na IDE (`Ctrl + F9` ou `Shift + F9`).
-2. Se houver falhas, navegue até a aba **Messages** (na parte inferior da IDE do Delphi).
-3. Clique com o **botão direito sobre a linha do erro de compilação**.
-4. No menu suspenso, selecione **Rad IA: Explicar e Corrigir Erro**.
-5. O Rad IA abrirá o chat lateral enviando automaticamente o código de erro, a mensagem do compilador e o trecho de código da linha afetada.
-6. A IA explicará a causa raiz do erro de compilação e sugerirá o código corrigido pronto para ser aplicado.
+This guide details how to use **Rad IA**'s advanced tools to locate and debug compilation errors, analyze exception stack traces, and perform static quality and security analyses on your Object Pascal code.
 
 ---
 
-## 2. Assistente de Stack Trace
+## Consolidated project health
 
-Depurar erros ocorridos em ambiente de homologação ou produção baseando-se apenas em relatórios textuais de exceções é exaustivo. O Rad IA possui um assistente contextual dedicado para decodificar esses dados.
+Type `/health` to open a card with a 0–100 score and prioritized IDE, compiler, latest build,
+latest DUnitX run, and local knowledge risks. When a known remediation exists, **Prepare action**
+places the recommended journey in the chat input. RadIA does not start that journey automatically:
+you can review, extend, or remove the command before sending it.
 
-### Como Utilizar:
-1. Abra na IDE o arquivo `.pas` (unit) onde o stack trace aponta que o erro ocorreu.
-2. Na caixa de texto do chat do Rad IA, digite `/stacktrace` seguido do log de erro. Exemplo:
-   > `/stacktrace EAccessViolation em TInvoiceService.ProcessInvoice na linha 122`
-   *(Você também pode colar o stack trace completo gerado por ferramentas como **MadExcept** ou **EurekaLog**).*
+## 1. Compilation Debugger (Smart Build Debugger)
 
-O comando usa `AnalyzeProjectStackTrace` antes da análise textual. A ferramenta reconhece traces Delphi,
-MadExcept e EurekaLog, correlaciona frames com todas as units do projeto e retorna arquivo, linha, método e
-confiança. Quando solicitado, o agente usa esse destino com `NavigateToFile`; a importação não altera código.
-3. O Rad IA capturará o código da unit ativa aberta no editor, enviará à IA juntamente com a pilha de chamadas informada e solicitará o cruzamento de dados.
-4. A IA analisará o código correspondente às linhas apontadas no log e retornará um parecer técnico indicando onde a falha (ponteiro nulo, estouro de índice de array, etc.) ocorreu e como corrigi-la.
+Often, errors flagged by the Delphi Compiler (DCC) are cryptic or hard to debug at first glance (such as syntax errors resulting from incorrect type declarations or string literals violating the 255-character limit). Rad IA integrates with the IDE's message window to help.
+
+### How to Use:
+1. Compile your project in the IDE (`Ctrl + F9` or `Shift + F9`).
+2. If compiling fails, navigate to the **Messages** window (at the bottom of the Delphi IDE).
+3. **Right-click** on the compilation error line.
+4. In the pop-up menu, select **Rad IA: Explain and Fix Error**.
+5. Rad IA will open the chat sidebar, automatically sending the error code, the compiler message, and the source code snippet of the affected line.
+6. The AI will explain the root cause of the compilation failure and suggest the corrected code, ready to be applied.
 
 ---
 
-## 3. Analisador de Memory Leaks e Anti-patterns
+## 2. Stack Trace Assistant
 
-O gerenciamento de memória em Delphi para plataformas desktop é manual. A ausência de blocos de proteção `try..finally` é o maior fator causador de memory leaks (vazamentos de memória). O Rad IA permite auditar seu código estaticamente para evitar que esses problemas cheguem à produção.
+Debugging errors that occur in staging or production environments based purely on textual exception logs is exhausting. Rad IA has a dedicated context-aware assistant to decode this data.
 
-### Como Utilizar:
-1. Abra o arquivo Pascal que deseja auditar no editor.
-2. Para analisar a unit inteira: digite `/bugs` no chat lateral (ou use o atalho de teclado `Ctrl + Shift + B`).
-3. Para analisar apenas um bloco: selecione o trecho do código, clique com o botão direito e escolha **Rad IA -> Localizar Bugs**.
-4. A IA fará uma varredura estática focando em:
-   * **Memory Leaks**: Instanciações locais de classes (como `TList<T>`, `TStringList`, objetos de conexão) que não possuem um correspondente bloco `try..finally` garantindo sua liberação (`.Free`).
-   * **Tratamento de Exceções**: Blocos `try..except` vazios ou genéricos demais que silenciam erros graves do sistema.
-   * **Regras de SOLID e Clean Code**: Código excessivamente acoplado, métodos com linhas de código excessivas ou classes com multiplas responsabilidades.
-5. As sugestões de refatorações serão exibidas no painel de chat, permitindo a comparação no *Smart Diff* para aplicação direta.
+### How to Use:
+1. In the IDE, open the `.pas` file (unit) where the stack trace indicates the error occurred.
+2. In the Rad IA chat input, type `/stacktrace` followed by the error log. Example:
+   > `/stacktrace EAccessViolation in TInvoiceService.ProcessInvoice at line 122`
+   *(You can also paste the full stack trace generated by tools like **MadExcept** or **EurekaLog**).*
+
+The command uses `AnalyzeProjectStackTrace` before textual analysis. The tool recognizes Delphi, MadExcept,
+and EurekaLog traces, correlates frames with every project unit, and returns file, line, method, and confidence.
+When requested, the agent uses that target with `NavigateToFile`; importing never changes code.
+3. Rad IA will capture the code of the active unit currently open in the editor, send it to the AI along with the provided call stack, and request a correlation.
+4. The AI will analyze the code corresponding to the lines pointed out in the log and return a technical assessment indicating where the failure (null pointer, array index out of bounds, etc.) occurred and how to fix it.
+
+---
+
+## 3. Memory Leak & Anti-pattern Scanner
+
+Memory management in Delphi for desktop platforms is manual. The absence of `try..finally` protection blocks is the main cause of memory leaks. Rad IA allows you to audit your code statically to prevent these issues from reaching production.
+
+### How to Use:
+1. Open the Pascal file you want to audit in the editor.
+2. To analyze the entire unit: type `/bugs` in the chat sidebar (or use the keyboard shortcut `Ctrl + Shift + B`).
+3. To analyze only a specific block: select the code snippet, right-click, and choose **Rad IA -> Find Bugs**.
+4. The AI will perform a static scan focusing on:
+   * **Memory Leaks**: Local instantiation of classes (such as `TList<T>`, `TStringList`, connection objects) that lack a matching `try..finally` block guaranteeing their release (`.Free`).
+   * **Exception Handling**: Empty or overly generic `try..except` blocks that silence critical system errors.
+   * **SOLID & Clean Code Principles**: Highly coupled code, methods with excessive lines of code, or classes with multiple responsibilities.
+5. Refactoring suggestions will be displayed in the chat panel, allowing you to use the *Smart Diff* comparison tool to apply changes directly.
 
 > [!WARNING]
-> **Limitações da Análise Estática de Memória:**
-> A verificação de memory leaks realizada pela IA no comando `/bugs` é uma **análise estática e estrutural de código**. Ela busca padrões sintáticos suspeitos (como a ausência de blocos `try..finally`). Isso **não substitui** os mecanismos dinâmicos de teste de execução do Delphi. É altamente recomendado manter o `ReportMemoryLeaksOnShutdown := True` ativado em modo de debug na sua aplicação ou usar ferramentas de perfilamento (como FastMM4, MadExcept ou EurekaLog) para a validação em runtime.
+> **Limitations of Static Memory Analysis:**
+> The memory leak validation performed by the AI during the `/bugs` command is a **static, structural analysis of the code**. It scans for suspicious syntactic patterns (like the absence of `try..finally` blocks). This **does not replace** Delphi's dynamic runtime execution test mechanisms. It is highly recommended to keep `ReportMemoryLeaksOnShutdown := True` enabled in debug mode within your application, or use profiling tools (such as FastMM4, MadExcept, or EurekaLog) for runtime validation.

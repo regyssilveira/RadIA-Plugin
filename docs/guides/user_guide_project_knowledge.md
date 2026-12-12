@@ -1,120 +1,115 @@
-# Guia do conhecimento local do projeto
+# Local project knowledge guide
 
-## Objetivo
+## Purpose
 
-O conhecimento local permite pesquisar símbolos e trechos do projeto sem depender de um serviço
-externo. O índice é derivado do workspace, pode ser reconstruído e combina busca lexical com
-similaridade vetorial local.
+Local knowledge lets RadIA search project symbols and excerpts without depending on an external
+service. The index is derived from the workspace, can be rebuilt, and combines lexical retrieval
+with local vector similarity.
 
-São indexados arquivos Pascal (`.pas`, `.dpr`, `.dpk`, `.inc`), formulários textuais (`.dfm`,
-`.fmx`), projetos (`.dproj`, `.groupproj`) e documentação (`.md`, `.txt`, `.adoc`, `.rst`).
-Companions de formulário são descobertos junto às units. A documentação é descoberta na raiz e
-nas pastas `docs` e `doc`, inclusive em subpastas. DFM binário não é interpretado como texto e é
-ignorado com segurança.
+Indexed formats include Pascal (`.pas`, `.dpr`, `.dpk`, `.inc`), text forms (`.dfm`, `.fmx`),
+projects (`.dproj`, `.groupproj`), and documentation (`.md`, `.txt`, `.adoc`, `.rst`). Form
+companions are discovered with their units. Documentation is discovered at the root and under
+`docs` and `doc`, including nested folders. Binary DFM data is never interpreted as text and is
+safely skipped.
 
-## Ciclo do índice
+## Index lifecycle
 
-Ao abrir ou trocar de projeto, o RadIA mantém um índice independente por projeto. Notificações da
-OTA atualizam o documento quando ele é editado, salvo ou renomeado e removem sua identidade ativa
-quando ele é fechado.
+RadIA maintains an independent index for each project. OTA notifications update a document when it
+is edited, saved, or renamed and remove its active identity when it is closed.
 
-Uma alteração no buffer pode aparecer na busca antes do save. Depois de um rename, os resultados
-passam a usar a nova identidade do arquivo.
+An edit may appear in search before save. After a rename, results use the new file identity.
 
-## Como usar
+## Usage
 
-Solicitações típicas no chat ou MCP:
+Typical chat or MCP requests include:
 
-- “Indexe o projeto ativo.”
-- “Mostre o status do conhecimento local.”
-- “Pesquise referências a `TRadIAWizard`.”
-- “Leia o trecho indexado desta unit.”
-- “Reconstrua o índice deste projeto.”
+- “Index the active project.”
+- “Show local knowledge status.”
+- “Find references to `TRadIAWizard`.”
+- “Read the indexed excerpt for this unit.”
+- “Rebuild the index for this project.”
 
-A busca retorna resultados limitados com arquivo, posição, trecho relevante, score total, parcela
-lexical, parcela vetorial e uma explicação do ranking. Se o provider de embeddings falhar ou estiver
-desabilitado em **Settings > Knowledge & Embeddings**, o mesmo fluxo usa automaticamente o fallback lexical
-determinístico. A leitura de documentos também possui limites para evitar respostas e payloads
-excessivos.
+Search results include file, position, excerpt, total score, lexical contribution, vector
+contribution, and a ranking explanation. If the embedding provider fails or is disabled under
+**Settings > Knowledge & Embeddings**, retrieval automatically uses the deterministic lexical fallback. Search
+and document reads enforce result and payload limits.
 
-Os resultados de busca e os chunks de um documento exibem a ação **Open source** no chat. Ela usa
-`NavigateToFile` para abrir o arquivo diretamente na linha inicial do trecho. A navegação é somente
-leitura, não solicita consentimento e continua sujeita ao limite do workspace ativo e à política normal
-de ferramentas. Em projetos recém-criados, o RadIA aguarda `GetKnowledgeStatus` confirmar que o índice
-está pronto antes de solicitar o conteúdo de um documento.
+Search results and document chunks show an **Open source** action in chat. It uses `NavigateToFile`
+to open the file at the first line of the excerpt. Navigation is read-only and remains subject to
+the active workspace boundary and the normal tool policy, without a consent prompt. For newly created
+projects, RadIA waits for `GetKnowledgeStatus` to confirm that the index is ready before requesting a
+document body.
 
-As ferramentas também expõem métricas locais, sem telemetria: a indexação e a busca informam
-`durationMs`, cada resultado mantém seus scores de relevância e `GetKnowledgeStatus` informa
-`estimatedIndexBytes`. O identificador do projeto acompanha todas as respostas para tornar o
-isolamento entre workspaces verificável. O tamanho é uma estimativa da memória ocupada pelo
-conteúdo, metadados e vetores indexados, não o tamanho exato do JSON persistido.
+The tools also expose local metrics without telemetry: indexing and search report `durationMs`,
+each result retains its relevance scores, and `GetKnowledgeStatus` reports
+`estimatedIndexBytes`. Every response includes the project identifier so workspace isolation can
+be verified. The size is an estimate of indexed content, metadata, and vectors in memory, not the
+exact persisted JSON file size.
 
-## Armazenamento e privacidade
+## Storage and privacy
 
-Snapshots ficam em `%APPDATA%\RadIA\Knowledge`, separados por identidade derivada do projeto. O
-formato 2 persiste os vetores junto aos chunks e continua lendo snapshots lexicais do formato 1.
-Eles não são arquivos-fonte autoritativos e podem ser removidos para forçar reconstrução.
+Snapshots are stored under `%APPDATA%\RadIA\Knowledge`, separated by a derived project identity.
+Format 2 persists vectors with chunks and remains compatible with lexical format 1 snapshots. They
+are not authoritative source files and may be removed to force a rebuild.
 
-O recurso **Enable local semantic project knowledge (no network)** fica desabilitado por padrão.
-Quando o usuário o habilita em **Settings > Knowledge & Embeddings**, o provider `local-hash-v1`
-calcula os vetores inteiramente no processo da IDE, sem HTTP, tokens ou envio de código. A
-preferência entra em vigor imediatamente, sem reiniciar a IDE. Ao desabilitá-la, novas indexações
-e buscas deixam de calcular vetores e continuam funcionando com busca lexical determinística.
+**Enable local semantic project knowledge (no network)** is disabled by default. When users enable
+it under **Settings > Knowledge & Embeddings**, the `local-hash-v1` provider calculates vectors entirely
+inside the IDE process without HTTP, tokens, or code transmission. The preference takes effect
+immediately without restarting the IDE. Disabling it stops vector calculation for new indexing and
+search operations while deterministic lexical retrieval remains available.
 
-Os campos **Knowledge excluded file fragments** e **Knowledge excluded project name or path
-fragments** aceitam itens separados por ponto e vírgula. A comparação ignora maiúsculas e
-minúsculas e procura o fragmento no caminho completo. Uma exclusão nova bloqueia imediatamente
-busca e leitura do conteúdo já indexado. Na atualização seguinte, o RadIA também remove esses
-arquivos do snapshot persistido. Remover um padrão permite que o conteúdo volte a ser indexado.
+**Knowledge excluded file fragments** and **Knowledge excluded project name or path fragments**
+accept semicolon-separated items. Matching is case-insensitive and searches the complete path. A
+new exclusion immediately blocks search and document reads for content already indexed. The next
+refresh also removes matching files from the persisted snapshot. Removing a pattern allows content
+to be indexed again.
 
-### Embeddings remotos opcionais
+### Optional remote embeddings
 
-Em **Settings > Knowledge & Embeddings**, o usuário pode configurar um endpoint de embeddings
-OpenAI-compatible. A ativação exige simultaneamente:
+Under **Settings > Knowledge & Embeddings**, users can configure an OpenAI-compatible embedding
+endpoint. Activation requires all of the following:
 
 - **Use a remote OpenAI-compatible embedding provider**;
 - **I consent to sending bounded project text to this endpoint**;
-- endpoint HTTPS, ou HTTP apenas em `localhost`, `127.0.0.1` ou `::1`;
-- modelo, dimensões, timeout e limite de entrada válidos.
+- an HTTPS endpoint, or HTTP only on `localhost`, `127.0.0.1`, or `::1`;
+- a valid model, dimensions, timeout, and input limit.
 
-O consentimento remoto é independente da opção de busca semântica. Portanto, habilitar somente
-**Enable local semantic project knowledge** nunca autoriza tráfego de rede. Sem consentimento,
-com o remoto desligado ou diante de configuração inválida, o provider `local-hash-v1` permanece
-ativo. A chave é armazenada com Windows DPAPI, nunca entra no JSON e o transporte não segue
-redirecionamentos. O limite de entrada restringe cada trecho enviado; falhas de rede preservam o
-fallback lexical determinístico.
+Remote consent is independent from semantic search. Enabling **Enable local semantic project
+knowledge** alone never authorizes network traffic. Without consent, when remote use is disabled,
+or when settings are invalid, `local-hash-v1` remains active. Windows DPAPI protects the API key,
+the key never enters JSON, and the transport does not follow redirects. The input limit bounds each
+submitted excerpt; network failures preserve deterministic lexical fallback.
 
-Ao alterar provider, modelo, dimensões ou habilitar a busca semântica, o RadIA detecta vetores
-incompatíveis e reconstrói automaticamente os arquivos afetados. **Rebuild knowledge** continua
-disponível para uma reconstrução completa solicitada pelo usuário.
+When the provider, model, dimensions, or semantic-search setting changes, RadIA detects
+incompatible vectors and automatically rebuilds the affected files. **Rebuild knowledge** remains
+available when the user requests a complete rebuild.
 
-## Reconstrução e problemas comuns
+## Rebuild and troubleshooting
 
-- Se resultados estiverem desatualizados, salve o documento e solicite reconstrução.
-- Se o projeto foi movido, deixe o RadIA criar a nova identidade de índice.
-- Se um snapshot estiver corrompido, feche a IDE, remova apenas a pasta correspondente e reabra.
-- Arquivos fora do workspace autorizado não são indexados.
-- Use exclusões para pastas geradas, código de terceiros ou projetos que não devem entrar no índice.
-- Arquivos gerados, binários e formatos não suportados podem ser ignorados.
-- A descoberta é limitada a 5.000 arquivos e cada arquivo é limitado a 2 MiB.
+- Save the document and request a rebuild if results are stale.
+- Let RadIA create a new index identity after moving a project.
+- If a snapshot is corrupt, close the IDE and remove only the affected snapshot folder.
+- Files outside the authorized workspace are not indexed.
+- Use exclusions for generated folders, third-party code, or projects that must not enter the index.
+- Generated files, binaries, and unsupported formats may be ignored.
+- Discovery is limited to 5,000 files and every file is limited to 2 MiB.
 
-Consulte também o [guia de ferramentas agentivas](user_guide_agentic_tools.md).
-A validação reproduzível dos targets suportados faz parte do pipeline e das evidências da release.
+See also the [agentic tools guide](user_guide_agentic_tools.md).
+Reproducible validation of supported IDE targets is part of the pipeline and release evidence.
 
-## Memória de execuções agentivas aprovadas
+## Approved agent run memory
 
-A opção **Include approved agent run summaries in local project knowledge** fica desligada por
-padrão. Quando ativada, acrescenta ao índice somente resumos de execuções que pertencem ao projeto
-atual, tiveram o plano aprovado pelo usuário e foram concluídas com sucesso.
+**Include approved agent run summaries in local project knowledge** is disabled by default. When
+enabled, it adds only summaries of runs that belong to the current project, had a user-approved
+plan, and completed successfully.
 
-Cada documento virtual contém somente objetivo redigido e limitado a 500 caracteres, estado,
-quantidade de etapas e data de atualização. Identificadores de sessão aparecem apenas como hash;
-argumentos, resultados e payloads de ferramentas não são copiados. O índice aceita no máximo 50
-resumos concluídos nos últimos 30 dias. Execuções expiradas, não aprovadas ou de outro projeto nunca
-entram no índice atual.
+Each virtual document contains only a redacted objective bounded to 500 characters, status, step count,
+and update time. Session identifiers appear only as hashes; tool arguments, results, and payloads are never
+copied. The index accepts at most 50 completed summaries from the last 30 days. Expired, unapproved, or
+other-project runs never enter the current index.
 
-Para revisar o conteúdo, execute **Rebuild knowledge**, pesquise por `Approved agent run` com
-`SearchProjectKnowledge` e abra um resultado virtual com `GetKnowledgeDocument`. Esses resultados não
-oferecem navegação para arquivos porque não representam código-fonte. **ClearProjectKnowledge** remove
-todo o índice derivado do projeto; desligar a opção bloqueia os resumos imediatamente e a próxima
-atualização os remove fisicamente.
+To review the content, run **Rebuild knowledge**, search for `Approved agent run` with
+`SearchProjectKnowledge`, and open a virtual result with `GetKnowledgeDocument`. These results do not offer
+file navigation because they are not source files. **ClearProjectKnowledge** removes the project's entire
+derived index; disabling the option blocks summaries immediately and the next refresh removes them
+physically.

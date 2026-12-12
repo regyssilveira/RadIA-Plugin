@@ -1,27 +1,27 @@
-# ADR 0003 — Resultado integral e projeção compactada do agente
+# ADR 0003 — Complete agent results and compacted projections
 
 ## Status
 
-Aceito para a versão 2.3.0.
+Accepted for version 2.3.0.
 
-## Contexto
+## Context
 
-Resultados extensos de build, testes, Git e conhecimento consumiam a janela de decisão do modelo.
-Truncar o único resultado disponível eliminaria evidência e poderia forçar a repetição da ferramenta.
+Large build, test, Git, and knowledge results consumed the model decision window. Truncating the only
+available result would remove evidence and could force the tool to run again.
 
-## Decisão
+## Decision
 
-O resultado integral é persistido por sessão e step como artefato SHA-256. Checkpoint, replay, UI e
-validation gates continuam usando esse resultado. Apenas a fronteira que monta o próximo contexto do
-modelo usa uma projeção determinística e descartável.
+The complete result is persisted by session and step as a SHA-256 artifact. Checkpoints, replay, UI,
+and validation gates keep using that result. Only the boundary that assembles the model's next
+context uses a deterministic, disposable projection.
 
-Conteúdo omitido deve apontar para um `artifactId` recuperável por `GetToolResultSummary` e
-`GetToolResultRange`. Falha de parsing, regra desconhecida ou projeção maior resulta em passthrough.
-Métricas contêm apenas perfil, regra, caracteres e duração.
+Omitted content must reference an `artifactId` recoverable through `GetToolResultSummary` and
+`GetToolResultRange`. Parsing failure, an unknown rule, or a larger projection passes through.
+Metrics contain profile, rule, character counts, and duration only.
 
-## Consequências
+## Consequences
 
-- O modelo recebe menos contexto sem perder a possibilidade de inspeção detalhada.
-- O armazenamento precisa de quota, retenção, boundary de sessão e limpeza.
-- Novas regras exigem fixtures sanitizadas, fidelidade e benchmark.
-- `Off` preserva rollback imediato sem apagar checkpoints ou artefatos.
+- The model receives less context while retaining detailed inspection.
+- Storage requires quotas, retention, session boundaries, and cleanup.
+- New rules require sanitized fixtures, fidelity checks, and benchmarks.
+- `Off` provides immediate rollback without deleting checkpoints or artifacts.

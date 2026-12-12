@@ -1,8 +1,8 @@
-# Revisão automática ao salvar
+# Automatic review on save
 
-Ative **Ferramentas > RadIA > Review automatically on save** para a sessão atual da IDE. Depois de cada save da
-unit ativa, o RadIA analisa em background até 20 achados objetivos, como linhas acima de 120 caracteres, espaços
-finais e marcadores TODO/FIXME. Os achados aparecem na revisão inline e podem ser revisados ou descartados.
+Enable **Tools > RadIA > Review automatically on save** for the current IDE session. After each save of the
+active unit, RadIA analyzes up to 20 objective findings in the background, including lines over 120 characters,
+trailing whitespace, and TODO/FIXME markers. Findings appear in inline review and can be reviewed or dismissed.
 
-O fluxo é opt-in, não bloqueia o save e não altera o código automaticamente. Desative o mesmo item do menu para
-interromper novas análises.
+The flow is opt-in, does not block saving, and never changes code automatically. Disable the same menu item to
+stop new analyses.

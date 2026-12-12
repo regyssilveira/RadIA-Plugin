@@ -1,31 +1,31 @@
-# Catálogo Inicial de Ferramentas Agentivas
+# Agentive Tools Home Catalog
 
-> Este documento descreve a arquitetura alvo e inclui itens de roadmap. Para a lista verificável
-> das tools realmente registradas pelo package atual, consulte o
-> [catálogo gerado do runtime](../reference/runtime_tool_catalog.md). Na IDE, `/tools` permanece a fonte final,
-> pois extensões podem adicionar ferramentas dinamicamente.
+> This document describes the target architecture and includes roadmap items. To the verifiable list
+> of the tools actually registered by the current package, see the
+> [runtime generated catalog](../reference/runtime_tool_catalog.md). In the IDE, `/tools` remains the final source,
+> as extensions can dynamically add tools.
 
-## 1. Convenções
+## 1. Conventions
 
-Os nomes públicos das ferramentas são estáveis, em inglês e usam `PascalCase`. Uma alteração
-incompatível de argumentos ou resultado exige nova versão do contrato.
+Public tool names are stable, in English, and use `PascalCase`. A change
+incompatible arguments or results require a new version of the contract.
 
-Cada ferramenta deve declarar:
+Each tool must declare:
 
-- Categoria.
-- Nível de risco.
-- Capacidade exigida.
-- Schema de entrada e saída.
-- Limite de resposta.
-- Idempotência.
+- Category.
+- Risk level.
+- Capacity required.
+- Input and output scheme.
+- Response threshold.
+- Idempotence.
 - Timeout.
-- Possíveis efeitos.
+- Possible effects.
 
-### Contrato de intenção visual
+### Visual Intent Contract
 
-Toda execução bem-sucedida que retorna um objeto JSON recebe o campo reservado `_radiaView`. Esse
-campo permite que chat, MCP e futuras superfícies visuais escolham a mesma apresentação sem
-conhecer regras particulares de cada ferramenta:
+Every successful execution that returns a JSON object receives the reserved field `_radiaView`. That
+field allows chat, MCP and future visual surfaces to choose the same presentation without
+know the particular rules of each tool:
 
 ```json
 {
@@ -38,40 +38,40 @@ conhecer regras particulares de cada ferramenta:
 }
 ```
 
-Os tipos atuais são `details`, `explorer`, `editor_navigation`, `diff` e `activity`. Resultados de
-erro, arrays e conteúdo truncado são preservados. Clientes que não implementam visualizações podem
-ignorar `_radiaView`; o restante do contrato continua compatível.
+The current types are `details`, `explorer`, `editor_navigation`, `diff`, and `activity`. Results of
+error, arrays and truncated content are preserved. Customers who do not implement views may
+ignore `_radiaView`; the remainder of the contract remains compatible.
 
-| Família da ferramenta | Visualização sugerida |
+|Tool family|Suggested view|
 |---|---|
-| Navegação de arquivo ou símbolo | Editor |
-| Preview, patch e Git diff | Diff |
-| Build, teste, debug e timeline | Atividade |
-| Projeto, units, símbolos e estado da IDE | Explorer |
-| Demais ferramentas | Detalhes |
+|File or symbol navigation|Editor|
+|Preview, patch and Git diff|Diff|
+|Build, test, debug and timeline|Activity|
+|Project, units, symbols and status of the IDE|Explorer|
+|Other tools|Details|
 
-## 2. Slice inicial
+## 2. Initial slice
 
-Estas ferramentas formam o primeiro incremento somente leitura:
+These tools form the first read-only increment:
 
-| Ferramenta | Resultado principal | Risco |
+|Tool|Main result|Risk|
 |---|---|---|
-| `GetIDEState` | Versão, plataforma, estado de shutdown e capacidades | Somente leitura |
-| `GetActiveProject` | Projeto, caminho, configuração e plataforma | Somente leitura |
-| `ListProjectUnits` | Units do projeto ativo | Somente leitura |
-| `GetActiveUnit` | Unit e arquivo ativos | Somente leitura |
-| `ListOpenFiles` | Arquivos abertos na IDE | Somente leitura |
-| `GetEditorContent` | Conteúdo vivo do editor | Somente leitura |
-| `GetEditorSelection` | Seleção e posição | Somente leitura |
-| `GetCursorPosition` | Linha e coluna | Somente leitura |
-| `GetCompilerMessages` | Erros e warnings estruturados | Somente leitura |
-| `FindInProject` | Ocorrências limitadas por escopo | Somente leitura |
+|`GetIDEState`|Version, platform, shutdown status and capabilities|Read only|
+|`GetActiveProject`|Design, path, configuration and platform|Read only|
+|`ListProjectUnits`|Active project units|Read only|
+|`GetActiveUnit`|Active unit and file|Read only|
+|`ListOpenFiles`|Files opened in the IDE|Read only|
+|`GetEditorContent`|Live content from the editor|Read only|
+|`GetEditorSelection`|Selection and position|Read only|
+|`GetCursorPosition`|Row and column|Read only|
+|`GetCompilerMessages`|Structured errors and warnings|Read only|
+|`FindInProject`|Scope-limited occurrences|Read only|
 
-O conteúdo retornado deve indicar truncamento, tamanho original e revisão/hash quando aplicável.
+The returned content must indicate truncation, original size and revision/hash where applicable.
 
 ## 3. Editor
 
-### Leitura
+### Reading
 
 - `GetEditorContent`
 - `GetEditorSelection`
@@ -85,7 +85,7 @@ O conteúdo retornado deve indicar truncamento, tamanho original e revisão/hash
 - `NavigateToFile`
 - `NavigateToSymbol`
 
-### Escrita reversível
+### Reversible writing
 
 - `PreparePatch`
 - `ApplyPatch`
@@ -99,13 +99,13 @@ O conteúdo retornado deve indicar truncamento, tamanho original e revisão/hash
 - `SaveAllFiles`
 - `UndoAgentChange`
 
-Todas as escritas devem usar revisão do buffer como precondição.
+All writes must use buffer revision as a precondition.
 
-O fluxo implementado usa `PreparePatch` para gerar um preview imutável sem efeitos,
-`ApplyPatch` para aplicar somente após consentimento e revalidação atômica, e `RevertPatch`
-para restaurar o conteúdo original quando a revisão produzida ainda estiver ativa.
+The implemented flow uses `PreparePatch` to generate an immutable preview with no effects,
+`ApplyPatch` to apply only after consent and atomic revalidation, and `RevertPatch`
+to restore the original content when the produced revision is still active.
 
-### Revisão inline
+### Inline review
 
 - `PublishInlineReview`
 - `ListInlineReviews`
@@ -115,19 +115,19 @@ para restaurar o conteúdo original quando a revisão produzida ainda estiver at
 - `RemoveInlineReview`
 - `ClearInlineReviews`
 
-Revisões são limitadas a 128 itens, ancoradas ao arquivo, hash completo do buffer e intervalo de
-linhas. O notifier suportado no Delphi 12 e 13 sublinha as linhas conforme a severidade e
-mostra a mensagem no status do editor. Se o buffer mudar, a revisão deixa de ser renderizada.
-Sugestões não escrevem código diretamente: `PrepareInlineReviewFix` cria um preview no serviço de
-patches, que continua sujeito a consentimento, precondições e reversão.
-Aplicações diretas são limitadas a 20 linhas e 4.096 caracteres; acima disso, o resultado sinaliza
-`requiresSmartDiff` e a decisão ocorre na superfície completa de diff. Alterações multiarquivo usam
-as ferramentas transacionais `PrepareMultiFilePatch`, `ApplyMultiFilePatch` e
+Revisions are limited to 128 items, anchored to the file, full buffer hash, and range.
+lines. The notifier supported in Delphi 12 and 13 underlines lines according to severity and
+shows the message in the editor status. If the buffer changes, the revision stops rendering.
+Suggestions do not write code directly: `PrepareInlineReviewFix` creates a preview in the service
+patches, which remains subject to consent, preconditions, and rollback.
+Direct applications are limited to 20 lines and 4,096 characters; above that, the result signals
+`requiresSmartDiff` and the decision occurs on the full diff surface. Multi-file changes use
+the transactional tools `PrepareMultiFilePatch`, `ApplyMultiFilePatch` and
 `RevertMultiFilePatch`.
 
-## 4. Projeto e project group
+## 4. Project and project group
 
-### Leitura
+### Reading
 
 - `GetActiveProject`
 - `ListProjects`
@@ -141,19 +141,19 @@ as ferramentas transacionais `PrepareMultiFilePatch`, `ApplyMultiFilePatch` e
 - `GetProjectDependencies`
 - `ListProjectGroupProjects`
 
-As tools acima agora usam diretamente o project group e o grafo de dependências da OTA. A navegação
-por arquivo só aceita arquivos pertencentes a projetos abertos; a navegação por símbolo usa o buffer
-vivo da unit ativa.
+The tools above now directly use the project group and the OTA dependency graph. The navigation
+per file only accepts files belonging to open projects; symbol navigation uses the buffer
+I live from the active unit.
 
-### Ações seguras da IDE
+### IDE Safe Shares
 
 - `ListIDEActions`
 - `ExecuteIDEAction`
 
-`ListIDEActions` retorna apenas ações presentes em uma allowlist de navegação e visualização.
-`ExecuteIDEAction` é classificada como execução, exige consentimento e recusa nomes fora dessa lista.
+`ListIDEActions` returns only actions present in a navigation and viewing allowlist.
+`ExecuteIDEAction` is classified as enforcement, requires consent, and refuses names outside this list.
 
-### Escrita estrutural
+### Structural writing
 
 - `SetActiveConfiguration`
 - `SetActivePlatform`
@@ -165,9 +165,9 @@ vivo da unit ativa.
 - `SetConditionalDefines`
 - `SetProjectOutputPath`
 
-Alterações em `.dproj`, `.dpr` ou `.groupproj` devem produzir preview e backup lógico reversível.
+Changes to `.dproj`, `.dpr`, or `.groupproj` must produce preview and reversible logical backup.
 
-## 5. Build e execução
+## 5. Build and run
 
 - `CompileProject`
 - `BuildProject`
@@ -179,15 +179,15 @@ Alterações em `.dproj`, `.dpr` ou `.groupproj` devem produzir preview e backup
 - `RunWithoutDebugger`
 - `StopRunningProject`
 
-Build não equivale a autorização para executar binários. Execução possui consentimento próprio.
+Build does not equate to authorization to run binaries. Execution has its own consent.
 
-O `BuildProject` implementado aceita os modos `make`, `build`, `check` e `clean`, executa em
-background pela OTA e não inicia o binário produzido. `CancelBuild` e timeout atuam somente sobre
-a compilação em background atualmente controlada pelo RadIA.
+The implemented `BuildProject` supports the `make`, `build`, `check` and `clean` modes, runs in
+background by OTA and does not start the produced binary. `CancelBuild` and timeout only act on
+background compilation currently controlled by RadIA.
 
 ## 6. Debugger
 
-### Leitura
+### Reading
 
 - `GetDebuggerState`
 - `GetCallStack`
@@ -197,18 +197,18 @@ a compilação em background atualmente controlada pelo RadIA.
 - `ListBreakpoints`
 - `GetCurrentExecutionLocation`
 
-Implementado: `GetDebuggerState`, `ListBreakpoints`, `GetCallStack`, `EvaluateDebuggerExpression`,
-`ListDebuggerWatches` e `EvaluateDebuggerWatches`. As operações são somente
-leitura, executadas na thread principal e devolvem snapshots sem reter interfaces do debugger.
-A pilha só é consultada quando a OTA declara acesso seguro e a janela de acesso é encerrada em
+Implemented: `GetDebuggerState`, `ListBreakpoints`, `GetCallStack`, `EvaluateDebuggerExpression`,
+`ListDebuggerWatches` and `EvaluateDebuggerWatches`. Operations are only
+reading, executed on the main thread and return snapshots without retaining debugger interfaces.
+The stack is only consulted when the OTA declares secure access and the access window closes in
 `finally`.
 
-Locals e outras expressões no frame atual são consultados pelo avaliador público da OTA com
-`eseNone`, que proíbe chamadas, getters e outros efeitos colaterais. A OTA não publica uma API para
-enumerar a janela interna Locals/Watch; por isso o RadIA mantém uma lista própria, limitada a 32
-expressões de até 256 caracteres, e a reavalia pelo thread atual.
+Locals and other expressions in the current frame are queried by the OTA public evaluator with
+`eseNone`, which prohibits calls, getters, and other side effects. The OTA does not publish an API for
+enumerate the internal Locals/Watch window; That's why RadIA maintains its own list, limited to 32
+expressions of up to 256 characters, and reevaluated by the current thread.
 
-### Controle
+### Control
 
 - `StartDebugging`
 - `PauseDebugging`
@@ -222,22 +222,22 @@ expressões de até 256 caracteres, e a reavalia pelo thread atual.
 - `AddDebuggerWatch`
 - `RemoveDebuggerWatch`
 
-Implementado: `PauseDebugging`, `ContinueDebugging`, `StepInto`, `StepOver`, `StepOut` e
-`StopDebugging`. Cada ação valida o estado atual, usa somente a OTA pública, é não idempotente e
-exige consentimento e auditoria antes de alcançar o adapter. Pausa, continuação e steps possuem
-risco `Execution`; encerramento possui risco `Destructive` e nunca reutiliza permissão de sessão.
-`AddBreakpoint` aceita somente fontes Pascal dentro do workspace, rejeita duplicatas e informa
-`RemoveBreakpoint` como operação inversa. `RemoveBreakpoint` exige confirmação destrutiva em toda
-chamada. `StartDebugging` usa a ação oficial **Run** da IDE, que recompila quando necessário, e
-inicia somente o `TargetName` produzido, sem aceitar caminho de executável arbitrário. A chamada
-valida e enfileira a ação, retorna `starting` sem prender o request MCP ao loop do debugger, e deve
-ser acompanhada por `GetRuntimeDebugSession` e `WaitForDebuggerEvent` durante a execução.
-`GetDebuggerState` é indicado antes de iniciar ou depois de uma parada. A lista de watches é estado interno
-limitado e suas alterações usam consentimento estrutural.
+Implemented: `PauseDebugging`, `ContinueDebugging`, `StepInto`, `StepOver`, `StepOut` and
+`StopDebugging`. Each action validates the current state, uses only the public OTA, is non-idempotent, and
+requires consent and auditing before reaching the adapter. Pause, continuation and steps have
+risk `Execution`; termination has risk `Destructive` and never reuses session permission.
+`AddBreakpoint` accepts only Pascal fonts within the workspace, rejects duplicates and reports
+`RemoveBreakpoint` as reverse operation. `RemoveBreakpoint` requires destructive commit across
+call. `StartDebugging` uses the IDE's official **Run** action, which recompiles when necessary, and
+starts only the produced `TargetName`, without accepting an arbitrary executable path. The call
+validates and queues the action, returns `starting` without tying the MCP request to the debugger
+loop, and must be followed with `GetRuntimeDebugSession` and `WaitForDebuggerEvent` while running.
+Use `GetDebuggerState` before starting or after a stop. The watch list is bounded internal state,
+and its changes use structural consent.
 
 ## 7. Form Designer
 
-### Leitura
+### Reading
 
 - `GetActiveForm`
 - `ListFormComponents`
@@ -246,61 +246,61 @@ limitado e suas alterações usam consentimento estrutural.
 - `CaptureActiveForm`
 - `GetLiveFormText`
 
-Implementado inicialmente: `GetActiveForm` e `ListFormComponents`. Ambos leem o Designer vivo
-pela OTA, retornam snapshots e não retêm interfaces ou componentes da IDE.
+Initially implemented: `GetActiveForm` and `ListFormComponents`. They both read the Living Designer
+via OTA, return snapshots and do not retain IDE interfaces or components.
 
-O primeiro ciclo mutável está disponível por `PrepareComponentLayout`, `ApplyComponentLayout` e
-`RevertComponentLayout`. O preview registra bounds originais e propostos; aplicação e reversão
-revalidam form, componente e geometria imediatamente antes da alteração.
+The first changeable cycle is available by `PrepareComponentLayout`, `ApplyComponentLayout` and
+`RevertComponentLayout`. The preview records original and proposed bounds; application and reversal
+revalidate form, component and geometry immediately before the change.
 
-Propriedades escalares publicadas possuem o mesmo ciclo por `PrepareComponentProperty`,
-`ApplyComponentProperty` e `RevertComponentProperty`. O adapter aceita somente propriedades
-graváveis com tipos simples, recusa `Name`, eventos e referências a objetos, revalida valor e tipo
-antes de escrever e tenta restaurar o valor original se a aplicação falhar. Nomes de propriedades
-associados a senha, segredo, token, chave de API ou connection string também são recusados.
+Published scalar properties have the same cycle by `PrepareComponentProperty`,
+`ApplyComponentProperty` and `RevertComponentProperty`. The adapter only accepts properties
+writable with simple types, rejects `Name`, events and object references, revalidates value and type
+before writing and tries to restore the original value if the application fails. Property names
+associated with a password, secret, token, API key or connection string are also refused.
 
-Criação e remoção usam `PrepareAddFormComponent`, `PrepareRemoveFormComponent`,
-`ApplyFormComponentChange` e `RevertFormComponentChange`. O preview mantém classe, nome, parent e
-geometria; a aplicação revalida o formulário vivo e a reversão executa a operação inversa. Esta
-primeira versão aceita somente controles VCL de uma allowlist explícita e exige parent explícito.
+Creation and removal use `PrepareAddFormComponent`, `PrepareRemoveFormComponent`,
+`ApplyFormComponentChange` and `RevertFormComponentChange`. The preview maintains class, name, parent and
+geometry; the application revalidates the live form and the rollback performs the reverse operation. This
+first version only accepts VCL controls from an explicit allowlist and requires explicit parent.
 
-### Mutação
+### Mutation
 
 - `OpenFormDesigner`
 - `OpenCodeEditor`
-- `AddFormComponent` (implementado pelo ciclo de preview)
-- `RemoveFormComponent` (implementado pelo ciclo de preview)
+- `AddFormComponent` (implemented by preview cycle)
+- `RemoveFormComponent` (implemented by preview cycle)
 - `SetFormProperty`
 - `SetComponentProperty`
 - `MoveFormComponent`
 - `ResizeFormComponent`
-- `AddEventHandler` (implementado pelo ciclo de preview)
+- `AddEventHandler` (implemented by preview cycle)
 
-`PrepareFormEventHandler`, `ApplyFormEventHandler` e `RevertFormEventHandler` formam uma transação
-entre o buffer Pascal e o Form Designer vivo. A assinatura é criada pelo `IDesigner`, preservando o
-tipo real do evento. Aplicação e reversão exigem que o vínculo e o snapshot completo do buffer ainda
-coincidam com o preview; código concorrente do usuário nunca é sobrescrito silenciosamente.
+`PrepareFormEventHandler`, `ApplyFormEventHandler` and `RevertFormEventHandler` form a transaction
+between the Pascal buffer and the live Form Designer. The signature is created by `IDesigner`, preserving the
+actual type of event. Apply and rollback require binding and full buffer snapshot still
+match the preview; User concurrent code is never silently overwritten.
 
 ## 8. Git
 
-### Leitura
+### Reading
 
 - `GetGitStatus`
 - `GetGitDiff`
 - `GetCurrentBranch`
 - `GetRecentCommits`
 
-### Mutação
+### Mutation
 
 - `PreviewGitCommit`
 - `CommitChanges`
 
-`GetGitStatus`, `GetGitDiff`, `PreviewGitCommit` e `CommitChanges` estão implementadas. O preview
-não altera o index e congela paths, mensagem, diff e fingerprint. O commit exige index inicialmente
-limpo, revalida o fingerprint e adiciona somente os paths revisados. Não são oferecidas ferramentas
-de reset destrutivo, descarte irrestrito ou push.
+`GetGitStatus`, `GetGitDiff`, `PreviewGitCommit` and `CommitChanges` are implemented. The preview
+does not change the index and freezes paths, message, diff and fingerprint. The commit requires index initially
+clean, revalidates the fingerprint and adds only the revised paths. No tools provided
+destructive reset, unrestricted discard, or push.
 
-## 9. Conhecimento
+## 9. Knowledge
 
 - `IndexProjectKnowledge`
 - `SearchProjectKnowledge`
@@ -308,66 +308,66 @@ de reset destrutivo, descarte irrestrito ou push.
 - `GetKnowledgeStatus`
 - `GetKnowledgeDocument`
 
-As cinco ferramentas estão implementadas. A indexação é incremental e local; a busca retorna chunks
-rastreáveis; o status expõe apenas contagens agregadas; a leitura de documento retorna conteúdo
-limitado com arquivo, revisão e linhas; a limpeza remove somente dados derivados reconstruíveis.
+The five tools are implemented. Indexing is incremental and local; the search returns chunks
+traceable; status exposes only aggregated counts; document reading returns content
+limited with file, review and lines; cleaning removes only reconstructable derived data.
 
-O índice lexical agora possui persistência local opcional por projeto. O snapshot é versionado,
-gravado atomicamente sob a pasta de dados do RadIA e identificado por hash SHA-256 do projeto.
-Conteúdo inválido ou incompatível não é carregado; a indexação seguinte o reconstrói. A limpeza
-remove memória e arquivo derivado sem alterar qualquer fonte do workspace.
+The lexical index now has optional local persistence by design. The snapshot is versioned,
+atomically recorded under the RadIA data folder and identified by the project's SHA-256 hash.
+Invalid or incompatible content is not loaded; the following indexing rebuilds it. The cleaning
+removes memory and derived file without changing any workspace sources.
 
-Notificações de edição, save, rename e fechamento apenas marcam o projeto como alterado. Um
-scheduler com debounce inicia a atualização incremental em background, mantém somente índices e
-identidades escalares dos módulos e deixa de agendar trabalho assim que o shutdown é detectado.
+Edit, save, rename and close notifications only mark the project as changed. One
+scheduler with debounce starts the incremental update in the background, maintains only indexes and
+scalar identities of modules and stops scheduling work as soon as shutdown is detected.
 
-Resultados devem citar arquivo, símbolo, revisão e intervalo relevante.
+Results must cite relevant file, symbol, revision and range.
 
-## 10. Auditoria
+## 10. Audit
 
 - `QueryAuditLog`
 - `GetAgentChanges`
 - `GetPendingReviews`
 
-A auditoria não deve devolver secrets removidos durante a sanitização.
+The audit should not return secrets removed during sanitization.
 
-## 11. Ordem de implementação
+## 11. Implementation order
 
-1. Leitura de IDE, projeto e editor.
-2. Leitura de build.
-3. Pipeline de segurança.
-4. Patches e revisão.
-5. Build controlado.
+1. Reading IDE, project and editor.
+2. Build reading.
+3. Security pipeline.
+4. Patches and review.
+5. Controlled build.
 6. MCP.
 7. Designer.
 8. Debugger.
-9. Conhecimento.
-10. Git mutável.
-11. Extensões adicionais pelo contrato versionado.
+9. Knowledge.
+10. Mutable Git.
+11. Additional extensions per versioned contract.
 
-## 12. Extensões locais
+## 12. Local extensions
 
-Pacotes confiáveis podem registrar ferramentas adicionais por `IRadIAToolExtension`. O host recebe
-o lote por um registrar limitado, valida schemas, nomes, versão da API, prefixo e colisões, e publica
-todas as ferramentas atomicamente.
+Trusted packages can register additional tools via `IRadIAToolExtension`. The host receives
+batch by a limited registrar, validate schemas, names, API version, prefix and collisions, and publish
+all tools atomically.
 
-Ferramentas externas não possuem um caminho alternativo de execução: chat e MCP continuam usando o
-executor central de política, consentimento, auditoria e cancelamento. A liberação do token
-`IRadIAToolExtensionRegistration` remove somente as ferramentas pertencentes à extensão.
+External tools do not have an alternative execution path: chat and MCP continue to use the
+central enforcer of policy, consent, audit and opt-out. The release of the token
+`IRadIAToolExtensionRegistration` removes only tools belonging to the extension.
 
-Consulte o [guia de extensões de tools](tool_extension_guide.md) e o pacote em
+See the [tool extension guide](tool_extension_guide.md) and the package at
 `Examples/ToolExtension`.
 
-## 13. Critérios para adicionar uma ferramenta
+## 13. Criteria for adding a tool
 
-Uma nova ferramenta somente entra no registry quando:
+A new tool only enters the registry when:
 
-- Possuir contrato documentado.
-- Possuir implementação fake testável.
-- Declarar risco e efeitos.
-- Validar todos os argumentos.
-- Respeitar limites do workspace.
-- Sanitizar resultado e erros.
-- Possuir teste de cancelamento quando executar trabalho demorado.
-- Possuir comportamento definido para shutdown.
-- Indicar suporte por versão da IDE.
+- Have a documented contract.
+- Have testable fake implementation.
+- Declare risk and effects.
+- Validate all arguments.
+- Respect workspace limits.
+- Sanitize result and errors.
+- Have cancellation testing when performing time-consuming work.
+- Have defined behavior for shutdown.
+- Indicate support by IDE version.

@@ -1,71 +1,69 @@
-# Configurações por projeto, sessão e solicitação
+# Project, session, and request settings
 
-O RadIA pode usar provider, modelo, executor e limites diferentes sem alterar a configuração global.
-Isso permite, por exemplo, manter um modelo local como padrão, usar OpenAI em um projeto e reservar
-um orçamento menor apenas para a próxima solicitação.
+RadIA can use different providers, models, executors, and limits without changing global settings.
+For example, you can keep a local model as the default, use OpenAI for one project, and set a lower
+budget only for the next request.
 
-## Onde abrir
+## Where to open it
 
-No compositor do chat, clique em **Settings > Scope**. A janela mostra o valor efetivo e sua origem
-para cada campo. Quem prefere teclado pode digitar `/scope`; `/status settings` apresenta o mesmo
-estado em formato textual.
+In the chat composer, select **Settings > Scope**. The dialog shows the effective value and source of
+every field. Keyboard users can type `/scope`; `/status settings` shows the same state as text.
 
-## Precedência
+## Precedence
 
-Quando o mesmo campo aparece em mais de um nível, o RadIA usa esta ordem:
+When the same field exists at multiple levels, RadIA uses this order:
 
-1. próxima solicitação;
-2. sessão de chat atual;
-3. projeto ativo;
-4. configuração global;
-5. padrão seguro do RadIA.
+1. next request;
+2. current chat session;
+3. active project;
+4. global configuration;
+5. RadIA safe default.
 
-Cada campo herda de forma independente. Um projeto pode substituir somente o provider e continuar
-herdando modelo, executor, timeout e limites globais.
+Fields inherit independently. A project can override only its provider while continuing to inherit
+the global model, executor, timeout, and limits.
 
-## Campos disponíveis
+## Available fields
 
-| Campo | O que controla | Valores esperados |
+| Field | What it controls | Expected values |
 |---|---|---|
-| Provider | Serviço usado pelo chat e agente nativos | Identificador de provider registrado, como `OpenAI` ou `Gemini` |
-| Model | Modelo enviado ao provider nativo | Identificador aceito pelo provider selecionado |
-| Executor | Rota da próxima mensagem | `native`, `codex`, `claude`, `gemini` ou `copilot` |
-| Maximum tokens | Limite de saída da solicitação nativa | Inteiro não negativo |
-| Timeout (ms) | Tempo máximo da solicitação nativa ou execução CLI | Inteiro positivo em milissegundos |
-| Agent token budget | Orçamento total de tokens da execução do agente | Inteiro não negativo; `0` significa sem limite próprio |
+| Provider | Service used by native chat and agent execution | Registered provider id such as `OpenAI` or `Gemini` |
+| Model | Model sent to the native provider | Identifier accepted by the selected provider |
+| Executor | Route used by the next message | `native`, `codex`, `claude`, `gemini`, or `copilot` |
+| Maximum tokens | Native request output limit | Non-negative integer |
+| Timeout (ms) | Native request or CLI execution timeout | Positive integer in milliseconds |
+| Agent token budget | Total token budget for an agent run | Non-negative integer; `0` means no dedicated limit |
 
-Credenciais, tokens e segredos não podem ser substituídos nesses escopos. Eles permanecem na
-configuração segura global do provider ou da CLI.
+Credentials, tokens, and secrets cannot be overridden by these scopes. They remain in the secure
+global provider or CLI configuration.
 
-Sem override de timeout, uma rota nativa usa o timeout global do provider e uma rota CLI preserva o
-limite operacional de 15 minutos. O valor exibido por `/scope` já considera a rota efetiva.
+Without a timeout override, a native route uses the provider's global timeout, while a CLI route
+keeps its 15-minute operational limit. `/scope` already displays the value for the effective route.
 
-## Escolher o escopo
+## Choosing a scope
 
-- **Active project:** vale para todas as sessões daquele arquivo `.dproj` nesta instalação.
-- **Current chat session:** vale somente para a conversa atual e tem prioridade sobre o projeto.
-- **Next request only:** vale para a próxima execução iniciada com sucesso na conversa e projeto
-  atuais e depois é descartado; nunca atravessa para outra sessão ou workspace.
+- **Active project:** applies to every session for that `.dproj` file in this installation.
+- **Current chat session:** applies only to the current conversation and wins over the project.
+- **Next request only:** applies to the next successfully started execution in the current
+  conversation and project, then is discarded; it never crosses into another session or workspace.
 
-Um override de projeto exige um projeto aberto. Um override de sessão exige uma conversa ativa. A
-interface desabilita níveis indisponíveis e o comando informa a correção necessária.
+A project override requires an open project. A session override requires an active conversation. The
+UI disables unavailable levels, while commands explain the required correction.
 
-## Usar pela interface
+## Using the visual interface
 
-1. Clique em **Settings > Scope**.
-2. Selecione **Active project**, **Current chat session** ou **Next request only**.
-3. Edite somente o campo desejado e clique em **Apply**.
-4. Confira **Source**: ele identifica o nível que está fornecendo o valor efetivo.
-5. Clique em **Inherit** para remover o override daquele campo ou em **Restore all inheritance** para
-   limpar todos os overrides do nível selecionado.
-6. Quando precisar compartilhar uma configuração, selecione projeto ou sessão e use **Export
-   scope...**. O arquivo escolhido contém somente os campos conhecidos daquele nível, sem caminho do
-   projeto, credenciais ou conteúdo da conversa. A exportação nunca é automática.
+1. Select **Settings > Scope**.
+2. Choose **Active project**, **Current chat session**, or **Next request only**.
+3. Edit only the required field and select **Apply**.
+4. Check **Source** to identify the level supplying the effective value.
+5. Select **Inherit** to remove one field override, or **Restore all inheritance** to clear the
+   selected level.
+6. To share configuration, select project or session and use **Export scope...**. The chosen file
+   contains only known fields from that level, without the project path, credentials, or conversation
+   content. Export never occurs automatically.
 
-A rota do compositor e a lista de modelos são atualizadas imediatamente; não é necessário reiniciar
-o Delphi.
+The composer route and model list refresh immediately; restarting Delphi is not required.
 
-## Usar por comando
+## Using commands
 
 ```text
 /scope
@@ -80,7 +78,7 @@ o Delphi.
 /status settings
 ```
 
-Formato geral:
+General syntax:
 
 ```text
 /scope <project|session|request> <field> <value>
@@ -88,24 +86,24 @@ Formato geral:
 /scope <project|session|request> clear
 ```
 
-Os campos aceitos são `provider`, `model`, `executor`, `max-tokens`, `timeout-ms` e `token-budget`.
-Providers e executores desconhecidos, valores vazios e limites inválidos são recusados sem alterar o
-escopo anterior.
+Accepted fields are `provider`, `model`, `executor`, `max-tokens`, `timeout-ms`, and `token-budget`.
+Unknown providers or executors, empty values, and invalid limits are rejected without changing the
+previous scope.
 
-## Persistência e segurança
+## Persistence and security
 
-Overrides de projeto e sessão ficam, por padrão, fora do repositório em
-`%APPDATA%\RadIA\settings\scopes`. O nome do arquivo contém um hash do identificador do escopo, não o
-caminho original. A gravação é atômica e preserva campos de versões futuras. Se um arquivo estiver
-corrompido, o RadIA não o sobrescreve: informa o erro para que o usuário possa inspecioná-lo.
+Project and session overrides are stored outside the repository by default under
+`%APPDATA%\RadIA\settings\scopes`. File names contain a hash of the scope identifier instead of the
+original path. Writes are atomic and preserve fields introduced by future versions. RadIA never
+overwrites a corrupted scope file; it reports the error so the user can inspect it.
 
-Overrides da próxima solicitação permanecem apenas em memória. Nenhum desses arquivos armazena API
-keys, tokens OAuth, conteúdo do prompt ou histórico da conversa.
+Next-request overrides remain only in memory. These files never contain API keys, OAuth tokens,
+prompt content, or conversation history.
 
-## Diagnóstico
+## Diagnostics
 
-- Use `/scope` para comparar valor efetivo e origem.
-- Use `/status settings` para o mesmo recorte dentro do diagnóstico do RadIA.
-- Use `/status` para combinar esse estado com provider, agente, CLI, MCP, editor e projeto.
-- Se uma CLI não estiver disponível, use `/doctor` e siga a ação indicada; não há fallback silencioso
-  para o executor nativo.
+- Use `/scope` to compare effective values and sources.
+- Use `/status settings` for the same section inside RadIA diagnostics.
+- Use `/status` to combine this state with provider, agent, CLI, MCP, editor, and project details.
+- If an external CLI is unavailable, run `/doctor` and follow its action. RadIA does not silently
+  fall back to the native executor.

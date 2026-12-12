@@ -1,28 +1,28 @@
-# Processo de release
+# Release process
 
-Este guia define o processo permanente de publicação do RadIA. Notas, artefatos e evidências de uma
-versão específica pertencem ao [GitHub Releases](https://github.com/regyssilveira/RadIA-Plugin/releases),
-não à documentação do produto.
+This guide defines RadIA's permanent publication process. Version-specific notes, artifacts, and evidence
+belong in [GitHub Releases](https://github.com/regyssilveira/RadIA-Plugin/releases), not in product
+documentation.
 
-## 1. Preparar
+## 1. Prepare
 
-1. Confirme que a branch de trabalho segue a [convenção de branches](branch_convention.md).
-2. Atualize a versão em `RadIA.rc`, `package.json` e no registro da OTA.
-3. Atualize somente documentação permanente afetada pela mudança.
-4. Mantenha o [backlog](../project/backlog.md) restrito ao trabalho aberto e o
-   [roadmap](../project/roadmap.md) restrito à direção futura.
-5. Gere novamente o catálogo de ferramentas:
+1. Confirm that the working branch follows the [branch convention](branch_convention.md).
+2. Update the version in `RadIA.rc`, `package.json`, and OTA registration.
+3. Update only permanent documentation affected by the change.
+4. Keep the [backlog](../project/backlog.md) limited to open work and the
+   [roadmap](../project/roadmap.md) limited to future direction.
+5. Regenerate the tool catalog:
 
 ```powershell
 powershell.exe -ExecutionPolicy Bypass `
   -File scripts\Update-RadIA.RuntimeToolCatalog.ps1
 ```
 
-## 2. Validar
+## 2. Validate
 
-O ponto de entrada local é `scripts\Invoke-RadIA.Release.ps1`. Ele opera em `DryRun` por padrão,
-reutiliza os gates abaixo e só prepara o instalador e as evidências em `Output\Distribution`. Esse modo
-não cria tag, não faz push, não instala o plugin e não altera uma release no GitHub:
+The local entry point is `scripts\Invoke-RadIA.Release.ps1`. It defaults to `DryRun`, reuses the gates
+below, and only prepares the installer and evidence under `Output\Distribution`. This mode does not
+create a tag, push, install the plugin, or modify a GitHub release:
 
 ```powershell
 powershell.exe -ExecutionPolicy Bypass `
@@ -31,12 +31,12 @@ powershell.exe -ExecutionPolicy Bypass `
   -SonarHostUrl "http://127.0.0.1:9000"
 ```
 
-O relatório do scanner informado deve pertencer exatamente ao `HEAD`; uma análise SonarQube de outro
-commit é rejeitada. Pacotes, instalador e evidências também devem compartilhar versão e commit. Para
-manter o `DryRun` sem mutações na IDE, ele grava o plano do gate de uso; as jornadas que instalam
-temporariamente o plugin são executadas apenas por `-Publish`, após autorização explícita.
+The supplied scanner report must belong exactly to `HEAD`; a SonarQube analysis from another commit is
+rejected. Packages, installer, and evidence must also share the same version and commit. To keep
+`DryRun` free from IDE mutations, it records the usage-gate plan; journeys that temporarily install the
+plugin run only with `-Publish`, after explicit approval.
 
-Execute as validações proporcionais à entrega. Uma release completa exige:
+Run validations proportional to the delivery. A complete release requires:
 
 ```powershell
 npx eslint
@@ -44,80 +44,79 @@ node --test --test-isolation=none Tests/Web/RadIA.Documentation.test.js
 powershell.exe -ExecutionPolicy Bypass -File scripts\Test-RadIA.ReleaseUsage.ps1
 ```
 
-`Test-RadIA.ReleaseUsage.ps1` é obrigatório em toda release. Ele executa as suítes DUnitX completas no
-Delphi 12 e 13, todos os templates, smoke de startup/shutdown nos três alvos e as jornadas críticas no
-Delphi 13 Win32 representativo. O gate produz evidência sanitizada em `Output/Validation/ReleaseUsage` e
-qualquer etapa executada que reprove bloqueia a publicação.
+`Test-RadIA.ReleaseUsage.ps1` is mandatory for every release. It runs complete DUnitX suites on Delphi
+12 and 13, every template, startup/shutdown smoke on all three targets, and critical journeys on the
+representative Delphi 13 Win32 target. It writes sanitized evidence under
+`Output/Validation/ReleaseUsage`; any executed step that fails blocks publication.
 
-A certificação `regression` preserva todos os 49 fluxos nos alvos compatíveis, mas é executada sob demanda.
-Ela é obrigatória para releases maiores e mudanças no instalador, WebView2, shutdown, isolamento de sessão,
-segurança/consentimento, infraestrutura E2E ou suporte de targets. Durante o desenvolvimento, use o perfil
-`targeted` com `-ScenarioId` e `-TargetId`. Consulte
-[Matriz automatizada de testes de uso](usage_test_matrix.md) para a tabela de decisão e os comandos.
+The `regression` certification preserves all 49 flows on compatible targets but runs on demand. It is
+mandatory for major releases and changes to the installer, WebView2, shutdown, session isolation,
+security/consent, E2E infrastructure, or supported targets. During development use `targeted` with
+`-ScenarioId` and `-TargetId`. See [Automated usage test matrix](usage_test_matrix.md).
 
-Execute o scanner **localmente** e exija o Quality Gate aprovado para a mesma revisão. Builds, testes,
-catálogo, instalador e smokes devem apontar para o mesmo commit limpo. Nenhuma evidência deve ser
-editada manualmente para contornar uma falha.
+Run the scanner **locally** and require a passing Quality Gate for the same revision. Builds, tests,
+catalog, installer, and smoke tests must point to the same clean commit. Evidence must never be edited
+manually to bypass a failure.
 
-Use o Delphi 12 (`-DelphiVersion "23.0"`) no scanner estático. O analisador Delphi atual não interpreta
-corretamente construções novas da RTL do Delphi 13 e pode produzir falsos positivos de símbolos não usados.
-Essa escolha limita somente o parser estático: o gate continua compilando e testando os dois Delphis e
-executando o smoke de compatibilidade no Delphi 12 Win32, Delphi 13 Win32 e Delphi 13 IDE64.
+Use Delphi 12 (`-DelphiVersion "23.0"`) for static scanning. The current Delphi analyzer cannot parse
+some newer Delphi 13 RTL constructs correctly and may report unused-symbol false positives. This choice
+affects only the static parser: the gate still builds and tests both Delphi versions and runs compatibility
+smoke on Delphi 12 Win32, Delphi 13 Win32, and Delphi 13 IDE64.
 
-O workflow `SonarQube release gate` do GitHub Actions é uma repetição manual opcional, dependente de um
-runner Windows `self-hosted` registrado e disponível. Ele não é disparado por push, pull request ou tag,
-não substitui o gate local e nunca deve bloquear uma release enquanto aguarda infraestrutura externa.
+The GitHub Actions `SonarQube release gate` workflow is an optional manual repetition that depends on an
+available registered Windows `self-hosted` runner. Pushes, pull requests, and tags do not start it. It
+does not replace the local gate and must never block a release while waiting for external infrastructure.
 
-## 3. Empacotar
+## 3. Package
 
-Gere e valide o instalador visual **localmente**, antes de criar a tag. O pacote deve conter os
-binários suportados para Delphi 12 e 13, assets Web, bridge MCP, manifesto e hashes. O instalador é o
-único artefato público necessário;
-arquivos de evidência permanecem em `Output/` e não são anexados à release. O GitHub Actions é apenas
-uma validação manual opcional: ele não gera o artefato oficial e nunca deve bloquear a publicação.
+Build and validate the visual installer **locally**, before creating the tag. The package must include
+supported Delphi 12 and 13 binaries, Web assets, the MCP bridge, manifest, and hashes. The installer
+is the only required public artifact; evidence files remain under `Output/` and are not attached to
+the release. GitHub Actions is only an optional manual validation: it does not generate the official
+artifact and must never block publication.
 
-Antes do smoke:
+Before smoke testing:
 
-- feche todas as instâncias da IDE alvo;
-- confirme versão, arquitetura e hash da BPL instalada;
-- teste instalação limpa, atualização, reparo e desinstalação;
-- valide Delphi 12 Win32, Delphi 13 Win32 e Delphi 13 IDE64;
-- execute `Test-RadIA.ProjectCreationNavigation.ps1` no Delphi 12 e 13 para provar que um projeto
-  recém-criado pode ser aberto e navegado imediatamente, sem corrida de inicialização;
-- execute `Test-RadIA.KnowledgeProjectTransition.ps1` no Delphi 12 e 13; o gate deve fechar um projeto,
-  abrir outro e navegar em sua unit com o `KnowledgeNotifier` ativo;
-- confirme inicialização, docking, chat, agente, terminal e encerramento sem processos órfãos.
+- close every instance of the target IDE;
+- confirm the version, architecture, and installed BPL hash;
+- test clean installation, upgrade, repair, and uninstall;
+- validate Delphi 12 Win32, Delphi 13 Win32, and Delphi 13 IDE64;
+- run `Test-RadIA.ProjectCreationNavigation.ps1` on Delphi 12 and 13 to prove that a newly created
+  project can be opened and navigated immediately without a startup race;
+- run `Test-RadIA.KnowledgeProjectTransition.ps1` on Delphi 12 and 13; the gate must close one project,
+  open another, and navigate to its unit while `KnowledgeNotifier` is active;
+- confirm startup, docking, chat, agent, terminal, and shutdown without orphan processes.
 
-Os scripts em `scripts/` são a fonte executável dos parâmetros e critérios detalhados. Resultados ficam
-em `Output/` ou em um diretório temporário ignorado pelo Git.
+Scripts under `scripts/` are the executable source for detailed parameters and criteria. Results belong
+under `Output/` or a temporary Git-ignored directory.
 
-## 4. Publicar
+## 4. Publish
 
-Somente após aprovação explícita do mantenedor, execute o mesmo orquestrador com `-Publish`. Esse modo
-exige branch `main`, árvore limpa e a tag `v<VERSAO>` já existente exatamente no `HEAD`. Sem `-Publish`,
-nenhuma operação remota é permitida.
+Only after explicit maintainer approval, run the same orchestrator with `-Publish`. This mode requires
+the `main` branch, a clean worktree, and the existing `v<VERSION>` tag exactly at `HEAD`. Without
+`-Publish`, no remote operation is allowed.
 
-1. Faça commit e push da branch validada conforme a [convenção de commits](commit_convention.md).
-2. Integre a mesma revisão em `develop` e depois em `main`, sem reconstruir conteúdo manualmente.
-3. Confirme que o instalador local e sua evidência pertencem exatamente ao commit de `main`.
-4. Crie e envie a tag anotada em `main`. O envio da tag não deve iniciar o workflow de release.
-5. Publique imediatamente o instalador local com `gh release create`; não aguarde o GitHub gerar artefatos.
-6. Baixe o instalador publicado e confirme que seu SHA-256 é igual ao da evidência local.
-7. Confirme que a release contém somente o instalador e que o SHA-256 publicado coincide com a evidência local.
+1. Commit and push the validated branch according to the [commit convention](commit_convention.md).
+2. Integrate the same revision into `develop` and then `main` without rebuilding content manually.
+3. Confirm that the local installer and its evidence belong to the exact `main` commit.
+4. Create and push the annotated tag from `main`. Pushing the tag must not start the release workflow.
+5. Immediately publish the local installer with `gh release create`; do not wait for GitHub to build artifacts.
+6. Download the published installer and confirm that its SHA-256 matches the local evidence.
+7. Confirm that the release contains only the installer and that its SHA-256 matches the local evidence.
 
-Exemplo de publicação do artefato já validado:
+Example for publishing the already validated artifact:
 
 ```powershell
-gh release create v<VERSAO> `
-  ".\Output\Installer\RadIA-v<VERSAO>-Setup.exe" `
+gh release create v<VERSION> `
+  ".\Output\Installer\RadIA-v<VERSION>-Setup.exe" `
   --verify-tag `
-  --title "RadIA <VERSAO>" `
-  --notes-file ".\Output\Installer\release-notes-<VERSAO>.md" `
+  --title "RadIA <VERSION>" `
+  --notes-file ".\Output\Installer\release-notes-<VERSION>.md" `
   --latest
 ```
 
-O workflow `RadIA release` só pode ser acionado manualmente. Ele serve para uma validação independente
-quando desejada, não para o caminho normal da release.
+The `RadIA release` workflow can only be started manually. It provides independent validation when desired,
+not the normal release path.
 
-Não copie notas de versão, auditorias, goals, resultados ou evidências para `docs`. O histórico continua
-disponível nas releases e no Git; `docs` deve explicar apenas o produto atual e como mantê-lo.
+Do not copy release notes, audits, goals, results, or evidence into `docs`. History remains available in
+releases and Git; `docs` must explain only the current product and how to maintain it.

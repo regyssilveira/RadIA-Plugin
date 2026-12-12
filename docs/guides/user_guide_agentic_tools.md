@@ -1,75 +1,73 @@
-# Guia de uso das ferramentas agentivas
+# Agentic tools user guide
 
-## Visão geral
+## Overview
 
-O RadIA pode transformar uma solicitação do chat em chamadas estruturadas de ferramentas da IDE.
-Chat e MCP usam o mesmo catálogo, as mesmas políticas de segurança e a mesma auditoria.
+RadIA can turn a chat request into structured Delphi IDE tool calls. Chat and MCP share the same
+catalog, security policies, consent flow, and audit trail.
 
-O botão **Agent On/Off** no cabeçalho do chat habilita ou bloqueia a execução de ferramentas pelo
-chat. O estado também pode ser alterado com `/agent`, `/agent on` ou `/agent off`. Digite `/tools`
-para abrir o catálogo e `/tool <Nome> {JSON}` para executar uma ferramenta. Prompts livres continuam
-sendo conversa com o provider e não iniciam automaticamente um loop autônomo.
+The **Agent On/Off** button in the chat header enables or blocks chat tool execution. The same state
+can be changed with `/agent`, `/agent on`, or `/agent off`. Enter `/tools` to display the catalog and
+`/tool <Name> {JSON}` to run a tool. Free-form prompts remain provider conversations and do not
+automatically start an autonomous loop.
 
-Use `/agent run <objetivo>` para iniciar o loop autônomo. Antes de qualquer tool, revise o plano e
-selecione **Approve plan**. O cartão vivo mostra estado, etapas, tokens e tempo e oferece Pause,
-Resume e Cancel; os mesmos controles existem como `/agent pause`, `/agent resume` e `/agent cancel`.
+Use `/agent run <objective>` to start the autonomous loop. Before any tool runs, review the plan and
+select **Approve plan**. The live card displays status, steps, tokens, and time and provides Pause,
+Resume, and Cancel; the same controls are available through `/agent pause`, `/agent resume`, and
+`/agent cancel`.
 
-Consulte o [catálogo de ferramentas](../development/tool_catalog.md) para nomes, parâmetros e níveis de risco.
-Para uma visão completa do produto, consulte o [Manual Completo do RadIA](user_manual.md).
+See the [tool catalog](../development/tool_catalog.md) for tool names, parameters, and risk levels.
+For a complete product overview, see the [Complete RadIA User Manual](user_manual.md).
 
-## Fluxo de uma operação
+## Operation flow
 
-1. O usuário descreve o resultado desejado.
-2. O RadIA seleciona uma ferramenta compatível com o contexto atual.
-3. Operações de leitura são executadas dentro do workspace autorizado.
-4. Operações mutáveis exibem escopo, risco e resumo antes da execução.
-5. Alterações revisáveis apresentam preview e validam as precondições.
-6. O resultado ou erro estruturado retorna ao chat.
-7. A decisão e a execução são registradas na auditoria sanitizada.
+1. The user describes the intended outcome.
+2. RadIA selects a tool compatible with the current IDE context.
+3. Read operations run inside the authorized workspace.
+4. Mutating operations show their scope, risk, and summary before execution.
+5. Reviewable changes show a preview and validate their preconditions.
+6. A structured result or error is returned to chat.
+7. The decision and execution are written to the sanitized audit trail.
 
-## Consentimento
+## Consent
 
-- **Allow once:** permite somente a operação apresentada.
-- **Allow tool:** reutiliza a decisão somente para a mesma tool, tarefa e sessão.
-- **Allow category:** reutiliza para a mesma categoria de risco, projeto, origem e escopo.
-- **Trust session:** reutiliza para tools seguras no mesmo projeto, origem e escopo.
-- **Deny:** recusa a operação sem modificar a IDE ou o workspace.
-- **Cancel:** solicita o cancelamento de uma operação em andamento.
+- **Allow once:** allows only the presented operation.
+- **Allow tool:** reuses the decision only for the same tool, task, and session.
+- **Allow category:** reuses it for the same risk category, project, origin, and scope.
+- **Trust session:** reuses it for safe tools in the same project, origin, and scope.
+- **Deny:** rejects the operation without changing the IDE or workspace.
+- **Cancel:** requests cancellation of an operation in progress.
 
-O nível pode ser configurado como `Strict`, `Tool`, `Category` ou `Trusted`. Operações destrutivas,
-sensíveis, obrigatórias e alterações em regras de IA sempre ficam fora das concessões amplas.
+The configured level can be `Strict`, `Tool`, `Category`, or `Trusted`. Destructive, sensitive,
+mandatory-consent, and AI control-file operations always remain outside broad grants.
 
-## Leitura e mutação
+## Reads and mutations
 
-Ferramentas de leitura consultam editor, projeto, build, debugger, Designer e conhecimento sem
-alterar o estado. Ferramentas mutáveis podem:
+Read tools inspect the editor, project, build, debugger, Designer, and local knowledge without
+changing state. Mutating tools can:
 
-- preparar, aplicar e reverter patches no editor;
-- adicionar ou remover itens do projeto;
-- iniciar ou cancelar builds;
-- alterar componentes, propriedades, eventos e layout no Designer;
-- controlar execução, breakpoints e watches no debugger.
+- prepare, apply, and revert editor patches;
+- add or remove project items;
+- start or cancel builds;
+- change Designer components, properties, events, and layout;
+- control execution, breakpoints, and watches in the debugger.
 
-Patches verificam arquivo, trecho original e hash-base. Se o documento mudou desde o preview, a
-aplicação é recusada e deve ser preparada novamente.
+Patches verify the file, original text, and base hash. If the document changed after preview, RadIA
+rejects the application and requires a new preview.
 
-## Exemplos de solicitações
+## Example requests
 
-- “Liste as units do projeto e indique dependências circulares.”
-- “Prepare um patch para extrair este método, mas não aplique ainda.”
-- “Compile o projeto ativo e resuma erros e warnings.”
-- “Mostre os componentes do formulário ativo.”
-- “Adicione um breakpoint nesta linha e mostre o estado do debugger.”
-- “Pesquise onde `IRadIAToolRegistry` é implementada no projeto.”
+- “List the project units and identify circular dependencies.”
+- “Prepare a patch to extract this method, but do not apply it yet.”
+- “Build the active project and summarize errors and warnings.”
+- “Show the components in the active form.”
+- “Add a breakpoint on this line and show the debugger state.”
+- “Find where `IRadIAToolRegistry` is implemented in this project.”
 
-Se faltar um projeto, arquivo, formulário ou sessão de depuração ativa, a ferramenta retorna uma
-falha segura e explica a precondição ausente.
+If a required project, file, form, or debug session is missing, the tool fails safely and reports
+the missing precondition.
 
-## Auditoria e privacidade
+## Audit and privacy
 
-A auditoria fica em `%APPDATA%\RadIA\audit\tools.jsonl`. Credenciais e campos sensíveis são
-sanitizados antes da gravação. O arquivo registra ferramenta, decisão, escopo e resultado, mas não
-deve ser usado para armazenar secrets ou conteúdo integral desnecessário.
-
-Para detalhes de risco e confinamento, consulte o
-[modelo de segurança](../reference/tool_security_model.md).
+The audit trail is stored at `%APPDATA%\RadIA\audit\tools.jsonl`. Credentials and sensitive fields
+are sanitized before writing. For risk and workspace confinement details, see the
+[security model](../reference/tool_security_model.md).

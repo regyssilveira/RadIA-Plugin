@@ -1,13 +1,12 @@
-# Assistente de threads e PPL
+# Thread and PPL assistant
 
-Use `AnalyzeThreadingRisks` na unit Pascal ativa para localizar trabalho em `TTask.Run`,
-`TParallel.For` ou `TThread.CreateAnonymousThread`. A análise aponta acesso VCL sem
-`TThread.Queue`/`Synchronize`, ausência de cancelamento e ausência de um limite `try/except`.
+Run `AnalyzeThreadingRisks` on the active Pascal unit to locate work using `TTask.Run`,
+`TParallel.For`, or `TThread.CreateAnonymousThread`. It reports VCL access without
+`TThread.Queue`/`Synchronize`, missing cancellation, and a missing `try/except` boundary.
 
-Depois de revisar o diagnóstico, envie o bloco original e a substituição para
-`PrepareThreadModernization`. A ferramenta rejeita propostas que ainda tenham riscos e, quando as
-proteções estão presentes, cria somente um preview. A aplicação e a reversão usam as ferramentas
-genéricas de patch e continuam sujeitas a consentimento.
+After reviewing the findings, send the original and replacement blocks to
+`PrepareThreadModernization`. The tool rejects proposals that retain risks and otherwise creates a
+preview only. Generic patch tools apply or revert it under the existing consent policy.
 
-O analisador é conservador e não comprova a correção funcional do algoritmo paralelo. Execute build,
-testes e um cenário de runtime depois de aplicar o preview.
+The analyzer is conservative and does not prove the functional correctness of a parallel algorithm.
+Run the build, tests, and a runtime scenario after applying the preview.

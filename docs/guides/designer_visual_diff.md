@@ -1,40 +1,42 @@
-# Diff visual do Form Designer
+# Form Designer visual diff
 
-O RadIA captura snapshots estruturais locais do form ativo e compara um estado anterior com um estado
-proposto. A comparação foi desenhada para aparecer como uma única etapa antes/depois na timeline do
-agente, sem persistir conteúdo do projeto nem alterar o Designer ao aceitar ou rejeitar a revisão.
+RadIA captures local structural snapshots of the active form and compares a previous state with a
+proposed state. The comparison is designed to appear as a single before and after step in the agent
+timeline without persisting project content or changing the Designer when the review is accepted or
+rejected.
 
-## Fluxo
+## Workflow
 
-1. Com o form aberto, execute `CaptureDesignerVisualSnapshot` antes da proposta.
-2. Faça ou prepare a alteração autorizada pelas tools do Designer.
-3. Execute `CaptureDesignerVisualSnapshot` novamente.
-4. Passe os dois identificadores para `CompareDesignerVisualSnapshots`.
-5. Revise `changes` e decida com `DecideDesignerVisualDiff`.
-6. Ao terminar, execute `ClearDesignerVisualDiffArtifacts`.
+1. With the form open, run `CaptureDesignerVisualSnapshot` before the proposal.
+2. Make or prepare the authorized change through the Designer tools.
+3. Run `CaptureDesignerVisualSnapshot` again.
+4. Pass both identifiers to `CompareDesignerVisualSnapshots`.
+5. Review `changes` and decide with `DecideDesignerVisualDiff`.
+6. When finished, run `ClearDesignerVisualDiffArtifacts`.
 
-A comparação informa componentes criados e removidos, mudança de classe ou parent, movimento,
-redimensionamento, seleção e alterações nas propriedades permitidas `Caption`, `Text`, `Align`,
-`Visible`, `Enabled` e `TabOrder`. Cada mudança contém os objetos `before` e `after`, prontos para a
-timeline renderizar lado a lado.
+The comparison reports created and removed components, class or parent changes, movement, resizing,
+selection, and changes to the allowlisted `Caption`, `Text`, `Align`, `Visible`, `Enabled`, and
+`TabOrder` properties. Each change contains `before` and `after` objects ready for side-by-side timeline
+rendering.
 
-## Retenção e privacidade
+## Retention and privacy
 
-- snapshots e comparações permanecem somente na memória do processo da IDE;
-- no máximo 20 snapshots e 20 comparações são mantidos; o mais antigo é descartado primeiro;
-- cada captura contém no máximo 1.000 componentes;
-- caminhos de arquivos, código Pascal, conteúdo DFM e propriedades fora da allowlist não são copiados;
-- esta versão não grava capturas raster em disco nem envia imagens automaticamente a providers.
+- snapshots and comparisons remain only in IDE process memory;
+- at most 20 snapshots and 20 comparisons are retained, with oldest-first eviction;
+- each capture contains at most 1,000 components;
+- file paths, Pascal code, DFM content, and properties outside the allowlist are not copied;
+- this version does not write raster captures to disk or automatically send images to providers.
 
-O Form Designer é consultado na thread principal pela fachada OTA. Chamadas iniciadas em background são
-sincronizadas antes de ler componentes e propriedades.
+The OTA facade reads the Form Designer on the main thread. Calls started in the background are
+synchronized before components and properties are read.
 
-## Decisão e conflitos
+## Decisions and conflicts
 
-Uma comparação começa em `prepared` e só pode receber uma decisão: `accepted` ou `rejected`. Repetir a
-decisão produz conflito e não muda o Designer. A decisão registra `designerMutated=false`: aplicar ou
-reverter a alteração real continua sendo responsabilidade das tools transacionais que originaram a
-proposta. Assim, rejeitar a comparação por si só nunca escreve no form.
+A comparison starts as `prepared` and accepts only one decision: `accepted` or `rejected`. Repeating a
+decision produces a conflict and does not change the Designer. The decision records
+`designerMutated=false`: applying or reverting the actual change remains the responsibility of the
+transactional tools that originated the proposal. Rejecting the comparison alone therefore never writes
+to the form.
 
-Se um snapshot tiver expirado pela retenção, pertencer a outro form ou tiver sido limpo, gere duas novas
-capturas a partir do estado atual.
+If a snapshot has expired due to retention, belongs to another form, or has been cleared, create two new
+captures from the current state.

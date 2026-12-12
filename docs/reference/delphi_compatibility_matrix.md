@@ -1,37 +1,37 @@
-# Matriz de Compatibilidade Delphi
+# Delphi Compatibility Matrix
 
-## Matriz vigente
+## Current matrix
 
-| IDE | BDS | Arquitetura da IDE | Estado |
+|IDE|BDS|IDE architecture|State|
 | :--- | :--- | :--- | :--- |
-| Delphi 12 Athens | 23.0 | Win32 | Suportado |
-| Delphi 13 | 37.0 | Win32 | Suportado |
-| Delphi 13 | 37.0 | IDE64 | Suportado |
+|Delphi 12 Athens| 23.0 |Win32|Supported|
+|Delphi 13| 37.0 |Win32|Supported|
+|Delphi 13| 37.0 |IDE64|Supported|
 
-Delphi 11 e versões anteriores não fazem parte da matriz vigente. Não recebem novos pacotes,
-correções, testes de regressão ou suporte operacional.
+Delphi 11 and previous versions are not part of the current matrix. They do not receive new packages,
+fixes, regression testing or operational support.
 
-## Capacidades obrigatórias
+## Mandatory capabilities
 
-| Capacidade | Delphi 12 Win32 | Delphi 13 Win32 | Delphi 13 IDE64 |
+|Capacity|Delphi 12 Win32|Delphi 13 Win32|Delphi 13 IDE64|
 | :--- | :---: | :---: | :---: |
-| Chat acoplável e WebView2 | Sim | Sim | Sim |
-| Modo agente e registry de tools | Sim | Sim | Sim |
-| MCP por bridge local | Sim | Sim | Sim |
-| Terminal integrado | Sim | Sim | Sim |
-| Ghost Text e revisão inline | Sim | Sim | Sim |
-| Workspace e editor OTA | Sim | Sim | Sim |
-| Form Designer | Sim | Sim | Sim |
-| Build e testes DUnitX | Sim | Sim | Sim |
-| Debugger e timeline | Sim | Sim | Sim |
-| Conhecimento do projeto | Sim | Sim | Sim |
-| Extensões declarativas | Sim | Sim | Sim |
-| Instalação, reparo e remoção | Sim | Sim | Sim |
+|Dockable Chat and WebView2|Yes|Yes|Yes|
+|Agent mode and tools registry|Yes|Yes|Yes|
+|MCP via local bridge|Yes|Yes|Yes|
+|Integrated terminal|Yes|Yes|Yes|
+|Ghost Text and Inline Proofreading|Yes|Yes|Yes|
+|Workspace and OTA editor|Yes|Yes|Yes|
+|Form Designer|Yes|Yes|Yes|
+|DUnitX build and testing|Yes|Yes|Yes|
+|Debugger and timeline|Yes|Yes|Yes|
+|Project knowledge|Yes|Yes|Yes|
+|Declarative extensions|Yes|Yes|Yes|
+|Installation, repair and removal|Yes|Yes|Yes|
 
-Uma funcionalidade compartilhada não pode ser declarada concluída enquanto houver regressão em
-qualquer um dos três targets.
+A shared functionality cannot be declared complete while there is regression in
+any of the three targets.
 
-## Comandos de validação
+## Validation Commands
 
 Delphi 12 Win32:
 
@@ -54,11 +54,11 @@ powershell.exe -ExecutionPolicy Bypass -File build.ps1 `
   -DelphiVersion "37.0" -IDE64 -Release -Test -NoCoverage
 ```
 
-## Gates de compatibilidade
+## Compatibility gates
 
-1. O build rejeita versões diferentes de BDS 23.0 e BDS 37.0.
-2. O instalador aceita somente os três targets da matriz.
-3. O release contém três pacotes com manifesto, hash e commit de origem.
-4. Cada target compila a BPL, a extensão de exemplo, a bridge MCP e a suíte DUnitX.
-5. Os testes não podem apresentar falha, erro, ignore ou vazamento.
-6. Os smokes em IDE real devem confirmar docking, catálogo de tools e shutdown sem processo órfão.
+1. The build rejects versions other than BDS 23.0 and BDS 37.0.
+2. The installer only accepts the three targets in the matrix.
+3. The release contains three packages with manifest, hash and source commit.
+4. Each target compiles the BPL, the sample extension, the MCP bridge, and the DUnitX suite.
+5. Tests cannot fail, error, ignore or leak.
+6. Smokes in real IDE must confirm docking, tool catalog and shutdown without orphaned process.

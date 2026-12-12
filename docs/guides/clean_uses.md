@@ -1,9 +1,8 @@
 # Clean Uses
 
-Peça ao agente para limpar os imports da unit ativa. `PrepareCleanUses` consulta a API pública indexada do
-projeto e prepara uma preview; nenhuma alteração ocorre nessa etapa. O analisador preserva cláusulas com
-condicionais, referências qualificadas, units externas ou sem fonte verificável e units com
-`initialization`/`finalization`.
+Ask the agent to clean imports in the active unit. `PrepareCleanUses` queries the indexed public project API and
+prepares a preview; this step changes nothing. The analyzer preserves conditional clauses, qualified references,
+external units or units without verifiable source, and units with `initialization`/`finalization`.
 
-Revise os candidatos e o conteúdo proposto. A aplicação usa `ApplyPatch`, exige consentimento, valida a revisão
-do buffer e pode ser desfeita com `RevertPatch`. Execute o build depois da aplicação.
+Review the candidates and proposed content. Application uses `ApplyPatch`, requires consent, validates the buffer
+revision, and can be undone with `RevertPatch`. Run the build after application.

@@ -1,59 +1,28 @@
-# Testes DUnitX selecionados por impacto
+# Impact-based DUnitX tests
 
-Durante o desenvolvimento, o RadIA pode calcular e executar o menor conjunto de fixtures DUnitX que
-consegue justificar com segurança. Essa seleção reduz o tempo de feedback. O gate de release continua
-executando as suítes completas nos dois compiladores, enquanto jornadas E2E localizadas usam o perfil
-`targeted` da matriz de uso.
+During development, RadIA can calculate and run the smallest DUnitX fixture set it can safely justify.
+This shortens feedback. The release gate still runs complete suites on both compilers, while localized
+E2E journeys use the usage matrix `targeted` profile.
 
-## Como a seleção funciona
+## How selection works
 
-`PlanImpactedDUnitXTests` recebe os arquivos alterados, símbolos opcionais e um relatório de cobertura
-opcional. A ferramenta monta o grafo transitivo de `uses`, identifica as fixtures registradas com
-`RegisterTestFixture` e explica por que cada fixture foi selecionada.
+`PlanImpactedDUnitXTests` accepts changed files, optional symbols, and an optional coverage report. It
+builds the transitive `uses` graph, discovers fixtures registered through `RegisterTestFixture`, and
+explains why each fixture was selected.
 
-O resultado informa:
+The result reports `selected` or `full` run mode and high, medium, or `fallback-full-suite` confidence.
+Coverage raises confidence only when every changed unit appears in the report. Coverage does not map
+individual tests to lines; the dependency graph remains responsible for fixture selection.
 
-- `runMode: selected` quando existe evidência suficiente para filtrar fixtures;
-- `runMode: full` quando a opção segura é executar toda a suíte;
-- `confidence: high` quando grafo e cobertura confirmam as units alteradas;
-- `confidence: medium` quando o grafo é conclusivo, mas não existe cobertura;
-- `confidence: fallback-full-suite` quando algum sinal é incompleto ou ambíguo.
+`RunImpactedDUnitXTests` creates the same plan and passes its fixture filters to the existing DUnitX
+runner. An empty filter list means the complete suite, never no tests.
 
-`RunImpactedDUnitXTests` produz o mesmo plano e entrega as fixtures ao runner DUnitX existente. Uma
-lista vazia representa a suíte completa, nunca a ausência de testes.
+## Safety fallbacks
 
-Exemplo de planejamento:
+RadIA runs the complete suite for unknown file types, changes without a matching unit, missing affected
+fixtures, a coverage report that omits a changed unit, more than 100 filters, or more than 2,000 Pascal
+files. Files and reports outside the workspace are rejected.
 
-```json
-{
-  "changedFiles": ["Source/Orders/OrderService.pas"],
-  "changedSymbols": ["TOrderService.CreateOrder"],
-  "coverageReport": "Output/Coverage/CodeCoverage_Summary.xml"
-}
-```
-
-Exemplo de execução:
-
-```json
-{
-  "changedFiles": ["Source/Orders/OrderService.pas"],
-  "executablePath": "Output/Win32/Debug/MyProjectTests.exe",
-  "timeoutMs": 120000
-}
-```
-
-## Fallbacks de segurança
-
-O RadIA executa a suíte completa quando encontra arquivo de tipo desconhecido, mudança sem unit
-correspondente, ausência de fixture relacionada, cobertura presente sem a unit alterada, mais de 100
-filtros ou mais de 2.000 arquivos Pascal no projeto. Arquivos e relatórios fora do workspace são
-recusados. O relatório de cobertura apenas confirma que a unit participou da medição; o grafo de
-dependências continua sendo responsável pela seleção das fixtures.
-
-## Quando usar
-
-Use a seleção por impacto para feedback rápido após mudanças localizadas. Use `RunDUnitXTests` sem
-filtros quando quiser solicitar explicitamente toda a suíte. Em qualquer release, o processo oficial
-executa as suítes completas no Delphi 12 e 13 e o conjunto E2E crítico. Use a regressão completa nas
-condições documentadas em
-[Matriz automatizada de testes de uso](../development/usage_test_matrix.md).
+Use impact selection for fast development feedback. Every release still runs the complete Delphi 12 and
+13 suites and the critical E2E set. Use full regression under the conditions documented in
+[Automated usage test matrix](../development/usage_test_matrix.md).

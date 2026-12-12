@@ -1,55 +1,55 @@
-# Auditoria de consistência DFM/PAS
+# DFM/PAS consistency audit
 
-O RadIA compara o form ativo com sua unit Pascal sem carregar componentes nem modificar arquivos. A
-auditoria identifica divergências que normalmente causam erros de streaming, handlers desconectados ou
-campos incompatíveis no Form Designer.
+RadIA compares the active form with its Pascal unit without loading components or modifying files. The
+audit identifies mismatches that commonly cause streaming errors, disconnected handlers, or incompatible
+fields in the Form Designer.
 
-## Executar a auditoria
+## Run the audit
 
-Abra o form no Designer e execute:
+Open the form in the Designer and run:
 
 ```text
 /tool AuditActiveDfmPasConsistency
 ```
 
-Cada achado contém código estável, severidade, arquivo (`dfm` ou `pas`), linha, nome e mensagem. A
-versão atual detecta:
+Each finding contains a stable code, severity, file (`dfm` or `pas`), line, name, and message. The
+current version detects:
 
-- classe raiz diferente entre DFM e Pascal;
-- componente sem campo Pascal ou campo com classe diferente;
-- campo de componente sem objeto correspondente no DFM;
-- evento apontando para método ausente;
-- assinatura incompatível nos eventos de notificação comuns;
-- método que parece ser handler de componente, mas não está associado no DFM.
+- a different root class between DFM and Pascal;
+- a component without a Pascal field or a field with a different class;
+- a component field without a corresponding DFM object;
+- an event that references a missing method;
+- an incompatible signature for common notification events;
+- a method that looks like a component handler but is not assigned in the DFM.
 
-O parser é deliberadamente limitado: lê no máximo 2 MiB por arquivo e produz até 500 achados. Ele não
-instancia o form, não executa código e não interpreta propriedades arbitrárias.
+The parser is deliberately bounded: it reads at most 2 MiB per file and produces at most 500 findings.
+It does not instantiate the form, run code, or interpret arbitrary properties.
 
-Antes de marcar um handler como ausente, a auditoria faz uma única consulta ao índice semântico para
-considerar métodos herdados. Se o motor não responder, ela volta ao parser local e mantém o mesmo
-resultado limitado disponível antes da integração; nenhuma falha do processo externo bloqueia a IDE.
+Before reporting a missing handler, the audit performs one semantic-index query to account for inherited
+methods. If the engine does not respond, it returns to the local parser and preserves the same bounded
+result available before integration; an external-process failure never blocks the IDE.
 
-## Preparar uma correção
+## Prepare a fix
 
-As correções automáticas estão restritas aos casos determinísticos `missing_event_handler` e
-`missing_component_field`. Para preparar uma preview:
+Automatic fixes are restricted to the deterministic `missing_event_handler` and
+`missing_component_field` cases. To prepare a preview, run:
 
 ```text
 /tool PrepareDfmPasAuditFix
 ```
 
-Informe `findingCode` e `name` exatamente como retornados pela auditoria. A tool cria uma preview no
-serviço de patches, mas não altera o arquivo. Revise e aplique com `ApplyPatch`; reverta com
+Provide the `findingCode` and `name` exactly as returned by the audit. The tool creates a preview in the
+patch service but does not modify the file. Review and apply it with `ApplyPatch`; revert it with
 `RevertPatch`.
 
-Se o buffer mudar após a preview, a aplicação falha com `precondition_failed` e nenhuma alteração é
-feita. Classes divergentes, handlers incompatíveis e itens órfãos exigem decisão humana e não recebem
-correção automática.
+If the buffer changes after the preview, application fails with `precondition_failed` and makes no
+change. Root class mismatches, incompatible handlers, and orphan items require human judgment and do
+not receive automatic fixes.
 
-## Recuperação
+## Recovery
 
-- `form_unavailable`: abra um form no Designer.
-- `resource_limit`: reduza o tamanho do DFM ou da unit para menos de 2 MiB.
-- `fix_unavailable`: execute novamente a auditoria e confira código e nome; o achado pode não ser
-  corrigível automaticamente.
-- `precondition_failed`: o buffer mudou; descarte a preview e prepare outra a partir do estado atual.
+- `form_unavailable`: open a form in the Designer.
+- `resource_limit`: reduce the DFM or unit below 2 MiB.
+- `fix_unavailable`: rerun the audit and check the code and name; the finding might not support an
+  automatic fix.
+- `precondition_failed`: the buffer changed; discard the preview and prepare another from current state.

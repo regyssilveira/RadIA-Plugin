@@ -857,6 +857,7 @@ if ($Package) {
         -Recurse
     Copy-Item -LiteralPath ".\LICENSE" -Destination $stagingRoot
     Copy-Item -LiteralPath ".\README.md" -Destination $stagingRoot
+    Copy-Item -LiteralPath ".\README.pt-BR.md" -Destination $stagingRoot
 
     $manifestFiles = @(
         Get-ChildItem -LiteralPath $stagingRoot -Recurse -File |

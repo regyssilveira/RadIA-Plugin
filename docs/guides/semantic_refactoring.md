@@ -1,129 +1,125 @@
-# Refatoração semântica segura
+# Safe semantic refactoring
 
-O RadIA localiza e renomeia símbolos Delphi pela identidade do índice semântico, não por substituição
-textual global. Isso evita alterar comentários, strings, código condicional inativo ou homônimos de
-outras units.
+RadIA finds and renames Delphi symbols by semantic-index identity instead of global text replacement.
+This avoids changing comments, strings, inactive conditional code, or homonyms from other units.
 
-## Localizar referências
+## Find references
 
-Peça no chat para localizar os usos de um símbolo ou execute `FindSymbolReferences`. Quando houver
-homônimos, informe a unit. O resultado apresenta arquivo, linha e coluna e pode ser aberto com
-`NavigateToFile`. Ocorrências incertas são marcadas como candidatas e não são tratadas como exatas.
+Ask chat to find a symbol's usages or run `FindSymbolReferences`. Supply the unit when homonyms exist.
+The result includes file, line, and column and can be opened with `NavigateToFile`. Uncertain occurrences
+are marked as candidates and are never treated as exact silently.
 
-## Consultar a hierarquia de tipos
+## Inspect a type hierarchy
 
-Peça no chat pela hierarquia de uma classe, interface, record ou helper, ou execute
-`GetTypeHierarchy`. A ferramenta retorna o tipo solicitado, seus ancestrais e descendentes com a
-profundidade de cada relação. Tipos herdados de RTL, VCL, FMX ou bibliotecas que não pertencem ao
-projeto permanecem visíveis como externos, mesmo quando não estão indexados.
+Ask chat for the hierarchy of a class, interface, record, or helper, or run `GetTypeHierarchy`. The
+tool returns the requested type, its ancestors, and its descendants with each relationship depth.
+Types inherited from RTL, VCL, FMX, or libraries outside the project remain visible as external even
+when they are not indexed.
 
-Quando duas units declaram tipos com o mesmo nome, informe `unit`. O RadIA interrompe a consulta em
-vez de escolher silenciosamente um homônimo. Essa leitura é segura e não modifica arquivos.
+When two units declare types with the same name, supply `unit`. RadIA stops instead of silently
+choosing a homonym. This query is read-only and never changes files.
 
 ```text
 /tool GetTypeHierarchy {"type":"TMainForm","unit":"Main"}
 ```
 
-## Renomear um símbolo
+## Rename a symbol
 
-1. `PrepareRenameSymbol` recebe `symbol`, `newName` e, quando necessário, `unit`.
-2. O RadIA rejeita nomes inválidos, palavras reservadas, símbolos ambíguos e referências que mudaram
-   depois da indexação.
-3. A ferramenta prepara um preview único para todas as units e DFMs confirmadas. Arquivos UTF-8
-   fechados também são lidos sem exigir que o usuário os abra manualmente.
-4. Revise o preview e aprove `ApplyMultiFilePatch`. A aplicação exige consentimento de escrita
-   reversível e revalida o hash de cada arquivo antes de qualquer alteração.
-5. Se uma escrita falhar, as anteriores são compensadas. Para desfazer depois da aplicação, use
-   `RevertMultiFilePatch`.
+1. `PrepareRenameSymbol` accepts `symbol`, `newName`, and `unit` when required.
+2. RadIA rejects invalid names, reserved words, ambiguous symbols, and references that changed after
+   indexing.
+3. The tool prepares one preview for all confirmed units and DFMs. Closed UTF-8 files are read without
+   requiring the user to open them manually.
+4. Review the preview and approve `ApplyMultiFilePatch`. Application requires reversible-write consent
+   and revalidates every file hash before changing anything.
+5. If one write fails, earlier writes are compensated. Use `RevertMultiFilePatch` to undo an applied
+   rename.
 
-DFMs binários não são alterados diretamente em disco. Abra o form no Delphi para disponibilizar sua
-representação editável ou converta-o para DFM textual antes da renomeação. O RadIA falha de forma
-segura quando não consegue obter conteúdo textual completo.
+Binary DFMs are not edited directly on disk. Open the form in Delphi to expose an editable
+representation or convert it to textual DFM before renaming. RadIA fails safely when complete textual
+content is unavailable.
 
-## Exemplo
+## Example
 
 ```text
 /tool PrepareRenameSymbol {"symbol":"SaveButtonClick","newName":"HandleSaveClick","unit":"Main"}
 ```
 
-O retorno contém `previewId`, arquivos afetados e quantidade de substituições confirmadas. Nenhuma
-mutação ocorre durante a preparação.
+The result contains the `previewId`, affected files, and confirmed replacement count. Preparation never
+mutates the workspace.
 
-### Renomear um membro em toda a hierarquia
+### Rename a member across its hierarchy
 
-Quando um método possui declaração ancestral e overrides, peça explicitamente para renomear o membro
-em toda a hierarquia. O RadIA relaciona apenas tipos indexados, compara a assinatura sem confundir
-diretivas como `virtual` e `override` e reúne declarações, implementações e usos exatos no mesmo preview.
+When a method has an ancestor declaration and overrides, explicitly request a hierarchy-wide member
+rename. RadIA relates indexed types only, compares signatures without confusing directives such as
+`virtual` and `override`, and combines declarations, implementations, and exact usages in one preview.
 
 ```text
 /tool PrepareRenameSymbol {"symbol":"Execute","newName":"Run","container":"TBaseWorker","unit":"Worker","includeHierarchy":true}
 ```
 
-Se houver overloads, informe também `signature` com a assinatura exata. Tipo homônimo, ancestral não
-qualificado ambíguo, overload sem assinatura, referência candidata ou arquivo alterado interrompem a
-preparação. O retorno inclui `hierarchySymbolCount`; a aplicação e a reversão continuam sendo feitas por
-`ApplyMultiFilePatch` e `RevertMultiFilePatch`.
+For overloads, also supply the exact `signature`. A homonymous type, ambiguous unqualified ancestor,
+overload without a signature, candidate reference, or changed file stops preparation. The result includes
+`hierarchySymbolCount`; application and rollback still use `ApplyMultiFilePatch` and
+`RevertMultiFilePatch`.
 
-## Alterar a assinatura de uma rotina
+## Change a routine signature
 
-Use `PrepareChangeSignature` quando precisar adicionar, remover, renomear, reordenar ou alterar
-parâmetros de uma procedure, function, constructor ou destructor. A ferramenta usa a identidade
-canônica da rotina para reunir declaração e implementação e só modifica chamadas que o índice
-semântico consegue comprovar.
+Use `PrepareChangeSignature` to add, remove, rename, reorder, or change parameters of a procedure,
+function, constructor, or destructor. The tool uses the routine's canonical identity to join its
+declaration and implementation and changes only calls proven by the semantic index.
 
-Informe:
+Supply:
 
-- `symbol`: nome simples da rotina;
-- `oldSignature`: assinatura atual completa;
-- `newSignature`: assinatura desejada completa;
-- `unit` e `container`: filtros recomendados para métodos e homônimos;
-- `mappings`: pares `oldName`/`newName` que preservam a identidade de parâmetros renomeados ou
-  reordenados;
-- `bindings`: pares `parameterName`/`expression` para cada parâmetro novo obrigatório.
+- `symbol`: the routine's simple name;
+- `oldSignature`: its complete current signature;
+- `newSignature`: the desired complete signature;
+- `unit` and `container`: recommended filters for methods and homonyms;
+- `mappings`: `oldName`/`newName` pairs that preserve parameter identity across renames and reorders;
+- `bindings`: `parameterName`/`expression` pairs for every new required parameter.
 
 ```text
 /tool PrepareChangeSignature {"symbol":"Execute","unit":"Worker","container":"TWorker","oldSignature":"procedure Execute(const AValue: Integer);","newSignature":"procedure Execute(const AInput: Integer; const ATrace: Boolean);","mappings":[{"oldName":"AValue","newName":"AInput"}],"bindings":[{"parameterName":"ATrace","expression":"False"}]}
 ```
 
-O resultado é somente um preview multiarquivo. Revise e aprove `ApplyMultiFilePatch`; use
-`RevertMultiFilePatch` para desfazer. O RadIA bloqueia a preparação quando encontra referência
-ambígua, chamada sem lista explícita de argumentos, argumento removido com possível efeito colateral,
-arquivo incompleto, limite de referências ou conteúdo alterado depois da indexação. Nesses casos,
-desambigue ou ajuste a chamada indicada e repita a operação; nenhuma alteração parcial é aplicada.
+The result is a multi-file preview only. Review and approve `ApplyMultiFilePatch`; use
+`RevertMultiFilePatch` to undo it. RadIA blocks preparation on ambiguous references, calls without an
+explicit argument list, removed arguments with possible side effects, incomplete files, reference
+limits, or content changed since indexing. Disambiguate or adjust the reported call and retry; no
+partial change is applied.
 
-## Extrair um método
+## Extract a method
 
-Selecione no editor um bloco completo dentro da implementação de um método e peça para extrair esse
-bloco, ou execute:
+Select a complete block inside a method implementation and ask RadIA to extract it, or run:
 
 ```text
 /tool PrepareExtractMethod {"methodName":"CalculateTotal"}
 ```
 
-O RadIA encontra automaticamente a rotina que contém a seleção, localiza sua declaração na classe e
-infere os parâmetros de entrada, `const`, `var` e `out`. A preparação substitui o bloco por uma chamada,
-adiciona a declaração junto ao método original e cria a implementação antes dele, sempre em um único
-preview transacional. Revise e aprove `ApplyMultiFilePatch`; use `RevertMultiFilePatch` para restaurar
-exatamente o conteúdo anterior.
+RadIA automatically finds the routine containing the selection, locates its class declaration, and
+infers input, `const`, `var`, and `out` parameters. Preparation replaces the block with a call, adds the
+declaration beside the original method, and creates the implementation before it as one transactional
+preview. Review and approve `ApplyMultiFilePatch`; use `RevertMultiFilePatch` to restore the exact
+previous content.
 
-A operação é bloqueada quando a seleção é ambígua, atravessa fluxo de controle, usa `Result`, contém
-saídas antecipadas, está fora de um método de classe, depende de tipo local implícito ou quando o nome
-solicitado já existe. O bloqueio não modifica o arquivo e informa a precondição que precisa ser corrigida.
+The operation is blocked when the selection is ambiguous, crosses control flow, uses `Result`, contains
+early exits, is outside a class method, depends on an implicit local type, or requests an existing name.
+A blocked operation changes no file and reports the precondition that must be corrected.
 
-## Mover um tipo entre units
+## Move a type between units
 
-Use `PrepareMoveType` para mover uma classe, interface, record ou helper de nível superior para outra
-unit já pertencente ao projeto:
+Use `PrepareMoveType` to move a top-level class, interface, record, or helper to another unit that already
+belongs to the project:
 
 ```text
-/tool PrepareMoveType {"symbol":"TWorker","destinationFile":"D:\Projeto\Worker.pas"}
+/tool PrepareMoveType {"symbol":"TWorker","destinationFile":"D:\Project\Worker.pas"}
 ```
 
-A ferramenta resolve uma identidade semântica única, move a declaração e todas as implementações de
-métodos pertencentes ao tipo, transporta dependências de `uses` e atualiza somente consumidores
-confirmados pelo índice. O retorno é um preview multiarquivo: a preparação não grava nada. Revise e
-aprove `ApplyMultiFilePatch`; use `RevertMultiFilePatch` para restaurar exatamente todos os arquivos.
+The tool resolves one semantic identity, moves the declaration and every method implementation owned by
+the type, carries required `uses` dependencies, and updates only consumers confirmed by the index. The
+result is a multi-file preview; preparation writes nothing. Review and approve `ApplyMultiFilePatch`, and
+use `RevertMultiFilePatch` to restore every file exactly.
 
-O RadIA bloqueia tipos associados a DFM ou recursos, buffers incompletos, destino homônimo, rotina local
-ambígua, dependência privada da implementação de origem, referência candidata e qualquer ciclo detectado
-no grafo completo de `uses` da interface. Corrija a precondição informada e prepare novamente.
+RadIA blocks types associated with DFM or resources, incomplete buffers, a homonymous destination, an
+ambiguous local routine, a private source-implementation dependency, candidate references, and every
+cycle found in the complete interface `uses` graph. Correct the reported precondition and prepare again.

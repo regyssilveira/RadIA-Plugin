@@ -1,142 +1,141 @@
-# Assistência inline e Fill-in-the-Middle
+# Inline assistance and Fill-in-the-Middle
 
-Este documento descreve a assistência inline disponível no RadIA. O motor, a captura explícita e o
-overlay visual estão conectados à Open Tools API.
+This document describes the inline assistance available in RadIA.
+The engine, explicit capture, and first visual overlay are now connected to the Open Tools API.
 
-## Objetivo
+## Goal
 
-O motor Fill-in-the-Middle (FIM) recebe o código antes e depois do cursor, o arquivo, a linguagem,
-o símbolo atual e um contexto explícito do projeto. O provider deve retornar somente o trecho que
-falta no cursor.
+The Fill-in-the-Middle (FIM) engine receives code before and after the cursor, file, language,
+current symbol, and explicit project context. The provider must return only the missing cursor
+content.
 
-O RadIA não altera o buffer enquanto apresenta uma sugestão. A escrita ocorre apenas quando o
-usuário aceita a sugestão inteira ou a próxima palavra.
+RadIA does not mutate the buffer while presenting a suggestion. A write occurs only when the user
+accepts the whole suggestion or the next word.
 
-## Fluxo do motor
+## Engine flow
 
-1. A integração observa primeiro somente arquivo, linha e coluna e espera o cursor ficar estável.
-   Somente então captura prefixo, sufixo, revisão do buffer e contexto autorizado.
-2. O contexto é limitado antes de sair da IDE.
-3. Uma mudança de posição cancela a solicitação anterior e reinicia o debounce antes de reler a unit.
-4. O cache local evita chamadas repetidas para o mesmo contexto.
-5. A resposta perde cercas Markdown, sobreposição com o sufixo e conteúdo acima do limite.
-6. A entrega ocorre somente se a geração e a revisão ainda forem atuais.
-7. Alternativas distintas permanecem associadas ao mesmo contexto e podem ser percorridas.
-8. A camada visual exibe a sugestão selecionada e um painel compacto sem tocar no buffer.
+1. The IDE integration first observes only file, line, and column and waits for a stable cursor.
+   Only then does it capture prefix, suffix, buffer revision, and authorized context.
+2. Context is limited before leaving the IDE.
+3. A position change cancels the previous request and restarts debounce before rereading the unit.
+4. A local cache avoids repeated calls for the same context.
+5. Markdown fences, suffix overlap, and over-limit content are removed from the response.
+6. Delivery occurs only while generation and revision are current.
+7. Distinct alternatives remain attached to the same context and can be browsed.
+8. The visual layer shows the selected suggestion and a compact panel without touching the buffer.
 
-Quando há um símbolo no cursor, o worker de completion consulta o índice semântico para acrescentar
-declarações e membros resolvidos por herança. A consulta não ocorre durante a captura OTA na thread da
-IDE. Se o processo semântico estiver indisponível, o pedido continua com o contexto limitado da unit;
-o editor permanece responsivo e o Ghost Text continua utilizável.
+When a symbol is under the cursor, the completion worker queries the semantic index to append
+declarations and inheritance-resolved members. The query does not run during OTA capture on the IDE
+thread. If the semantic process is unavailable, the request continues with bounded unit context; the
+editor remains responsive and Ghost Text remains available.
 
-O observador leve impede que cada evento de idle ou movimento do cursor releia e analise a unit
-inteira. Arquivo, linha e coluna iguais não iniciam outro diagnóstico; arquivos excluídos também são
-memorizados para a posição atual. Depois do debounce configurado, a captura completa ocorre uma vez.
-Se o cursor mudar durante a captura ou durante a resposta, o resultado obsoleto é descartado.
+The lightweight observer prevents every idle event or cursor movement from rereading and analyzing
+the complete unit. An unchanged file, line, and column do not start another diagnostic; excluded
+files are also remembered for the current position. Full capture happens once after the configured
+debounce. If the cursor changes during capture or response delivery, the stale result is discarded.
 
-Quando o cursor está após um acesso a membro, como `Form.Sa`, o RadIA consulta primeiro o índice
-estrutural local. A busca filtra o prefixo, resolve membros herdados, remove duplicidades e limita a
-20 candidatos. Uma continuação inequívoca é exibida imediatamente sem chamar o provider. Resultado
-vazio, ambíguo ou indisponível segue automaticamente para a rota FIM já configurada. Uma nova edição
-cancela tanto a espera local quanto a remota; o status de rota informa `local semantic`, quantidade
-de candidatos e latência quando essa rota é usada.
+When the cursor follows member access, such as `Form.Sa`, RadIA queries the local structural index
+first. The search filters the prefix, resolves inherited members, removes duplicates, and limits the
+result to 20 candidates. An unambiguous continuation is displayed immediately without calling the
+provider. Empty, ambiguous, or unavailable results automatically continue through the configured FIM
+route. A new edit cancels both local and remote waits; route status reports `local semantic`, candidate
+count, and latency when that route is used.
 
-Essa sugestão pertence ao overlay de Ghost Text. Ela não adiciona candidatos nem substitui o popup
-nativo do CodeInsight. Consulte [Inteligência semântica no editor](../reference/semantic_intelligence.md)
-para distinguir todas as superfícies, formas de acionamento e limites medidos.
+This suggestion belongs to the Ghost Text overlay. It does not add candidates to or replace the
+native CodeInsight popup. See [Semantic intelligence in the editor](../reference/semantic_intelligence.md)
+to distinguish every surface, activation path, and measured boundary.
 
-A resolução local nunca trata uma lista vazia como resposta silenciosa. O motor identifica o símbolo
-solicitado e retorna estado, motivo, origem e alternativas estruturais. Nomes curtos encontrados em mais
-de uma unit são marcados como `short-name-ambiguous`; nesse caso nenhuma sugestão local é aplicada e o
-fluxo segue para o fallback. Contêiner inexistente, prefixo sem correspondência e contrato já satisfeito
-possuem motivos distintos, também expostos pelo diagnóstico profundo.
+Local resolution never treats an empty list as a silent answer. The engine returns the requested symbol's
+status, reason, origin, and structural alternatives. Short names found in more than one unit are reported as
+`short-name-ambiguous`; no local suggestion is applied and the flow continues through fallback. A missing
+container, a prefix with no match, and an already satisfied contract have distinct reasons that are also
+available to the deep diagnostic.
 
-## Localizar referências pelo agente
+## Finding references through the agent
 
-Peça, por exemplo, **“localize todas as referências de `TMainForm`”**. O agente usa
-`FindSymbolReferences`, que pesquisa o índice local e retorna declarações e usos confirmados em
-Pascal e DFM com arquivo, linha e coluna. O resultado é somente leitura; para abrir uma ocorrência,
-o agente usa `NavigateToFile` com a posição retornada.
+Ask, for example, **“find every reference to `TMainForm`.”** The agent uses
+`FindSymbolReferences`, which searches the local index and returns confirmed Pascal and DFM
+declarations and usages with file, line, and column. The result is read-only; the agent uses
+`NavigateToFile` with the returned position to open an occurrence.
 
-Se o mesmo nome representar símbolos diferentes, o RadIA não escolhe silenciosamente: informa as
-units disponíveis e solicita a unit desejada. Ocorrências que exigiriam inferência não comprovada,
-como uma chamada por variável cujo tipo não foi resolvido, ficam fora do resultado confirmado. Elas
-só aparecem com `includeCandidates=true`, identificadas como candidatas e nunca como certeza.
+When the same name denotes different symbols, RadIA does not choose silently: it reports the available
+units and requires the intended unit. Occurrences that need unproven inference, such as a call through
+a variable whose type was not resolved, stay outside the confirmed result. They appear only with
+`includeCandidates=true`, clearly marked as candidates rather than facts.
 
-Comentários, strings e código desativado por diretivas condicionais não são referências. Alterações
-em buffers abertos, units ou formulários invalidam e reconstroem as ocorrências locais sem enviar
-código pela rede.
+Comments, strings, and conditionally inactive code are not references. Changes to open buffers, units,
+or forms invalidate and rebuild local occurrences without sending code over the network.
 
-## Painel de alternativas
+## Alternatives panel
 
-Depois de escolher **Solicitar uma alternativa**, o RadIA mantém a sugestão anterior em vez de
-substituí-la silenciosamente. Com duas ou mais respostas distintas, o editor mostra até três
-alternativas em um painel compacto abaixo da linha ativa. A opção selecionada usa a cor de seleção
-da IDE e continua aparecendo como Ghost Text completo.
+After **Request an alternative**, RadIA keeps the previous suggestion instead of silently replacing
+it. With two or more distinct responses, the editor displays up to three alternatives in a compact
+panel below the active line. The selected option uses the IDE selection color and remains visible as
+complete Ghost Text.
 
-Use **Próxima sugestão** ou **Sugestão anterior** para comparar respostas. **Aceitar toda a
-sugestão** e **Aceitar somente a próxima palavra** sempre operam sobre a alternativa destacada.
-Editar o buffer, trocar de arquivo ou rejeitar a completion elimina todo o conjunto, evitando que
-uma resposta pertencente a uma revisão antiga seja aplicada.
+Use **Next Inline Suggestion** or **Previous Inline Suggestion** to compare responses. **Accept the
+entire suggestion** and **Accept only the next word** always operate on the highlighted alternative.
+Editing the buffer, changing files, or rejecting completion clears the complete set, preventing a
+response from an old revision from being applied.
 
-## Rota FIM dedicada e fallback
+## Dedicated FIM route and fallback
 
-O Ghost Text possui um contrato próprio, separado do chat. O RadIA consulta a capability do
-provider em tempo de execução; não presume suporte pelo nome do modelo.
+Ghost Text has its own contract, separate from chat. RadIA checks provider capability at runtime;
+it does not infer support from a model name.
 
-- **Ollama:** usa `POST /api/generate` com `prompt` e `suffix` separados.
-- **LM Studio:** usa `POST /v1/completions` com `prompt` e `suffix` separados.
-- **Demais providers:** usam explicitamente o fallback de completion tradicional, com o contexto
-  FIM delimitado no prompt.
+- **Ollama:** uses `POST /api/generate` with separate `prompt` and `suffix` fields.
+- **LM Studio:** uses `POST /v1/completions` with separate `prompt` and `suffix` fields.
+- **Other providers:** explicitly use traditional completion fallback with delimited FIM context in
+  the prompt.
 
-Se uma rota dedicada falhar, o RadIA tenta o fallback tradicional para a mesma solicitação. Uma
-mudança de arquivo, revisão, cursor, projeto ou jornada cancela o pedido anterior; resposta obsoleta
-não pode chegar ao overlay.
+If a dedicated route fails, RadIA tries traditional fallback for the same request. Changing the
+file, revision, cursor, project, or journey cancels the previous request; a stale response cannot
+reach the overlay.
 
-O provider e modelo vêm primeiro de `AutocompleteProvider` e `AutocompleteModel`, quando essas
-preferências existirem; caso contrário, usam o provider e modelo globais ativos. A seleção é
-aplicada somente ao pedido inline e não altera a configuração global.
+Provider and model come first from `AutocompleteProvider` and `AutocompleteModel` when those
+preferences exist; otherwise they use the active global provider and model. Selection applies only
+to the inline request and does not mutate global settings.
 
-Para inspecionar a última decisão, use **Rad IA > Show Inline Completion Route Status** no menu do
-editor ou **Ferramentas > RadIA > Rad IA Inline Completion Route Status**. O diálogo informa rota dedicada ou
-fallback, provider, modelo, latência local e motivo do fallback. O mesmo diagnóstico é registrado
-no log sem incluir prefixo, sufixo ou conteúdo sugerido.
+To inspect the latest decision, use **Rad IA > Show Inline Completion Route Status** in the editor
+menu or **Tools > RadIA > Rad IA Inline Completion Route Status**. The dialog reports dedicated route or
+fallback, provider, model, local latency, and fallback reason. The same diagnostic is logged without
+prefix, suffix, or suggested content.
 
-Use **Rad IA > Show Semantic Editor Context** no menu do editor ou **Ferramentas > RadIA > Rad IA Semantic Editor
-Context** para conferir antes da solicitação os metadados limitados compartilhados entre Ghost Text,
-ações contextuais e agente: unit ativa, símbolo no cursor, imports e declarações próximas. A inspeção
-é somente leitura e não altera o buffer. Quando uma ação como explicar, testar ou procurar bugs é
-acionada pelo menu, esse mesmo contexto acompanha o trecho selecionado ou a unit ativa.
+Use **Rad IA > Show Semantic Editor Context** in the editor menu or **Tools > RadIA > Rad IA Semantic Editor
+Context** to inspect the bounded metadata shared by Ghost Text, contextual actions, and the agent
+before a request: active unit, symbol at the cursor, imports, and nearby declarations. Inspection is
+read-only and does not change the buffer. When an action such as explain, test, or find bugs is
+triggered from the menu, the same context accompanies the selected code or active unit.
 
-## Ações disponíveis no menu do editor
+## Editor menu actions
 
-| Ação | Atalho padrão |
+| Action | Default shortcut |
 |---|---|
-| Solicitar sugestão | `Ctrl+Alt+Espaço` |
-| Aceitar toda a sugestão | `Ctrl+Alt+Direita` |
-| Aceitar somente a próxima palavra | `Ctrl+Alt+Baixo` |
-| Solicitar uma alternativa | `Ctrl+Alt+]` |
-| Próxima sugestão armazenada | `Ctrl+Alt+Shift+PageDown` |
-| Sugestão armazenada anterior | `Ctrl+Alt+Shift+PageUp` |
-| Rejeitar a sugestão | `Ctrl+Alt+Backspace` |
-| Aceitar revisão na linha atual | `Ctrl+Alt+Enter` |
-| Rejeitar revisão na linha atual | `Ctrl+Alt+R` |
-| Próximo bloco de revisão | `Ctrl+Alt+PageDown` |
-| Bloco de revisão anterior | `Ctrl+Alt+PageUp` |
-| Editar bloco no cursor | `Ctrl+Alt+E` |
-| Explicar bloco no cursor | `Ctrl+Alt+I` |
-| Aplicar revisão resolvida | `Ctrl+Alt+A` |
-| Descartar sessão de revisão | `Ctrl+Alt+Delete` |
+| Request suggestion | `Ctrl+Alt+Space` |
+| Accept the entire suggestion | `Ctrl+Alt+Right` |
+| Accept only the next word | `Ctrl+Alt+Down` |
+| Request an alternative | `Ctrl+Alt+]` |
+| Next stored suggestion | `Ctrl+Alt+Shift+PageDown` |
+| Previous stored suggestion | `Ctrl+Alt+Shift+PageUp` |
+| Reject the suggestion | `Ctrl+Alt+Backspace` |
+| Accept review at the current line | `Ctrl+Alt+Enter` |
+| Reject review at the current line | `Ctrl+Alt+R` |
+| Next review block | `Ctrl+Alt+PageDown` |
+| Previous review block | `Ctrl+Alt+PageUp` |
+| Edit block at cursor | `Ctrl+Alt+E` |
+| Explain block at cursor | `Ctrl+Alt+I` |
+| Apply resolved review | `Ctrl+Alt+A` |
+| Discard review session | `Ctrl+Alt+Delete` |
 
-O submenu também oferece **Show Inline Completion Route Status**, sem atalho padrão, para explicar
-como a última sugestão foi executada.
+The submenu also offers **Show Inline Completion Route Status**, with no default shortcut, to
+explain how the latest suggestion was executed.
 
-Os atalhos aparecem no submenu **Rad IA** do menu contextual do editor. O primeiro pedido de cada
-sessão informa qual contexto será enviado e exige consentimento explícito.
+The shortcuts appear in the **Rad IA** submenu of the editor context menu. The first request in
+each session explains which context will be sent and requires explicit consent.
 
-Os atalhos são bindings parciais nativos da Open Tools API e funcionam diretamente no editor, sem
-abrir o menu contextual. Para alterá-los, abra **Rad IA > Settings > Editor Assistance** e edite
-**Inline shortcuts** usando o formato:
+The shortcuts are native Open Tools API partial bindings and work directly in the editor without
+opening the context menu. To change them, open **Rad IA > Settings > Editor Assistance** and edit
+**Inline shortcuts** using this format:
 
 ```text
 request=Ctrl+Alt+Space; accept=Ctrl+Alt+Right;
@@ -149,89 +148,87 @@ reviewEdit=Ctrl+Alt+E; reviewExplain=Ctrl+Alt+I;
 reviewApply=Ctrl+Alt+A; reviewClear=Ctrl+Alt+Delete
 ```
 
-As ações obrigatórias são `request`, `accept`, `nextWord`, `alternative` e `reject`. Navegação entre
-respostas usa `completionNext` e `completionPrevious`. Os atalhos padrão evitam `Ctrl+Shift+Cima`
-e `Ctrl+Shift+Baixo`, preservando a navegação nativa do editor Delphi. Terminal e
-decisões de revisão usam `terminal`, `reviewAccept`, `reviewReject`, `reviewNext`, `reviewPrevious`,
-`reviewEdit`, `reviewExplain`, `reviewApply` e `reviewClear`; perfis antigos recebem os atalhos padrão
-automaticamente. Consulte a [revisão por bloco](block_reviews.md) para entender marcadores, cores,
-transações e navegação. O RadIA não
-salva perfis incompletos, teclas inválidas ou atalhos duplicados. A configuração é recarregada ao
-voltar ao editor, sem reiniciar a IDE. Se o keymap ativo do Delphi já possuir o mesmo atalho, o
-comando existente permanece prioritário e o conflito é registrado no log do RadIA.
+The required actions are `request`, `accept`, `nextWord`, `alternative`, and `reject`. Alternative
+navigation uses `completionNext` and `completionPrevious`. The default shortcuts avoid
+`Ctrl+Shift+Up` and `Ctrl+Shift+Down`, preserving Delphi's native editor navigation. Terminal and
+review decisions use `terminal`, `reviewAccept`, `reviewReject`, `reviewNext`, `reviewPrevious`,
+`reviewEdit`, `reviewExplain`, `reviewApply`, and `reviewClear`; legacy profiles receive the default
+shortcuts automatically. See [block-level review](block_reviews.md) for markers, colors,
+transactions, and navigation. RadIA does
+not save incomplete profiles, invalid keys, or duplicate shortcuts. The profile reloads after
+returning to the editor, without restarting the IDE. If the active Delphi keymap already owns a
+shortcut, the existing command keeps priority and RadIA records the conflict in its log.
 
-## Diagnóstico visual local
+## Local visual diagnostic
 
-O menu **Tools** e o submenu **Rad IA** do editor oferecem **Preview Rad IA Ghost Text
-Diagnostic**. A ação:
+The **Tools** menu and the editor **Rad IA** submenu provide **Preview Rad IA Ghost Text
+Diagnostic**. The action:
 
-- usa o buffer e a posição reais do editor;
-- apresenta duas linhas locais pelo mesmo controller e overlay da sugestão normal;
-- não chama provider, não envia contexto e não exige conexão;
-- não altera o buffer antes do aceite;
-- pode ser rejeitada ou aceita pelos mesmos atalhos configurados pelo usuário.
+- uses the real editor buffer and cursor position;
+- presents two local lines through the same controller and overlay as a regular suggestion;
+- does not call a provider, transmit context, or require a connection;
+- does not mutate the buffer before acceptance;
+- can be rejected or accepted through the same user-configured shortcuts.
 
-O log registra separadamente a preparação e a pintura efetiva, incluindo apenas quantidade de
-linhas e nome do arquivo. O conteúdo do buffer e da sugestão nunca entra nessa evidência. Assim, o
-diagnóstico diferencia uma ação apenas disparada de um overlay realmente processado pela pintura
-OTA.
+The log records preparation and actual painting separately, including only the line count and file
+name. Buffer and suggestion contents never enter this evidence. The diagnostic can therefore
+distinguish an invoked action from an overlay actually processed by the OTA paint cycle.
 
-## Assistência contínua e escopo
+## Continuous assistance and scope
 
-A assistência contínua nasce desligada. Para ativá-la, abra **Rad IA > Settings > Editor
-Assistance** e marque **Enable ghost text (inline completion)**. O próprio texto da opção informa que
-um contexto limitado do buffer ativo será enviado ao provider selecionado.
+Continuous assistance is disabled by default. To enable it, open **Rad IA > Settings > Editor
+Assistance** and select **Enable ghost text (inline completion)**. The option itself explains that a
+bounded context from the active buffer will be sent to the selected provider.
 
-Na mesma seção é possível configurar:
+The same section configures:
 
-- atraso de inatividade entre 250 e 5000 milissegundos;
-- linguagens excluídas, separadas por ponto e vírgula;
-- fragmentos de nome ou path de arquivo excluídos;
-- fragmentos de nome ou path de projeto excluídos.
+- an idle delay between 250 and 5000 milliseconds;
+- excluded languages separated by semicolons;
+- excluded file-name or path fragments;
+- excluded project-name or path fragments.
 
-As alterações passam a valer sem reiniciar a IDE. O menu contextual também oferece
-**Pause/Resume Inline Completion for Session**. A pausa de sessão não altera a preferência
-persistida e volta ao estado normal quando a IDE é reiniciada.
+Changes take effect without restarting the IDE. The context menu also provides
+**Pause/Resume Inline Completion for Session**. Session pause does not modify the persisted
+preference and returns to its normal state when the IDE restarts.
 
-No modo contínuo, o RadIA usa a API moderna `INTACodeEditorEvents` para observar o ciclo de pintura
-e detectar revisões do editor; não existe polling periódico de conteúdo. Um snapshot só é
-solicitado quando arquivo, revisão ou posição do cursor mudam. Contextos bloqueados pela política
-não chegam ao provider.
+Continuous mode uses the modern `INTACodeEditorEvents` API to observe paint cycles and editor
+revisions; it does not periodically poll content. A snapshot is requested only when the file,
+revision, or cursor position changes. Policy-blocked contexts never reach the provider.
 
-## Segurança e privacidade
+## Security and privacy
 
-- O contexto do projeto é um campo explícito do pedido, não uma coleta oculta.
-- Prefixo, sufixo e contexto possuem limites independentes da janela total do modelo.
-- Uma solicitação cancelada não pode publicar uma resposta atrasada.
-- O aceite deve validar a revisão capturada antes de inserir texto.
-- Arquivo, hash da revisão, linha e coluna precisam continuar idênticos no momento do aceite.
-- Após o aceite parcial, a view devolve um novo snapshot ao controller antes de manter o restante.
-- Providers locais e remotos usam o mesmo contrato e as mesmas regras de cancelamento.
-- A preferência contínua utiliza uma chave nova e segura, desligada por padrão; configurações
-  antigas de autocomplete não concedem consentimento implicitamente.
+- Project context is an explicit request field, not hidden collection.
+- Prefix, suffix, and context are bounded independently of the model context window.
+- A cancelled request cannot publish a late response.
+- Acceptance must validate the captured revision before inserting text.
+- File, revision hash, line, and column must still match at acceptance time.
+- After partial acceptance, the view returns a new snapshot before the controller keeps the remainder.
+- Local and remote providers share the same contract and cancellation rules.
+- Continuous preference uses a new safe key that is disabled by default; old autocomplete
+  settings do not grant consent implicitly.
 
-## Componentes implementados
+## Implemented components
 
-- `TRadIAInlineCompletionContext`: contexto FIM e chave estável de cache.
-- `TRadIAInlineCompletionOptions`: debounce e limites.
-- `IRadIAInlineCompletionProvider`: abstração para modelos locais e remotos.
-- `IRadIADedicatedFimProvider`: capability opcional para uma rota FIM nativa do provider.
-- `TRadIAFimCapabilityDiscovery`: seleção por contrato, sem heurística de nome de modelo.
-- `TRadIAFimDiagnostic`: rota, provider, modelo, latência e motivo de fallback da última execução.
-- `TRadIAServiceInlineCompletionProvider`: adaptador para o provider ativo do RadIA.
-- `TRadIAInlineCompletionController`: cache, cancelamento, saneamento e ações de aceite.
-- `TRadIAInlineGhostLayout`: separação determinística de sugestões em linhas virtuais.
-- `IRadIAInlineCompletionView`: fronteira que impede o motor de escrever diretamente no editor.
-- `TRadIAOTAInlineCompletionSession`: captura OTA, validação otimista, inserção e Ghost Text.
+- `TRadIAInlineCompletionContext`: FIM context and stable cache key.
+- `TRadIAInlineCompletionOptions`: debounce and limits.
+- `IRadIAInlineCompletionProvider`: abstraction for local and remote models.
+- `IRadIADedicatedFimProvider`: optional capability for a provider-native FIM route.
+- `TRadIAFimCapabilityDiscovery`: contract-based selection without model-name heuristics.
+- `TRadIAFimDiagnostic`: route, provider, model, latency, and fallback reason for the latest run.
+- `TRadIAServiceInlineCompletionProvider`: adapter for the active RadIA provider.
+- `TRadIAInlineCompletionController`: cache, cancellation, sanitization, and acceptance actions.
+- `TRadIAInlineGhostLayout`: deterministic multiline virtual-overlay layout.
+- `IRadIAInlineCompletionView`: boundary preventing the engine from writing directly to the editor.
+- `TRadIAOTAInlineCompletionSession`: OTA capture, optimistic validation, insertion, and Ghost Text.
 
-## Estado da integração
+## Integration status
 
-O fluxo OTA manual e a captura contínua opt-in estão conectados. Ambos capturam somente o buffer
-ativo, resolvem o símbolo vigente a partir da linha do cursor e incluem metadados básicos do projeto.
-Sugestões multilinha são separadas em overlays virtuais sem modificar o buffer. A primeira linha
-começa na coluna do cursor; continuações visíveis usam uma faixa após o texto real para não
-encobrir código existente. Linhas que ultrapassam o fim do arquivo são desenhadas abaixo da última
-linha lógica. O aceite total preserva todas as quebras, e o aceite parcial atualiza o snapshot antes
-de manter o restante. A integração é validada no Delphi 12 Win32 e no Delphi 13 Win32/IDE64. O smoke
-abre uma unit real, confirma o editor pelo MCP e exige preparação, pintura OTA, aceite, um único undo
-restaurando o snapshot e rejeição limpa. Os resultados detalhados pertencem ao pipeline, não a `docs`.
+The manual OTA flow and opt-in continuous capture are connected. Both capture only the active
+buffer, resolve the current symbol from the cursor line, and include basic project metadata.
+Multiline suggestions are split into virtual overlays without changing the buffer. The first line
+starts at the cursor; visible continuation lines use a lane after real text to avoid covering code,
+and rows beyond end-of-file render below the final logical line. Full acceptance preserves every
+line break, while partial acceptance refreshes the snapshot before keeping the remainder. The
+integration is validated on Delphi 12 Win32 and Delphi 13 Win32/IDE64. Smoke testing opens a real
+unit, confirms the editor through MCP, and requires preparation, OTA painting, acceptance, one undo
+restoring the snapshot, and clean rejection. Detailed results belong in the pipeline, not in `docs`.

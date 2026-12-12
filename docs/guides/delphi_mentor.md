@@ -1,16 +1,16 @@
-# Mentor Delphi
+# Delphi mentor
 
-O Mentor Delphi adapta a explicação ao nível do usuário sem transformar código do projeto em material
-didático persistente. Selecione um trecho no editor e peça a explicação no chat ou execute
-`ExplainSelectedDelphiCode` com um dos perfis:
+The Delphi mentor adapts explanations to the user's level without turning project code into retained
+learning material. Select code in the editor and ask from chat, or run `ExplainSelectedDelphiCode` with
+one of these profiles:
 
-- `beginner`: apresenta sintaxe, ownership, comportamento em runtime e um próximo passo seguro;
-- `cross-language`: compara o trecho com conceitos de linguagens gerenciadas e destaca diferenças;
-- `experienced`: concentra-se em contratos, lifetime, framework, compilador e trade-offs.
+- `beginner`: introduces syntax, ownership, runtime behavior, and one safe next step;
+- `cross-language`: compares the selection with managed-language concepts and highlights differences;
+- `experienced`: focuses on contracts, lifetime, framework integration, compiler constraints, and tradeoffs.
 
-A resposta identifica ownership, VCL/FMX, vínculo DFM/FMX e packages, anexando regras curadas com
-citações estáveis. A seleção é limitada a 12.000 caracteres, usada somente na resposta corrente e
-nunca gravada pelo Mentor (`retained: false`).
+The response detects ownership, VCL/FMX, DFM/FMX linkage, and packages, attaching curated rules with
+stable citations. Selection is limited to 12,000 characters, used only for the current response, and
+never stored by the mentor (`retained: false`).
 
-Sem seleção, a ferramenta recusa a execução em vez de capturar implicitamente o arquivo inteiro. O
-perfil é informado a cada chamada; ele não cria histórico nem preferência oculta.
+Without a selection, the tool rejects execution instead of implicitly capturing the whole file. The
+profile is supplied for every call and creates no hidden history or preference.

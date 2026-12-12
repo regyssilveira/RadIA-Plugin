@@ -1,224 +1,223 @@
-# Terminal acoplável
+# Attachable terminal
 
-Quando uma jornada está vinculada no chat, o cabeçalho do terminal mostra o mesmo identificador,
-projeto e estado de atividade. A autorização do comando usa essa identidade sem enviar o histórico
-do chat ou a saída anterior. Veja [Contexto compartilhado](shared_journey_context.md).
+When a journey is linked in chat, the terminal header shows the same identifier, project, and
+activity state. Command authorization uses that identity without submitting chat history or previous
+output. See [Shared context](shared_journey_context.md).
 
-O RadIA inclui um terminal nativo acoplável à IDE. Ele está disponível nos três targets
-oficiais: Delphi 12 Win32, Delphi 13 Win32 e Delphi 13 IDE64.
+RadIA includes a native terminal that can be plugged into the IDE. It is available on all three targets
+official: Delphi 12 Win32, Delphi 13 Win32 and Delphi 13 IDE64.
 
-## Aparência e legibilidade
+## Appearance and readability
 
-O texto e o fundo padrão da saída acompanham o tema claro ou escuro da IDE. Trocar o tema
-redesenha o conteúdo existente e preserva a seleção e a rolagem, sem reiniciar a sessão.
-Cores ANSI explícitas dos programas são preservadas; se um programa impuser cores com pouco
-contraste, ajuste o tema ou as cores do próprio programa.
+Default output text and background follow the light or dark IDE theme. Changing the theme
+redraws existing content and preserves selection and scrolling without restarting the session.
+Explicit program ANSI colors are preserved; if a program forces low-contrast colors, adjust
+the program theme or colors.
 
 
-## Como abrir
+## How to open
 
-Existem quatro formas equivalentes:
+There are four equivalent forms:
 
-1. Clique no botão **>_ Terminal** no cabeçalho do chat.
-2. Digite `/terminal` no chat e envie o comando.
-3. Use **Ferramentas > RadIA > Rad IA Terminal**.
-4. Pressione o atalho configurado. O padrão é `Ctrl+Alt+T`.
+1. Click the **>_Terminal** button in the chat header.
+2. Type `/terminal` in chat and send the command.
+3. Use **Tools > RadIA > Rad IA Terminal**.
+4. Press the configured shortcut. The default is `Ctrl+Alt+T`.
 
-O botão e o comando chamam a mesma ação nativa. O terminal não é inserido dentro do WebView2:
-ele usa um painel VCL próprio, registrado pela Open Tools API como janela acoplável.
+The button and command call the same native action. The terminal is not inserted inside WebView2:
+it uses its own VCL panel, registered by the Open Tools API as a dockable window.
 
-Internamente, transporte ConPTY, emulação VT e renderer VCL são camadas independentes. A UI usa
-`IRadIATerminalEmulator`, sem conhecer o parser ou tipos de terceiros. O núcleo nativo atual fica
-atrás dessa interface, permitindo evolução e fallback sem alterar sessões, consentimento ou docking.
+Internally, ConPTY transport, VT emulation, and the VCL renderer are independent layers. The UI uses
+`IRadIATerminalEmulator` without knowing the parser or third-party types. The current native core is
+behind that interface, allowing evolution and fallback without changing sessions, consent, or docking.
 
-## Configuração do atalho
+## Shortcut configuration
 
-Abra **Rad IA > Settings > Security & Privacy** e localize **RadIA shortcuts**. O perfil contém
-pares `ação=atalho` separados por ponto e vírgula:
+Open **Rad IA > Settings > Security & Privacy** and locate **RadIA shortcuts**. The profile contains
+`action=shortcut` pairs separated by semicolons:
 
 ```text
 request=Ctrl+Alt+Space; accept=Ctrl+Alt+Right; nextWord=Ctrl+Alt+Down; alternative=Ctrl+Alt+]; reject=Ctrl+Alt+Backspace; terminal=Ctrl+Alt+T
 ```
 
-Altere somente o valor de `terminal` para escolher outro binding. Os atalhos precisam ser válidos
-e únicos dentro do perfil. A configuração é validada antes de ser salva, evitando que o terminal
-conflite com aceitar, rejeitar ou solicitar uma sugestão inline.
+Change only the value of `terminal` to choose another binding. Shortcuts must be valid
+and unique within the profile. The configuration is validated before being saved, preventing the terminal from
+conflicts with accepting, rejecting, or requesting an inline suggestion.
 
-Perfis salvos por versões anteriores, ainda sem a entrada `terminal`, continuam válidos e recebem
-automaticamente o padrão `Ctrl+Alt+T`.
+Profiles saved by previous versions, without the `terminal` entry, remain valid and receive
+automatically defaults to `Ctrl+Alt+T`.
 
-## Recursos
+## Features
 
-- sessões simultâneas em abas independentes;
-- perfis fixos para Windows PowerShell e Command Prompt;
-- perfil para Git Bash quando a instalação do Git for Windows estiver no `PATH`;
-- perfis para Codex, Claude, Gemini e GitHub Copilot somente quando o executável for detectado;
-- abertura direta de qualquer perfil detectado, sem exigir comando ou prompt inicial;
-- diretório de trabalho baseado na pasta do projeto Delphi ativo;
-- execução interativa por ConPTY, com fallback para pipes;
-- entrada contínua para responder prompts de processos ativos;
-- modo de entrada direta, restrito ao campo do terminal, para enviar teclas a aplicações interativas;
-- drag and drop de arquivos e pastas com inserção de caminhos entre aspas, sem execução automática;
-- colagem de arquivos e imagens da área de transferência, com confirmação e PNG temporário para imagens;
-- captura incremental de stdout e stderr;
-- ANSI SGR com cores normais, brilhantes, 256 cores e true color para texto e fundo;
-- negrito, itálico, sublinhado, vídeo inverso e reset seletivo de atributos;
-- alternate screen com restauração do conteúdo e cursor da tela principal;
-- bracketed paste negociado pelo processo;
-- cliques de mouse em aplicações que habilitam rastreamento SGR;
-- hyperlinks OSC 8 identificáveis, abertos por duplo clique após consentimento;
-- movimentação de cursor, retorno de carro, limpeza de linha e tela;
-- redimensionamento automático da pseudo-console;
-- Unicode por canais UTF-8 com decodificação contínua entre blocos de leitura;
-- largura visual correta para CJK, emoji e marcas combinantes;
-- reflow ao redimensionar, preservando quebras de linha explícitas;
-- operações TUI de inserir, excluir e apagar caracteres, inclusive com sequências VT fragmentadas;
-- regiões de rolagem, inserção e exclusão de linhas e reverse index para aplicações TUI;
-- gráficos textuais com box-drawing, blocos Unicode, Braille e cores ANSI/RGB;
-- histórico persistente dos últimos 200 comandos;
-- busca reversa incremental com `Ctrl+R`;
-- snippets para build, testes e Git;
-- paleta pesquisável e deduplicada sobre snippets e histórico, aberta com `Ctrl+P`;
-- reconhecimento de diagnósticos Delphi nos formatos `arquivo.pas(linha,coluna)` e
-  `arquivo.pas:linha:coluna`;
-- navegação da linha reconhecida para o editor por duplo clique ou **Open error**;
-- envio de somente um diagnóstico estruturado e sanitizado ao chat por **Send to chat**;
-- cancelamento da árvore completa de processos;
-- timeout máximo de 30 minutos por comando;
-- encerramento isolado de cada aba.
+- simultaneous sessions in independent tabs;
+- fixed profiles for Windows PowerShell and Command Prompt;
+- profile for Git Bash when the Git for Windows installation is in `PATH`;
+- profiles for Codex, Claude, Gemini and GitHub Copilot only when the executable is detected;
+- direct startup of any detected profile without requiring an initial command or prompt;
+- working directory based on the active Delphi project folder;
+- interactive execution by ConPTY, with fallback to pipes;
+- continuous input to respond to prompts from active processes;
+- direct input mode, scoped to the terminal field, for sending keys to interactive applications;
+- file and folder drag and drop with quoted path insertion and no automatic execution;
+- clipboard files and images, with confirmation and a temporary PNG for images;
+- incremental capture of stdout and stderr;
+- ANSI SGR with normal, bright, 256-color, and true-color foregrounds and backgrounds;
+- bold, italic, underline, inverse video, and selective attribute reset;
+- alternate screen with restoration of primary content and cursor;
+- bracketed paste negotiated by the process;
+- mouse clicks for applications that enable SGR tracking;
+- identifiable OSC 8 hyperlinks opened by double-click after consent;
+- cursor movement, carriage return, line and screen cleaning;
+- automatic resizing of the pseudo-console;
+- Unicode over UTF-8 channels with streaming decoding across read boundaries;
+- correct display width for CJK, emoji, and combining marks;
+- reflow on resize while preserving explicit line breaks;
+- TUI insert, delete, and erase character operations, including fragmented VT sequences;
+- scrolling regions, line insertion and deletion, and reverse index for TUI applications;
+- text charts using box drawing, Unicode blocks, Braille, and ANSI/RGB colors;
+- persistent history of the last 200 commands;
+- incremental reverse search with `Ctrl+R`;
+- snippets for build, tests and Git;
+- searchable and deduplicated palette over snippets and history, opened with `Ctrl+P`;
+- recognition of Delphi diagnostics in `file.pas(line,column)` and `file.pas:line:column` formats;
+- navigation from a recognized line to the editor by double-click or **Open error**;
+- handoff of only one structured and sanitized diagnostic to chat with **Send to chat**;
+- cancellation of the complete process tree;
+- maximum timeout of 30 minutes per command;
+- isolated closure of each flap.
 
-## Fluxo de uso
+## Usage flow
 
-1. Abra um projeto na IDE.
-2. Abra o terminal por botão, `/terminal`, menu ou atalho.
-3. Use **New terminal** para criar outra sessão.
-4. Escolha o shell da aba ativa.
-5. Para abrir o shell ou CLI diretamente, deixe o campo vazio e clique em **Start**.
-6. Para enviar uma entrada inicial, digite um comando ou prompt e clique em **Run**.
-7. Com a sessão ativa, use o teclado diretamente no painel. O campo **Send** continua disponível
-   como alternativa para enviar uma linha completa.
-8. Use **Stop** para cancelar o processo e seus subprocessos.
-9. Use **Close terminal** para remover somente a aba ativa.
+1. Open a project in the IDE.
+2. Open the terminal by button, `/terminal`, menu or shortcut.
+3. Use **New terminal** to create another session.
+4. Choose the active tab shell.
+5. To open the shell or CLI directly, leave the field empty and click **Start**.
+6. To send initial input, enter a command or prompt and click **Run**.
+7. While the session is active, type directly in the terminal panel. **Send** remains available as
+   an accessible alternative for sending a complete line.
+8. Use **Stop** to cancel the process and its subprocesses.
+9. Use **Close terminal** to remove only the active tab.
 
-Para recuperar um comando sem usar o mouse, digite parte dele e pressione `Ctrl+R`. Pressione
-novamente para percorrer ocorrências mais antigas. Uma edição manual reinicia a busca.
+To recall a command without using the mouse, type part of the command and press `Ctrl+R`. press
+again to scroll through older occurrences. A manual edit restarts the search.
 
-### Entrada direta, arquivos e imagens
+### Direct input, files, and images
 
-Depois que uma sessão ConPTY é iniciada, **Direct input** fica disponível. Quando ativado, as teclas
-digitadas no campo de comando são enviadas imediatamente ao processo, incluindo setas, Home, End,
-Page Up, Page Down, Insert, Delete, teclas de função, Ctrl e Alt. O modo é desligado ao sair do campo
-ou quando o processo termina. Ele não altera o editor, o chat nem os atalhos globais da IDE.
+After a ConPTY session starts, **Direct input** becomes available. While enabled, keys typed in the
+command field are sent immediately to the process, including arrows, Home, End, Page Up, Page Down,
+Insert, Delete, function keys, Ctrl, and Alt. The mode turns off when focus leaves the field or the
+process ends. It does not change the editor, chat, or global IDE shortcuts.
 
-Arrastar arquivos ou pastas para a saída insere seus caminhos, sempre entre aspas, no campo de
-comando. O RadIA não executa o texto inserido. Durante a entrada direta, o envio requer confirmação
-e não acrescenta Enter. `Ctrl+V` segue a mesma regra para arquivos copiados.
+Dropping files or folders on the output inserts their paths, always quoted, into the command field.
+RadIA does not execute the inserted text. During direct input, sending requires confirmation and
+does not append Enter. `Ctrl+V` follows the same rule for copied files.
 
-Ao colar uma imagem, o RadIA pede confirmação, limita a imagem a 10 MB e cria um PNG em
-`%TEMP%\RadIA\TerminalUploads`. O caminho é inserido como qualquer outro arquivo e o temporário é
-removido ao fechar a aba. O conteúdo da imagem não é enviado ao chat nem gravado no histórico.
+When an image is pasted, RadIA asks for confirmation, limits the image to 10 MB, and creates a PNG
+under `%TEMP%\RadIA\TerminalUploads`. Its path is inserted like any other file, and the temporary
+file is removed when the tab closes. Image content is not sent to chat or stored in history.
 
-### Abrir e analisar um erro de compilação
+### Open and analyze a compiler error
 
-Selecione uma linha de diagnóstico na saída, ou apenas posicione o cursor nela. Use **Open error**
-para abrir arquivo, linha e coluna no editor. Um duplo clique sobre a mesma linha executa a mesma
-ação. O RadIA aceita somente arquivos Delphi (`.pas`, `.dpr`, `.dpk` e `.dfm`) pertencentes ao
-projeto aberto; caminhos externos e texto sem posição reconhecível são recusados.
+Select a diagnostic line in the output, or place the caret on it. Use **Open error** to open its file,
+line, and column in the editor. Double-clicking the same line performs the same action. RadIA accepts
+only Delphi files (`.pas`, `.dpr`, `.dpk`, and `.dfm`) that belong to the open project; external paths
+and text without a recognized position are rejected.
 
-Use **Send to chat** para preparar a análise no chat. O RadIA não envia o buffer inteiro do terminal:
-somente arquivo, posição e mensagem reconhecidos são estruturados, limitados em tamanho e submetidos
-ao redator central de credenciais. O terminal permanece aberto para continuar a correção e o build.
+Use **Send to chat** to prepare an analysis in chat. RadIA does not submit the complete terminal
+buffer: only the recognized file, position, and message are structured, size-bounded, and passed
+through the central credential redactor. The terminal stays open so the correction and build can
+continue.
 
-Para procurar por finalidade ou pelo próprio texto do comando, pressione `Ctrl+P` no campo de
-comando. Digite na caixa **Command palette** e selecione um resultado identificado como
-`[snippet]` ou `[history]`. A paleta elimina duplicidades: quando um snippet e o histórico possuem
-o mesmo comando, a versão documentada do snippet aparece uma única vez.
+To search by purpose or by the command text itself, press `Ctrl+P` in the search field.
+command. Type in the **Command palette** box and select a result labeled
+`[snippet]` or `[history]`. The palette eliminates duplicates: when a snippet and history have
+the same command, the documented version of the snippet appears only once.
 
-## Unicode, resize e aplicações TUI
+## Unicode, resize, and TUI applications
 
-O transporte ConPTY mantém bytes UTF-8 incompletos até a próxima leitura. Assim, um emoji ou
-ideograma dividido pelo Windows entre dois blocos não vira o caractere de substituição. A tela
-trabalha com a largura exibida: CJK e emoji ocupam duas colunas; uma marca combinante é anexada ao
-caractere anterior sem avançar o cursor.
+The ConPTY transport retains incomplete UTF-8 bytes until the next read. An emoji or ideograph split
+by Windows across two blocks therefore does not become a replacement character. The screen uses
+display width: CJK and emoji occupy two columns, while a combining mark joins the previous character
+without advancing the cursor.
 
-Ao estreitar ou ampliar o painel, linhas quebradas automaticamente são reorganizadas para a nova
-largura. Quebras enviadas pelo processo continuam sendo quebras reais. O emulador também mantém
-estado entre blocos para CSI e OSC e atende movimentação/salvamento do cursor, limpeza de tela e
-linha, SGR, inserção (`ICH`), exclusão (`DCH`) e apagamento (`ECH`) de caracteres. Cores de 256
-posições e true color preservam texto e fundo. Negrito, itálico, sublinhado e vídeo inverso são
-renderizados de forma independente.
+When the panel becomes narrower or wider, automatically wrapped lines are rearranged for the new
+width. Line breaks emitted by the process remain hard breaks. The emulator also preserves CSI and OSC
+state across blocks and supports cursor movement/save, screen and line erase, SGR, character insertion
+(`ICH`), deletion (`DCH`), and erasure (`ECH`). The 256-color and true-color modes preserve foreground
+and background. Bold, italic, underline, and inverse video are rendered independently.
 
-Aplicações TUI podem ativar a alternate screen com `1047` ou `1049`; ao sair, conteúdo e cursor da
-tela principal são restaurados. O terminal envolve a entrada com bracketed paste apenas após o
-processo habilitar `2004`. Cliques são enviados no protocolo SGR somente quando o processo habilita
-um modo de rastreamento (`1000`, `1002` ou `1003`) e o protocolo `1006`.
+TUI applications may enable the alternate screen with `1047` or `1049`; leaving it restores the
+primary content and cursor. Input is wrapped as bracketed paste only after the process enables `2004`.
+Clicks are sent with the SGR protocol only after a tracking mode (`1000`, `1002`, or `1003`) and
+protocol `1006` have been enabled.
 
-Gráficos construídos com caracteres de caixa, blocos, Braille Unicode, cores ANSI, 256 cores ou
-true color são renderizados pelo terminal. O cursor visual acompanha a posição informada pela TUI.
+Charts made from box-drawing characters, blocks, Unicode Braille, ANSI colors, 256 colors, or true
+color are rendered by the terminal. The visual caret follows the cursor position reported by the TUI.
 
-Links OSC 8 aparecem sublinhados. Dê duplo clique para solicitar autorização e abrir somente URI
-`http`, `https` ou `mailto`; outros esquemas são recusados. A autorização é solicitada em toda
-abertura e utiliza a mesma política central do restante do RadIA.
+OSC 8 links appear underlined. Double-click one to request authorization and open an `http`, `https`,
+or `mailto` URI; other schemes are rejected. Authorization is requested for every opening through
+the same central policy used by the rest of RadIA.
 
-Aplicações que exigem recursos ainda não emulados, como gráficos sixel, imagens inline ou protocolos
-de mouse diferentes de SGR, continuam executando, mas podem apresentar saída simplificada. Nesse
-caso, abra a aplicação em seu terminal externo preferido; o RadIA não altera nem bloqueia o processo.
+Applications requiring features not yet emulated, such as sixel graphics, inline images, or mouse
+protocols other than SGR, continue to run but may show simplified output. Open them in your preferred
+external terminal when needed; RadIA does not modify or block the process.
 
-## Segurança e privacidade
+## Security and privacy
 
-O terminal executa exatamente o perfil selecionado e, quando preenchido, o comando informado pelo
-usuário. Ele não ativa modo agente nem
-adiciona opções autônomas aos CLIs. O histórico é salvo em
-`%APPDATA%\RadIA\terminal-history.json` e contém somente perfil, comando, horário e código de saída.
-Stdout, stderr, tokens e credenciais não são persistidos pelo histórico.
+The terminal runs exactly the selected profile and, when present, the command entered by the user.
+It does not activate agent mode or
+adds standalone options to CLIs. History is saved in
+`%APPDATA%\RadIA\terminal-history.json` and contains only profile, command, time and exit code.
+Stdout, stderr, tokens and credentials are not persisted by history.
 
-O log operacional registra apenas contadores e capacidades da sessão: redimensionamentos,
-sequências não reconhecidas, uso da entrada direta, quantidade de itens arrastados e imagens
-temporárias. Teclas, comandos, conteúdo da tela e caminhos nunca fazem parte dessas métricas.
+Operational logs contain only session counters and capabilities: resize count, unrecognized
+sequences, direct-input usage, dropped-item count, and temporary-image count. Keys, commands,
+screen content, and paths are never included in these metrics.
 
-Antes de iniciar um processo, o terminal solicita autorização à mesma política de execução usada
-pelo chat, MCP e modo agente. **Allow once**, **Allow for session**, **Deny** e **Cancel** possuem a
-mesma semântica em todas essas superfícies. Uma permissão de sessão é limitada ao projeto e pode
-ser removida em **Security & Consent > Revoke session permissions**. Autorizações são registradas
-no mesmo log auditável das ferramentas, com remoção de segredos antes da persistência.
+Before starting a process, the terminal requests authorization from the same execution policy used
+via chat, MCP and agent mode. **Allow once**, **Allow for session**, **Deny** and **Cancel** have the
+same semantics on all these surfaces. A session permission is limited to the project and can
+be removed in **Security & Consent > Revoke session permissions**. Authorizations are registered
+in the same auditable log as the tools, with secrets removed before persistence.
 
-O pedido identifica **Terminal** como origem, preserva a jornada e o projeto nos campos corretos e
-usa o diálogo nativo independente do painel. Os argumentos são sanitizados antes de aparecerem.
+The request identifies **Terminal** as its source, preserves journey and project in the correct
+fields, and uses the panel-independent native dialog. Arguments are redacted before display.
 
-O diretório de trabalho e o identificador do projeto ativo compõem o escopo da autorização. Em um
-perfil de IA, os caminhos MCP configurados para aquele cliente também entram no contexto auditado;
-o terminal não lê nem grava o conteúdo dos arquivos MCP durante essa etapa.
+The working directory and active project identifier make up the authorization scope. In a
+AI profile, the MCP paths configured for that client also enter the audited context;
+the terminal does not read or write the contents of the MCP files during this step.
 
-Os perfis de IA reutilizam o catálogo do CLI Manager. Assim, o terminal não mantém uma segunda
-lista de nomes ou caminhos: somente CLIs realmente detectados são apresentados. Executáveis
-`.cmd` e `.bat` são iniciados com segurança pelo Command Prompt; executáveis nativos são chamados
-diretamente. O texto digitado torna-se o prompt ou comando inicial do CLI selecionado. Quando o
-campo está vazio, somente o executável é iniciado em modo interativo. Essa sessão não é adicionada
-ao histórico e não possui timeout automático; ela termina ao sair da CLI, clicar em **Stop**, fechar
-a aba ou encerrar a IDE.
+AI profiles reuse the CLI Manager catalog. Therefore, the terminal does not maintain a second
+list of names or paths: only actually detected CLIs are presented. Executables
+`.cmd` and `.bat` are safely launched from Command Prompt; native executables are called
+directly. The text you enter becomes the initial prompt or command for the selected CLI. When the
+field is empty, only the executable starts in interactive mode. That session is not added to history
+and has no automatic timeout; it ends when the CLI exits, **Stop** is clicked, the tab closes, or the
+IDE exits.
 
-Cada execução recebe um Job Object do Windows. Cancelar a execução, fechar a aba, descarregar o
-plugin ou encerrar a IDE finaliza o processo principal e seus filhos. Atualizações visuais são
-enfileiradas na thread principal e ignoradas quando o painel já não existe.
+Each execution receives a Windows Job Object. Cancel execution, close the tab, download the
+plugin or terminating the IDE terminates the main process and its children. Visual updates are
+queued on the main thread and ignored when the panel no longer exists.
 
-## Docking e foco
+## Docking and focusing
 
-O host nativo cria o frame e conecta toda a hierarquia de parents antes de solicitar foco. Isso
-evita o erro `Control TEdit has no parent window` observado ao abrir o terminal durante a criação
-do painel no Delphi 13. O foco é aplicado de forma adiada apenas quando:
+The native host creates the frame and connects the entire hierarchy of parents before requesting focus. That
+prevents the `Control TEdit has no parent window` error seen when opening the terminal during creation
+of the panel in Delphi 13. Focus is applied deferred only when:
 
-- o formulário está visível e possui handle;
-- o campo de comando possui parent e handle válidos;
-- a janela do campo está visível e habilitada.
+- the form is visible and has a handle;
+- the command field has a valid parent and handle;
+- the field window is visible and enabled.
 
-A própria IDE persiste posição, tamanho, visibilidade e estado acoplado.
+The IDE itself persists position, size, visibility, and coupled state.
 
-## Evidência
+## Evidence
 
-A matriz automatizada é executada no pipeline de validação. O smoke exige geometria
-útil, entrada e saída, os controles **New terminal**, **Close terminal**, **Run**, **Stop**,
-**Clear**, **Open error** e **Send to chat**, os cinco rótulos acessíveis, pelo menos 13 pontos
-navegáveis por Tab, dois perfis e uma
-paleta não vazia. A matriz vigente cobre exclusivamente Delphi 12 Win32, Delphi 13 Win32 e Delphi
-13 IDE64, todos com o catálogo atual de 213 ferramentas. Evidências detalhadas ficam fora de `docs`
-somente como registro histórico.
+The automated matrix runs in the validation pipeline. Smoke requires useful
+geometry, input and output, the **New terminal**, **Close terminal**, **Run**, **Stop**, **Clear**,
+**Open error**, and **Send to chat** controls, the five accessible labels, at least 13 navigable
+points per Tab, two profiles and one
+non-empty palette. The current matrix exclusively covers Delphi 12 Win32, Delphi 13 Win32 and Delphi
+13 IDE64, all with the current catalog of 213 tools. Detailed evidence remains outside `docs` as
+historical record.

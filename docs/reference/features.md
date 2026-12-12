@@ -1,143 +1,143 @@
-# Recursos e Funcionalidades do Rad IA
+# Rad IA Features and Capabilities
 
-Este é o inventário detalhado das funcionalidades integradas ao **RadIA**, com categoria, descrição
-e status. Para descobrir o produto por área e acessar os respectivos guias de uso, comece pela
-referência canônica [Tudo que o RadIA pode fazer](capabilities.md).
+This is the detailed inventory of features integrated into **RadIA**, including category,
+description, and status. To discover the product by area and open the corresponding usage guides,
+start with the canonical reference [Everything RadIA can do](capabilities.md).
 
-Este inventário complementa o mapa de capacidades; ele não o substitui como ponto de entrada para
-usuários. A disponibilidade exata de tools depende da instalação e do contexto atuais e deve ser
-consultada com `/tools`.
+This inventory complements the capability map; it does not replace it as the user entry point.
+Exact tool availability depends on the current installation and context and must be checked with
+`/tools`.
 
 ---
 
-## Tabela Completa de Recursos
+## Complete Feature Checklist
 
-As ferramentas de geração segura também incluem **Geração de `API.md`** revisável e **Gerador de mocks** para
-interfaces indexadas. Ambos usam preview determinístico, recusam sobrescrita e exigem consentimento para aplicar
-ou registrar arquivos no projeto.
+Safe generation tools also include reviewable **`API.md` generation** and a **Mock generator** for indexed
+interfaces. Both use deterministic previews, refuse overwrites, and require consent to apply or register files
+in the project.
 
-O diagnóstico inclui **Trace multiarquivo e importadores MadExcept/EurekaLog**, com confiança e navegação por
-frame, sem modificar o projeto.
+Diagnostics include **Cross-unit traces and MadExcept/EurekaLog importers**, with confidence and navigation per
+frame and no project mutation.
 
-O **Painel de gerenciamento do cache** mostra uso do cache local de respostas e oferece limpeza seletiva ou
-completa mediante confirmação, explicando que as entradas serão reconstruídas sob demanda.
+The **Cache management panel** shows local response-cache usage and offers selective or complete confirmed
+cleanup, explaining that entries are rebuilt on demand.
 
-A **Revisão automática ao salvar** pode ser habilitada no menu RadIA. A análise limitada ocorre em background e
-publica achados descartáveis na revisão inline, sem modificar o arquivo salvo.
+**Automatic review on save** can be enabled from the RadIA menu. Bounded analysis runs in the background and
+publishes dismissible inline findings without changing the saved file.
 
-O **Clean Uses** prepara uma preview semântica conservadora, preserva cláusulas condicionais, units com
-initialization/finalization e imports fora do projeto, e usa os patches reversíveis existentes para aplicação.
+**Clean Uses** prepares a conservative semantic preview, preserves conditional clauses, units with
+initialization/finalization, and imports outside the project, and applies through existing reversible patches.
 
-| Recurso | Categoria | Descrição | Status |
+| Feature | Category | Description | Status |
 | :--- | :--- | :--- | :--- |
-| **Smart SQL Optimizer** | Integração | Analisador e otimizador de strings de consultas SQL integrado diretamente ao menu contextual do editor do Delphi. | ✅ Concluído |
-| **Scan Compiler & OS Warnings** | Integração | Varredura de código em busca de warnings do compilador Delphi, problemas de thread-safety e vazamentos de recursos (handles GDI). | ✅ Concluído |
-| **Chat Lateral Acoplável** | Chat UX | Painel integrado à IDE rodando WebView2 com suporte a Markdown e Pascal highlight. | ✅ Concluído |
-| **Entrada Orientada a Objetivos** | Chat UX | Tela inicial que começa por entender, corrigir, criar ou depurar, mantém a plataforma completa visível e prepara o pedido sem envio automático. | ✅ Concluído |
-| **Tema Integrado à IDE** | Chat UX | Adaptação Dark/Light ao tema do Delphi, incluindo Mountain Mist como light, scrollbar e blocos de código consistentes. | ✅ Concluído |
-| **Atalhos de Teclado** | Chat UX | Atalho `Ctrl + Enter` para enviar prompts e `Enter` para quebra de linha. | ✅ Concluído |
-| **Persistência de Layout** | Chat UX | O desktop nativo restaura o dock; visibilidade real e geometria flutuante preservam a escolha do usuário entre layouts da IDE. | ✅ Concluído |
-| **Streaming de Respostas** | Chat UX | Respostas incrementais token a token (SSE) nos provedores OpenAI, Gemini, Claude e Ollama. | ✅ Concluído |
-| **Múltiplas Sessões de Chat** | Chat UX | Criação, renomeação, exclusão e isolamento de conversas em barra lateral retrátil (bloqueadas durante requisições ativas). | ✅ Concluído |
-| **Histórico de Chat Persistente** | Chat UX | Salvamento automático em JSON e restauração sob demanda das sessões anteriores de chat. | ✅ Concluído |
-| **Histórico de Prompts (↑/↓)** | Chat UX | Navegação rápida pelos prompts enviados anteriormente usando as setas do teclado. | ✅ Concluído |
-| **Cancelamento de Requisições** | Chat UX | Permite abortar chamadas ativas de IA de forma assíncrona com botão stop e bloqueia ações de sessão durante processamento. | ✅ Concluído |
-| **Fila de Continuações** | Chat UX | Permite escrever, enfileirar, editar ou limpar até cinco mensagens durante uma resposta, sem antecipá-las no histórico. | ✅ Concluído |
-| **Exportação de Conversa** | Chat UX | Botão para salvar histórico nos formatos Markdown (.md) ou HTML autônomo com Prism.js. | ✅ Concluído |
-| **Templates de Prompt** | Chat UX | Biblioteca de templates rápidos de prompt com substituição de código e o comando `/template`. | ✅ Concluído |
-| **Slash Commands Dinâmicos** | Chat UX | Mapeamento dinâmico de templates para comandos de barra (ex: `/createprojectarch`), sincronizados e autocompletados no WebView2. | ✅ Concluído |
-| **Doctor e Status do RadIA** | Diagnóstico | `/doctor` verifica prontidão e recomenda a próxima ação; `/status` inventaria configuração e disponibilidade sem expor credenciais. | ✅ Concluído |
-| **Assistente CLI/MCP** | Integração | Detecta, explica, solicita consentimento, instala ou configura, valida e oferece fallback manual completo sem exigir reinício da IDE. | ✅ Concluído |
-| **Rotas explícitas de execução** | Chat UX | Separa modo Chat/Agent, orquestração RadIA native e CLI direto, mostrando rota, transporte e credencial efetivos. | ✅ Concluído |
-| **Recomendação por intenção** | Chat UX | Reconhece criação, build, testes e diagnóstico localmente; permite confirmar, revisar ou continuar no chat e mantém somente contadores locais sanitizados. | ✅ Concluído |
-| **Painel de problemas unificado** | Chat UX | Reúne achados de build, DUnitX, cobertura, memória, DFM/PAS, threads e revisão com filtros, navegação e ações revisáveis. | ✅ Concluído |
-| **Validação unificada de código Delphi** | Inteligência | Consolida regras nativas, Check do compilador, DelphiLint isolado e Sonar em achados navegáveis; quick fixes viram previews consentidos e reversíveis. | ✅ Concluído |
-| **Refatoração de hierarquia** | Inteligência | Renomeia de forma coordenada membros compatíveis entre ancestral, overrides e usos exatos, bloqueando overloads e relações ambíguas antes do preview reversível. | ✅ Concluído |
-| **ChatGPT Pro via Codex CLI** | Provedor | Usa a sessão e a cota ChatGPT/Codex tanto como transporte do provider nativo quanto na execução CLI direta; API Key permanece separada. | ✅ Concluído |
-| **Cópia universal de texto** | Chat UX | Oferece cópia para respostas, JSON, resultados de tools e demais payloads textuais, preservando o conteúdo original. | ✅ Concluído |
-| **Ajuda integrada** | Chat UX | `/help` resume capacidades e abre os guias públicos no navegador padrão. | ✅ Concluído |
-| **Jornadas DEXT conversacionais** | Projetos | Coleta requisitos ausentes em várias mensagens, preserva o contexto e gera APIs minimalistas ou com controllers. | ✅ Concluído |
-| **Skills e Templates Declarativos** | Extensibilidade | Manifesto schema 2 com hot reload, autocomplete e permissão mínima `chat.prompt`. | ✅ Concluído |
-| **Aliases Declarativos de Tools** | Extensibilidade | Schema 3 registra aliases seguros no chat e MCP, herdando risco, schemas e consentimento da tool interna. | ✅ Concluído |
-| **Workflows Declarativos** | Extensibilidade | Schema 5 encadeia até 16 tools internas com risco herdado, limites e policy central por etapa, sem shell arbitrário. | ✅ Concluído |
-| **Recursos Declarativos Empacotados** | Extensibilidade | Schema 6 e envelope `.radiaext` v3 transportam referências, conhecimento, templates e assets com hash, rollback e remoção transacional. | ✅ Concluído |
-| **Captura Visual Runtime** | Debugger | Captura a janela autorizada antes e depois de um cenário real, sanitiza imagens e liga a timeline aos eventos efetivos da sessão. | ✅ Concluído |
-| **Renderização de Código do Editor no Chat** | Chat UX | Prompts enviados pelo menu do editor preservam blocos fenced Markdown com realce Pascal também em mensagens do usuário. | ✅ Concluído |
-| **Backup de Templates** | Chat UX | Exportação e importação transacional em JSON de templates com validação estrutural de esquema e opção de mesclagem na UI. | ✅ Concluído |
-| **Google Gemini** | Provedor | Integração BYOK com descoberta dinâmica e fallback documentado de modelos atuais. | ✅ Concluído |
-| **OpenAI ChatGPT** | Provedor | Integração por API Key e ChatGPT Pro via Codex, com descoberta dinâmica e fallback atual. | ✅ Concluído |
-| **Login Híbrido (Web Login)**| Provedor | Permite alternar entre BYOK (API Keys) ou Login Web (Plus/Pro) para OpenAI e Gemini. | ❌ Removido (v0.0.29) |
-| **Anthropic Claude** | Provedor | Integração BYOK com descoberta dinâmica e fallback documentado de modelos atuais. | ✅ Concluído |
-| **DeepSeek** | Provedor | Suporte nativo aos modelos DeepSeek Chat e Reasoning via chaves próprias (BYOK). | ✅ Concluído |
-| **Groq** | Provedor | Suporte nativo aos modelos Llama, Mixtral e Gemma na nuvem ultrarrápida da Groq via chaves próprias (BYOK). | ✅ Concluído |
-| **OpenRouter** | Provedor | Suporte nativo ao OpenRouter com streaming SSE, carregamento de modelos dinâmico e integração completa. | ✅ Concluído |
-| **GitHub Copilot Nativo** | Provedor | Suporte oficial direto à nuvem do Copilot com Device Flow integrado e importação de chaves do VS Code em um clique. | ✅ Concluído |
-| **Azure OpenAI** | Provedor | Suporte nativo ao Azure OpenAI para compliance de TI corporativo, com URL de endpoint, deployment name e versão da API configuráveis. | ✅ Concluído |
-| **Alibaba Qwen** | Provedor | Suporte nativo aos modelos Alibaba Qwen (ModelStudio/DashScope) via chaves próprias (BYOK). | ✅ Concluído |
-| **Mistral AI** | Provedor | Suporte nativo aos modelos Mistral AI (Codestral, Mistral Large) via chaves próprias (BYOK). | ✅ Concluído |
-| **AWS Bedrock** | Provedor | Suporte nativo ao AWS Bedrock com assinatura SigV4, desfragmentador EventStream e autenticação segura (IAM/DPAPI). | ✅ Concluído |
-| **Ollama Local/Rede** | Provedor | Integração com modelos locais open-source sem chaves pagas e autodescoberta de tags. | ✅ Concluído |
-| **LM Studio** | Provedor | Suporte nativo ao LM Studio com streaming SSE, autodescoberta de modelos locais e URL customizável. | ✅ Concluído |
-| **Custom Base URL** | Provedor | Suporte a qualquer endpoint compatível com OpenAI (Groq, DeepSeek, LM Studio). | ✅ Concluído |
-| **Provedores Dinâmicos** | Provedor | Arquitetura plugin-like orientada a metadados para registro dinâmico de novos modelos/backends de IA. | ✅ Concluído |
-| **Provedores Dinâmicos via JSON** | Provedor | Inclusão de novos provedores compatíveis com a API OpenAI salvando arquivos JSON em `%APPDATA%\RadIA\providers\`. | ✅ Concluído |
-| **Contexto de Projeto** | Inteligência | Carregamento automático de instruções de system e arquivos de contexto via `.radia`. | ✅ Concluído |
-| **Rastreamento de Tokens e Custo**| Transparência | Contador dinâmico de consumo e custo acumulado estimado em USD (locale invariant). | ✅ Concluído |
-| **Limite de Cota Local** | Transparência | Definição de limite de tokens mensal com bloqueio de chamadas e botão de reset. | ✅ Concluído |
-| **Ações no Editor** | Integração | Submenu Rad IA no topo do menu de botão direito do editor para explicar código, otimizar/refatorar, gerar testes, localizar bugs, documentar métodos e revisar a unit ativa. Quando não há seleção, a unit inteira é usada como contexto. | ✅ Concluído |
-| **Create Example from Comment** | Integração | Gera o corpo de métodos vazios a partir de comentários em linguagem natural dentro do `begin/end`, preservando o comentário e inserindo o exemplo direto no editor. | ✅ Concluído |
-| **Smart Diff (Comparador)** | Integração | Visualização lado a lado de código sugerido vs. original com aplicação segura no editor, substituindo o bloco original e recusando a ação quando ele não é encontrado. | ✅ Concluído |
-| **Smart Build Debugger** | Integração | Clique com o botão direito nos erros de compilação da IDE para correções instantâneas. | ✅ Concluído |
-| **Documentação XML Automática** | Geração | Geração automática de comentários `/// <summary>` sobre os métodos da unit. | ✅ Concluído |
-| **Conversor de DTO e Modelos** | Geração | Conversor de payload JSON ou DDL SQL para classes de dados (DTOs) ou records Object Pascal (com DEXT ORM, Aurelius, REST.Json ou Vanilla). | ✅ Concluído |
-| **Geração de Projeto Completo** | Geração | Geração automática de projetos Delphi (.dpr, .pas, .dfm) via prompt do assistente, salvando-os em pasta vazia e carregando-os na IDE. | ✅ Concluído |
-| **Generator em Tela Cheia** | Geração | Área de generator ocupa todo o painel e recolhe a lista de chats para evitar manipulação cruzada. | ✅ Concluído |
-| **Menu Popup de Slash Commands (/)** | Chat UX | Menu flutuante de sugestões e autocompletar ao digitar `/` na caixa de entrada do chat. | ✅ Concluído |
-| **Assistente de Stack Trace** | Integração | Analisador de logs de erro/stack trace integrado ao contexto da unit aberta. | ✅ Concluído |
-| **Análise Estática de Código** | Integração | Varredura de código em busca de memory leaks (ausência de try..finally) e anti-padrões SOLID/Clean Code. | ✅ Concluído |
-| **Armazenamento Seguro** | Segurança | Chaves de API salvas localmente criptografadas usando a API do Windows DPAPI. | ✅ Concluído |
-| **Build e Instalação Multi-IDE** | Infraestrutura | Script PowerShell com suporte a múltiplos ambientes Delphi no registro, seleção interativa, sincronização de recursos WebView2 e limpeza de cache local. | ✅ Concluído |
-| **Arquitetura MVP** | Infraestrutura | Desacoplamento completo entre UI VCL (Views) e lógica (Presenters) do Chat e Configurações. | ✅ Concluído |
-| **Abstração de Armazenamento** | Infraestrutura | Persistência via `IRadIASettingsStorage`, com Registro em produção e memória nos testes. | ✅ Concluído |
-| **Testes de Apresentação** | Infraestrutura | Suíte de testes automatizados com DUnitX validando lógica de Presenters com mocks de Views. | ✅ Concluído |
-| **Perfis de criação de projeto** | Jornada | O perfil essencial cria e compila apenas o projeto solicitado; completo e personalizado preservam DUnitX opcional. | ✅ Concluído |
-| **Menu RadIA agrupado** | Integração IDE | Todos os comandos do produto ficam em `Ferramentas > RadIA`. | ✅ Concluído |
-| **Effort visível** | Chat | O usuário escolhe a profundidade de raciocínio no compositor, com padrão equilibrado. | ✅ Concluído |
-| **Painel persistente na criação** | Jornada | O chat permanece visível durante a abertura do projeto e apresenta o andamento da criação e do build. | ✅ Concluído |
-| **Experiência operacional unificada** | Chat | Mostra escopo, etapa atual, resultado esperado e opcionais escolhidos pelo usuário, preservando auditoria técnica sob demanda. | ✅ Concluído |
-| **Hook do Editor** | Infraestrutura | Integração resiliente com o menu contextual do editor via hook VCL assíncrono, compatível com Delphi 12/13 e estável durante a criação de novos projetos. | ✅ Concluído |
-| **Registry Agentivo** | Agentivo | Catálogo compartilhado por chat, MCP e extensões. | ✅ Concluído |
-| **Consentimento e Auditoria** | Segurança | Decisões por escopo e trilha sanitizada. | ✅ Concluído |
-| **Consentimento Central entre Superfícies** | Segurança | Chat, agente, MCP e terminal usam o mesmo diálogo resiliente, com fila limitada, origem, argumentos sanitizados e hints. | ✅ Concluído |
-| **Patches Revisáveis** | Agentivo | Preview, hash-base, aplicação e reversão com detecção de conflito. | ✅ Concluído |
-| **Workspace OTA** | Integração | Fachadas para editor, projeto, build, Designer e debugger. | ✅ Concluído |
-| **Servidor MCP Local** | Integração | Bridge stdio, named pipe e discovery por PID. | ✅ Concluído |
-| **Designer Agentivo** | Integração | Componentes, propriedades, eventos e layout revisáveis. | ✅ Concluído |
-| **Debugger Agentivo** | Integração | Estado, controle, breakpoints, avaliação de expressões e watches. | ✅ Concluído |
-| **Breakpoints avançados** | Debugger | Condições, hit count, logpoints, frames e filtro de thread nativos no Delphi 12/13, com reversão e limitação explícita para filtros globais de exceção. | ✅ Concluído |
-| **Revisão Inline e por bloco** | Editor | Marcadores no gutter para aceitar, rejeitar, editar, explicar, navegar e aplicar alterações simples ou multiarquivo de forma transacional. | ✅ Concluído |
-| **Ghost Text Multilinha** | Editor | Overlays virtuais por linha, aceite total ou por palavra e atalhos configuráveis sem alterar o buffer antes do aceite. | ✅ Concluído |
-| **Alternativas de Ghost Text** | Editor | Painel de até três sugestões com navegação visual e atalhos configuráveis, sem alterar o buffer antes do aceite. | ✅ Concluído |
-| **Contexto semântico do editor** | Editor | Unit, símbolo, imports e declarações próximas compartilhados entre Ghost Text, ações e agente, com inspeção somente leitura. | ✅ Concluído |
-| **Referências semânticas Pascal/DFM** | Editor | Identidade estável, declarações e usos confirmados com arquivo, linha e coluna; homônimos e candidatos permanecem explícitos. | ✅ Concluído |
-| **Conclusão estrutural no Ghost Text** | Editor | Resolve localmente uma continuação inequívoca após `.`; resultados vazios ou ambíguos usam fallback e não alteram o popup nativo do CodeInsight. | ✅ Concluído |
-| **Membros de interface ausentes** | Editor | Prepara declarações e corpos idempotentes para contratos ausentes, com preview, consentimento na aplicação e rollback. | ✅ Concluído |
-| **Hierarquia de tipos** | Editor | Consulta ancestrais e descendentes confirmados e exige a unit quando um nome é ambíguo. | ✅ Concluído |
-| **Rename Symbol transacional** | Editor | Renomeação exata em Pascal e DFM, inclusive arquivos fechados, com preview, hashes, consentimento, compensação e rollback. | ✅ Concluído |
-| **Extract Method transacional** | Editor | Extrai uma seleção Pascal estruturalmente válida para um novo método, preservando o buffer até a aprovação da preview e permitindo reversão exata. | ✅ Concluído |
-| **Change Signature transacional** | Editor | Altera declarações, implementações e chamadas confirmadas com mapeamento explícito de parâmetros, preview multiarquivo e rollback. | ✅ Concluído |
-| **Move Type transacional** | Editor | Move um tipo de interface e suas implementações entre units, atualiza consumidores e `uses`, bloqueia dependências privadas ou ciclos e aplica somente após aprovação. | ✅ Concluído |
-| **Terminal Unicode e TUI** | Terminal | Decodificação UTF-8 incremental, CJK, emoji, marcas combinantes, reflow e operações ICH/DCH/ECH sobre ConPTY. | ✅ Concluído |
-| **Conhecimento Local** | Agentivo | Índice incremental e reconstruível por projeto. | ✅ Concluído |
-| **Extensões de Tools** | Infraestrutura | API versionada e pacote externo de exemplo. | ✅ Concluído |
-| **Extensões Declarativas Assinadas** | Segurança | Pacotes RSA-SHA256 com fingerprint, confiança no primeiro uso e revogação visual. | ✅ Concluído |
-| **Addon Studio** | Extensibilidade | Criação, sandbox, instalação, exportação e assinatura visual de comandos, skills, conhecimento, templates, aliases, journeys e workflows. | ✅ Concluído |
-| **Portabilidade de Skills** | Extensibilidade | Publicação transacional para quatro CLIs com preview, consentimento, hashes e preservação de conflitos. | ✅ Concluído |
-| **Terminal de alta fidelidade** | Terminal | True color, atributos, alternate screen, bracketed paste, mouse SGR e links OSC 8 sob consentimento. | ✅ Concluído |
-| **Entrada e arquivos no terminal** | Terminal | Entrada direta restrita ao terminal, drag and drop e colagem segura de arquivos e imagens sem execução automática. | ✅ Concluído |
-| **Delphi 12/13 e IDE64** | Compatibilidade | Delphi 12 Win32 e Delphi 13 Win32/IDE64. | ✅ Concluído |
-| **Assistente de threads e PPL** | Concorrência | Detecta riscos e só prepara patches com sincronização VCL, cancelamento e tratamento de exceções validados. | ✅ Concluído |
-| **Retrofit OpenAPI/Swagger** | APIs existentes | Inventaria rotas DEXT e prepara integração Swagger revisável sem recriar o projeto. | ✅ Concluído |
-| **Adoção de DEXT e decomposição de forms** | Modernização | Prepara etapas reversíveis somente após migração validada, evidência de paridade e auditoria DFM/PAS; falhas de build ou testes revertem a etapa. | ✅ Concluído |
-| **Inspeção SQLite local** | Dados | Descobre schema e visualiza uma consulta somente leitura com consentimento, limites e sanitização de segredos. | ✅ Concluído |
-| **FireDAC Advisor** | Dados | Audita e moderniza FireDAC com gates reversíveis. | ✅ Concluído |
+| **Smart SQL Optimizer** | Integration | Scans and optimizes SQL query strings directly from the Delphi editor context menu. | ✅ Completed |
+| **Scan Compiler & OS Warnings** | Integration | Scans the code block for potential Delphi compiler warnings, thread-safety pitfalls, and Windows GDI leaks. | ✅ Completed |
+| **Dockable Sidebar Chat** | Chat UX | IDE-integrated panel running WebView2 with Markdown and Pascal highlighting. | ✅ Completed |
+| **Goal-oriented Entry** | Chat UX | Welcome screen that starts with understanding, fixing, creating, or debugging, keeps the complete platform visible, and prepares requests without sending. | ✅ Completed |
+| **IDE Theme Integration** | Chat UX | Dark/Light adaptation to the Delphi theme, including Mountain Mist as light, scrollbar polish, and consistent code blocks. | ✅ Completed |
+| **Keyboard Shortcuts** | Chat UX | Shortcut `Ctrl + Enter` to send prompts and simple `Enter` for line breaks. | ✅ Completed |
+| **Layout Persistence** | Chat UX | The native desktop restores docking; actual visibility and floating geometry preserve the user's choice across IDE layouts. | ✅ Completed |
+| **Streaming Responses** | Chat UX | Real-time incremental token rendering (SSE) for OpenAI, Gemini, Claude, and Ollama. | ✅ Completed |
+| **Multiple Chat Sessions** | Chat UX | Create, rename, delete, and isolate conversations in a collapsible sidebar, with actions locked during active requests. | ✅ Completed |
+| **Persistent Chat History** | Chat UX | Automatic local JSON storage and on-demand reload of previous chat sessions. | ✅ Completed |
+| **Prompt Navigation (↑/↓)** | Chat UX | Terminal-like keyboard arrow history lookup in prompt input. | ✅ Completed |
+| **Request Cancellation** | Chat UX | Abort active AI HTTP requests asynchronously using a dynamic stop button and lock session actions while processing. | ✅ Completed |
+| **Follow-up Queue** | Chat UX | Write, queue, edit, or clear up to five messages during a response without adding them to history early. | ✅ Completed |
+| **Export Conversation** | Chat UX | Save current active chats to Markdown (.md) or standalone rich HTML formats. | ✅ Completed |
+| **Prompt Templates** | Chat UX | Quick prompt template library with token replacement and the `/template` command. | ✅ Completed |
+| **Dynamic Slash Commands** | Chat UX | Dynamic mapping of templates to slash commands (e.g. `/createprojectarch`), synced and autocompleted in WebView2. | ✅ Completed |
+| **RadIA Doctor and Status** | Diagnostics | `/doctor` checks readiness and recommends the next action; `/status` inventories configuration and availability without exposing credentials. | ✅ Completed |
+| **Unified Problems panel** | Chat UX | Collects build, DUnitX, coverage, memory, DFM/PAS, threading, and review findings with filters, navigation, and reviewable actions. | ✅ Completed |
+| **Unified Delphi code validation** | Intelligence | Consolidates native rules, compiler Check, isolated DelphiLint, and Sonar into navigable findings; quick fixes become consented, reversible previews. | ✅ Completed |
+| **Hierarchy refactoring** | Intelligence | Coordinates compatible member renames across an ancestor, overrides, and exact usages, blocking overloads and ambiguous relationships before a reversible preview. | ✅ Completed |
+| **CLI/MCP Setup Assistant** | Integration | Detects, explains, requests consent, installs or configures, validates, and provides complete manual fallback without an IDE restart. | ✅ Completed |
+| **Explicit execution routes** | Chat UX | Separates Chat/Agent mode, RadIA native orchestration, and direct CLI while showing the effective route, transport, and credential. | ✅ Completed |
+| **Intent recommendation** | Chat UX | Recognizes creation, build, tests, and diagnostics locally; lets users confirm, review, or remain in chat and keeps only sanitized local counters. | ✅ Completed |
+| **ChatGPT Pro via Codex CLI** | Provider | Uses the ChatGPT/Codex session and quota as either the native provider transport or direct CLI execution; API Key remains separate. | ✅ Completed |
+| **Universal text copy** | Chat UX | Adds copy actions to responses, JSON, tool results, and other textual payloads while preserving original content. | ✅ Completed |
+| **Integrated Help** | Chat UX | `/help` summarizes capabilities and opens public guides in the default browser. | ✅ Completed |
+| **Conversational DEXT Journeys** | Projects | Collects missing requirements across messages, preserves context, and generates minimal or controller-based APIs. | ✅ Completed |
+| **Declarative Skills and Templates** | Extensibility | Schema 2 manifest with hot reload, autocomplete, and minimal `chat.prompt` permission. | ✅ Completed |
+| **Declarative Tool Aliases** | Extensibility | Schema 3 registers safe chat/MCP aliases that inherit internal tool risk, schemas, and consent. | ✅ Completed |
+| **Declarative Workflows** | Extensibility | Schema 5 chains up to 16 internal tools with inherited risk, bounds, and per-step central policy, without arbitrary shells. | ✅ Completed |
+| **Packaged Declarative Resources** | Extensibility | Schema 6 and `.radiaext` v3 carry references, knowledge, templates, and assets with hashes, rollback, and transactional removal. | ✅ Completed |
+| **Runtime Visual Capture** | Debugger | Captures the authorized window before and after a real scenario, sanitizes images, and binds the timeline to actual session events. | ✅ Completed |
+| **Editor Code Rendering in Chat** | Chat UX | Prompts sent from the editor menu preserve fenced Markdown code blocks with Pascal highlighting also in user messages. | ✅ Completed |
+| **Template Backup & Restore** | Chat UX | Transactional JSON import and export with schema validations and merge/overwrite UI options. | ✅ Completed |
+| **Google Gemini** | Provider | BYOK integration with dynamic discovery and documented current model fallbacks. | ✅ Completed |
+| **OpenAI ChatGPT** | Provider | API Key and ChatGPT Pro through Codex, with dynamic discovery and current fallbacks. | ✅ Completed |
+| **Hybrid Login (Web Login)**| Provider | Choose between BYOK (API Keys) or Web Login (Plus/Pro) for OpenAI and Gemini. | ❌ Removed (v0.0.29) |
+| **Anthropic Claude** | Provider | BYOK integration with dynamic discovery and documented current model fallbacks. | ✅ Completed |
+| **DeepSeek** | Provider | Native BYOK integration for DeepSeek Chat and Reasoning models. | ✅ Completed |
+| **Groq** | Provider | Native BYOK integration for Llama, Mixtral, and Gemma models via Groq's high-speed cloud. | ✅ Completed |
+| **OpenRouter** | Provider | Native OpenRouter support with SSE streaming, dynamic model selection, and complete settings integration. | ✅ Completed |
+| **Native GitHub Copilot** | Provider | Direct, remote connection to GitHub Copilot cloud (personal/business) with integrated PIN Device Flow and one-click VS Code token import. | ✅ Completed |
+| **Azure OpenAI** | Provider | Native Azure OpenAI support for corporate IT compliance with customizable endpoint URL, deployment name, and API version. | ✅ Completed |
+| **Alibaba Qwen** | Provider | Native BYOK integration for Alibaba Qwen (ModelStudio/DashScope) models. | ✅ Completed |
+| **Mistral AI** | Provider | Native BYOK integration for Mistral AI (Codestral, Mistral Large) models. | ✅ Completed |
+| **AWS Bedrock** | Provider | Native support for AWS Bedrock with SigV4 signing, EventStream parser, and secure credentials (IAM/DPAPI). | ✅ Completed |
+| **Ollama Local/Network** | Provider | Connects to local open-source models with no paid API keys and dynamic tags discovery. | ✅ Completed |
+| **LM Studio** | Provider | Native LM Studio support with SSE streaming, local models auto-discovery, and customizable server URL. | ✅ Completed |
+| **Custom Base URL** | Provider | Route OpenAI API payload to other endpoints like Groq, DeepSeek, or LM Studio. | ✅ Completed |
+| **Dynamic Providers** | Provider | Metadata-driven plugin-like architecture for registering new models and AI backends dynamically. | ✅ Completed |
+| **Dynamic JSON Providers** | Provider | Add new OpenAI-compatible providers by saving JSON files into `%APPDATA%\RadIA\providers\`. | ✅ Completed |
+| **Project Context** | Intelligence | Automatic project context loading (system prompts/custom files) via `.radia`. | ✅ Completed |
+| **Tokens & Cost Tracking** | Control | Status bar counter for session token usage and USD estimated cost. | ✅ Completed |
+| **Local Quota Control** | Control | Define a monthly token limit with request blocking and a manual reset button. | ✅ Completed |
+| **Editor Context Actions** | Integration | Rad IA submenu at the top of the editor right-click menu to explain code, optimize/refactor, generate tests, find bugs, document methods, and review the active unit. When there is no selection, the whole unit is used as context. | ✅ Completed |
+| **Create Example from Comment** | Integration | Generates the body of empty methods from natural-language comments inside `begin/end`, preserving the comment and inserting the example directly into the editor. | ✅ Completed |
+| **Interactive Smart Diff** | Integration | Side-by-side original/suggested diff view with safe editor application, replacing the original block and rejecting the action when the block cannot be found. | ✅ Completed |
+| **Smart Build Debugger** | Integration | Message tab integration to resolve compiler issues with one-click fixes. | ✅ Completed |
+| **Auto XML Documentation** | Generation | Write Delphi-compliant XML help comments above methods automatically. | ✅ Completed |
+| **DTO & Model Converter** | Generation | Convert JSON or SQL DDL payloads into Object Pascal data classes (DTOs) or records (DEXT ORM, Aurelius, REST.Json, or Vanilla). | ✅ Completed |
+| **Complete Project Generation** | Generation | Automatic creation of Delphi projects (.dpr, .pas, .dfm) from a prompt, saving them to an empty folder and opening them in the IDE. | ✅ Completed |
+| **Full-Screen Generator** | Generation | Generator area uses the whole panel and collapses the chat list to avoid cross-session manipulation. | ✅ Completed |
+| **Slash Commands Popup Menu (/)** | Chat UX | Floating suggestions and autocomplete menu when typing `/` in the chat input. | ✅ Completed |
+| **Stack Trace Assistant** | Integration | Error log/stack trace analyzer integrated with active unit context. | ✅ Completed |
+| **Static Code Analysis** | Integration | Code scan for memory leaks (missing try..finally) and SOLID/Clean Code anti-patterns. | ✅ Completed |
+| **Secure Credentials** | Security | API Keys saved securely inside the Windows Registry using DPAPI. | ✅ Completed |
+| **Multi-IDE Build & Install** | Infrastructure | PowerShell script supporting multiple registry Delphi environments, interactive selection, WebView2 asset synchronization, and local cache cleanup. | ✅ Completed |
+| **MVP Architecture** | Infrastructure | Complete decoupling between VCL UI (Views) and logic (Presenters) in the Chat and Settings frames. | ✅ Completed |
+| **Storage Abstraction** | Infrastructure | Persistence through `IRadIASettingsStorage`, using Registry in production and memory in tests. | ✅ Completed |
+| **Presentation Testing** | Infrastructure | Automated DUnitX test suite validating Presenters logic with mocked Views. | ✅ Completed |
+| **Project creation profiles** | Journey | Essential creates and builds only the requested project; complete and custom preserve optional DUnitX. | ✅ Completed |
+| **Grouped RadIA menu** | IDE integration | All product commands live under `Tools > RadIA`. | ✅ Completed |
+| **Visible effort** | Chat | Users choose reasoning depth in the composer with a balanced default. | ✅ Completed |
+| **Persistent creation panel** | Journey | Chat remains visible while the project opens and presents creation and build progress. | ✅ Completed |
+| **Unified operational experience** | Chat | Shows scope, current stage, expected result, and user-chosen options while preserving technical audit details on demand. | ✅ Completed |
+| **Editor Hook** | Infrastructure | Resilient editor context-menu integration using an asynchronous VCL hook, compatible with Delphi 12/13 and stable during new project creation. | ✅ Completed |
+| **Agentic Registry** | Agentic | Catalog shared by chat, MCP, and extensions. | ✅ Completed |
+| **Consent and Audit** | Security | Scoped decisions and a sanitized audit trail. | ✅ Completed |
+| **Central Cross-surface Consent** | Security | Chat, agent, MCP, and terminal share one resilient dialog with a bounded queue, source, sanitized arguments, and hints. | ✅ Completed |
+| **Reviewable Patches** | Agentic | Preview, base hash, apply, and reversal with conflict detection. | ✅ Completed |
+| **OTA Workspace** | Integration | Facades for editor, project, build, Designer, and debugger. | ✅ Completed |
+| **Local MCP Server** | Integration | Stdio bridge, named pipe, and per-PID discovery. | ✅ Completed |
+| **Agentic Designer** | Integration | Reviewable components, properties, events, and layout. | ✅ Completed |
+| **Agentic Debugger** | Integration | State, control, breakpoints, expression evaluation, and watches. | ✅ Completed |
+| **Advanced breakpoints** | Debugger | Native conditions, hit counts, logpoints, frames, and thread filters in Delphi 12/13, with rollback and an explicit global-exception-filter limitation. | ✅ Completed |
+| **Inline and block review** | Editor | Gutter markers to accept, reject, edit, explain, navigate, and transactionally apply single- or multi-file changes. | ✅ Completed |
+| **Multiline Ghost Text** | Editor | Per-line virtual overlays, full or next-word acceptance, and configurable shortcuts without pre-acceptance buffer changes. | ✅ Completed |
+| **Ghost Text Alternatives** | Editor | Up to three suggestions with visual navigation and configurable shortcuts without changing the buffer before acceptance. | ✅ Completed |
+| **Semantic editor context** | Editor | Unit, symbol, imports, and nearby declarations shared by Ghost Text, actions, and agent, with read-only inspection. | ✅ Completed |
+| **Pascal/DFM semantic references** | Editor | Stable identity plus confirmed declarations and usages with file, line, and column; homonyms and candidates remain explicit. | ✅ Completed |
+| **Structural Ghost Text completion** | Editor | Resolves an unambiguous continuation after `.` locally; empty or ambiguous results use fallback and do not alter the native CodeInsight popup. | ✅ Completed |
+| **Missing interface members** | Editor | Prepares idempotent declarations and bodies for missing contracts, with preview, consent on apply, and rollback. | ✅ Completed |
+| **Type hierarchy** | Editor | Queries confirmed ancestors and descendants and requires a unit when a name is ambiguous. | ✅ Completed |
+| **Transactional Rename Symbol** | Editor | Exact Pascal and DFM rename, including closed files, with preview, hashes, consent, compensation, and rollback. | ✅ Completed |
+| **Transactional Extract Method** | Editor | Extracts a structurally valid Pascal selection into a new method, preserving the buffer until preview approval and supporting exact reversal. | ✅ Completed |
+| **Transactional Change Signature** | Editor | Updates declarations, implementations, and confirmed calls with explicit parameter mapping, multi-file preview, and rollback. | ✅ Completed |
+| **Transactional Move Type** | Editor | Moves an interface type and its implementations between units, updates consumers and `uses`, blocks private dependencies or cycles, and applies only after approval. | ✅ Completed |
+| **Unicode and TUI Terminal** | Terminal | Incremental UTF-8 decoding, CJK, emoji, combining marks, reflow, and ICH/DCH/ECH operations over ConPTY. | ✅ Completed |
+| **High-fidelity terminal** | Terminal | True color, attributes, alternate screen, bracketed paste, SGR mouse, and consent-gated OSC 8 links. | ✅ Completed |
+| **Terminal input and files** | Terminal | Terminal-scoped direct input, drag and drop, and safe file and image paste without automatic execution. | ✅ Completed |
+| **Local Knowledge** | Agentic | Incremental, persistent, rebuildable, per-project index. | ✅ Completed |
+| **Tool Extensions** | Infrastructure | Versioned API and sample package for external tools. | ✅ Completed |
+| **Signed Declarative Extensions** | Security | RSA-SHA256 packages with fingerprints, first-use trust, and visual revocation. | ✅ Completed |
+| **Addon Studio** | Extensibility | Visual creation, sandbox, install, export, and signing for commands, skills, knowledge, templates, aliases, journeys, and workflows. | ✅ Completed |
+| **Skill Portability** | Extensibility | Transactional publication to four CLIs with preview, consent, hashes, and conflict preservation. | ✅ Completed |
+| **Delphi 12/13 and IDE64** | Compatibility | Delphi 12 Win32 and Delphi 13 Win32/IDE64. | ✅ Completed |
+| **Thread and PPL assistant** | Concurrency | Detects risks and only prepares patches with validated VCL marshalling, cancellation, and exception handling. | ✅ Completed |
+| **OpenAPI/Swagger retrofit** | Existing APIs | Inventories DEXT routes and prepares reviewable Swagger integration without recreating the project. | ✅ Completed |
+| **DEXT adoption and form decomposition** | Modernization | Prepares reversible stages only after validated migration, parity evidence, and DFM/Pascal audit; failed build or tests revert the stage. | ✅ Completed |
+| **Local SQLite inspection** | Data | Discovers schema and previews one consented read-only query with bounds and secret redaction. | ✅ Completed |
+| **FireDAC Advisor** | Data | Audits and modernizes FireDAC with reversible gates. | ✅ Completed |

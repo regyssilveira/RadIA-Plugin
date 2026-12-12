@@ -1,229 +1,208 @@
-# Diagnóstico Runtime Autônomo
+# Autonomous Runtime Diagnostics
 
-O RadIA pode reproduzir uma falha visual em uma aplicação VCL iniciada pelo depurador, capturar
-evidências, preparar uma correção revisável, recompilar, repetir o cenário e comprovar se a falha
-foi removida.
+RadIA can reproduce a visual failure in a VCL application started by the IDE debugger, capture
+evidence, prepare a reviewable fix, rebuild, replay the scenario, and prove whether the failure was
+removed.
 
-> **Importante:** `CaptureRuntimeEvidence` continua significando evidência estruturada do debugger:
-> exceção, call stack, estado, expressões e identidade da sessão. `CaptureRuntimeVisual` é a tool
-> separada que captura uma janela autorizada e apresenta o PNG no chat.
+> **Important:** `CaptureRuntimeEvidence` still means structured debugger evidence: exception,
+> call stack, state, expressions, and session identity. `CaptureRuntimeVisual` is the separate tool
+> that captures an authorized window and presents its PNG in chat.
 
-## Sessão visual no chat
+## Visual chat session
 
-A sessão visual é vinculada à identidade completa criada pelo debugger. `CaptureRuntimeVisual`
-recebe apenas o ID opaco devolvido por `GetRuntimeWindows`, revalida executável, instante de criação,
-sessão e PID, e recusa janelas invisíveis, minimizadas, de outro processo ou maiores que 2560×1440.
-Cada chamada exige consentimento porque a imagem pode conter dados da aplicação.
+The visual session is bound to the complete identity created by the debugger. `CaptureRuntimeVisual`
+accepts only an opaque ID returned by `GetRuntimeWindows`, revalidates executable, creation time,
+session, and PID, and rejects invisible, minimized, foreign-process, or larger-than-2560×1440
+windows. Every call requires consent because the image may contain application data.
 
-O resultado entregue ao agente contém somente metadados. O PNG segue por um canal local separado
-para um card do chat que apresenta **Antes**, **Depois**, estado e timeline. As imagens ficam apenas
-em memória: no máximo seis capturas, 2 MiB cada e 8 MiB no total, com expiração após dez minutos.
-Outra sessão ou a expiração elimina o conteúdo anterior. O card é evidência visual complementar;
-valores e sucesso continuam sendo confirmados pelas tools estruturadas e pelo debugger.
+The agent receives metadata only. The PNG travels through a separate local channel to a chat card
+that presents **Before**, **After**, state, and timeline. Images remain in memory: at most six
+captures, 2 MiB each and 8 MiB total, expiring after ten minutes. A new session or expiry discards
+the prior content. The card complements structured evidence; tool results and debugger state remain
+the authoritative validation.
 
-A timeline não é inferida pelo chat: o coordenador do cenário publica o início e o término de cada
-ação, a repetição, o tipo da ação e o resultado final. Seletores, valores digitados e conteúdo dos
-controles não entram nesses eventos. Uma falha no card é isolada e nunca interrompe o cenário.
+The timeline is not inferred by the chat: the scenario coordinator publishes the start and finish
+of each action, its repetition, action kind, and final result. Selectors, entered values, and control
+content are not included in these events. A card failure is isolated and never interrupts the scenario.
 
-## Quando usar
+## When to use it
 
-Use este fluxo quando o problema depende de uma sequência na interface, por exemplo:
+Use this workflow for UI-dependent failures such as an Access Violation when a form is opened,
+closed, or cancelled, a sequence-dependent error, an intermittent failure that needs deterministic
+replay, or a regression that cannot be adequately isolated in a unit test.
 
-- Access Violation ao abrir, fechar ou cancelar um formulário;
-- erro que só aparece depois de preencher ou selecionar um controle;
-- falha intermitente que precisa ser repetida com o mesmo roteiro;
-- regressão visual que não pode ser isolada adequadamente em um teste unitário.
+When the cause can be isolated without the UI, also prefer a DUnitX test. Runtime scenarios
+complement unit tests; they do not replace them.
 
-Se a causa puder ser isolada sem a interface, prefira também gerar um teste DUnitX. O cenário runtime
-complementa testes unitários; ele não os substitui.
+## Requirements
 
-## Pré-requisitos
+- Delphi 12 Win32 or Delphi 13 Win32/IDE64;
+- an active project that builds for Win32 or Win64;
+- Agent Mode enabled through **Agent On/Off** or `/agent on`;
+- consent enabled for build, debugger, runtime execution, and writes;
+- a VCL application; windowed and windowless controls are supported as described below.
 
-- Delphi 12 Win32 ou Delphi 13 Win32/IDE64;
-- projeto ativo compilável para Win32 ou Win64;
-- modo agente ativado pelo botão **Agent On/Off** ou por `/agent on`;
-- consentimento habilitado para build, depurador, execução runtime e escrita;
-- aplicação VCL; controles com ou sem janela própria podem ser alcançados conforme o modo abaixo.
+An MCP client can also drive the workflow. The same consent and security rules apply.
 
-O fluxo também pode ser dirigido por um cliente MCP. As mesmas regras de consentimento e segurança
-continuam válidas.
+### VCL controls without an `HWND`
 
-### Controles VCL sem `HWND`
+The default mode keeps using the Win32 tree and does not change the project. When a scenario needs
+a `TLabel`, `TSpeedButton`, frame, or composite control without its own window, RadIA provides an
+opt-in, local, and reversible instrumentation flow:
 
-O modo padrão continua usando a árvore Win32 e não altera o projeto. Quando o roteiro precisa de
-`TLabel`, `TSpeedButton`, frames ou controles compostos sem janela própria, o RadIA oferece uma
-instrumentação local, opt-in e reversível:
+1. `PrepareRuntimeVclInstrumentation` previews the DPR change and the four units under
+   `.radia/runtime` without writing files;
+2. `ApplyRuntimeVclInstrumentation` requires structural-write consent and applies only the reviewed
+   preview to the active Debug project;
+3. after rebuild and debug startup, `GetRuntimeControlTree` combines Win32 and authenticated VCL
+   trees, while existing scenarios automatically use the suitable adapter;
+4. `RevertRuntimeVclInstrumentation` restores the DPR and removes only unchanged generated units.
 
-1. `PrepareRuntimeVclInstrumentation` mostra o DPR e as quatro units que seriam criadas em
-   `.radia/runtime`, sem escrever arquivos;
-2. `ApplyRuntimeVclInstrumentation` exige consentimento de escrita estrutural e aplica somente o
-   preview revisado ao projeto ativo em configuração Debug;
-3. depois de recompilar e iniciar o debug, `GetRuntimeControlTree` combina a árvore Win32 com a
-   árvore VCL autenticada, e os cenários existentes usam automaticamente o adaptador apropriado;
-4. `RevertRuntimeVclInstrumentation` restaura o DPR e remove somente as units geradas que não foram
-   alteradas pelo usuário.
+The adapter runs inside the instrumented application, accepts only the current process and session,
+publishes a random-token named pipe restricted to owner/SYSTEM, and bounds depth, control count,
+payload, and timeout. It uses no coordinates, opens no network port, and is never added silently to
+Release builds.
 
-O adaptador roda dentro da aplicação instrumentada, aceita apenas o processo e a sessão atuais,
-publica um named pipe com token aleatório e ACL do proprietário/SYSTEM e limita profundidade,
-quantidade de controles, payload e timeout. Ele não usa coordenadas, não abre uma porta de rede e
-não é incluído silenciosamente em builds Release.
+### Comparable performance measurement
 
-### Medição comparável de performance
+A single snapshot is not accepted as proof of improvement. First prepare a deterministic scenario
+and use the same `scenarioKey` for baseline and verification:
 
-A medição não aceita uma leitura isolada como prova de melhoria. Prepare primeiro um cenário
-determinístico e use a mesma `scenarioKey` no baseline e na verificação:
+1. prepare the scenario with `PrepareRuntimeScenario`;
+2. call `BeginRuntimePerformanceMeasurement` before running the preview;
+3. run `RunRuntimeScenario` and call `CompleteRuntimePerformanceMeasurement` only after `succeeded`;
+4. rebuild the fix, start a distinct session and build, and replay the same scenario;
+5. call `CompareRuntimePerformanceEvidence` with both evidence identifiers.
 
-1. prepare o cenário com `PrepareRuntimeScenario`;
-2. chame `BeginRuntimePerformanceMeasurement` antes de executar o preview;
-3. execute `RunRuntimeScenario` e, somente depois de `succeeded`, chame
-   `CompleteRuntimePerformanceMeasurement`;
-4. recompile a correção, inicie uma sessão e build novos e repita o mesmo cenário;
-5. use `CompareRuntimePerformanceEvidence` com as duas evidências.
+The sampler reads the process every 100 ms for at most five minutes and records duration, CPU time,
+peak working set and private bytes, and main-window samples that exceeded the 50 ms responsiveness
+bound. Comparison requires the same project and scenario in distinct sessions and builds. It flags
+duration, CPU, or memory degradation above 10%, or an increase in unresponsive samples. These values
+remain reviewable evidence rather than a statistical guarantee.
 
-O sampler consulta o processo a cada 100 ms, por no máximo cinco minutos, e registra duração, tempo
-de CPU, picos de working set e private bytes e quantas amostras da janela principal excederam 50 ms
-sem resposta. A comparação exige o mesmo projeto e cenário em sessões e builds distintos. Ela
-sinaliza regressão quando duração, CPU ou memória pioram mais de 10%, ou quando aumentam as amostras
-sem resposta; os números continuam sendo evidência para revisão, não uma garantia estatística.
+## Complete workflow
 
-## Fluxo completo
+1. Describe the exact path to the failure and the expected outcome.
+2. RadIA builds with `BuildProject`, queues the official IDE action with `StartDebugging`, and uses
+   `GetRuntimeDebugSession` to confirm that the process actually started.
+3. `WaitForDebuggerEvent` observes stops or exceptions without blocking the IDE main thread.
+4. The session correlates PID, creation time, executable, project, and build.
+5. `GetRuntimeWindows` and `GetRuntimeControlTree` discover only authorized process elements.
+6. `CaptureRuntimeVisual` with `phase=before` records the window before interaction.
+7. `PrepareRuntimeScenario` creates a bounded, fingerprinted preview.
+8. After consent, `RunRuntimeScenario` executes the script.
+9. `CaptureRuntimeVisual` with `phase=after` completes the visual pair in the same card.
+10. `CaptureRuntimeEvidence` records the exception, stack, state, and expressions.
+11. RadIA prepares a hypothesis and diff; no change is applied without review.
+12. After approval, the project is rebuilt and a new debug session starts.
+13. The same scenario is replayed and `verification` evidence is captured.
+14. `CompareRuntimeEvidence` requires the same project but distinct sessions and builds.
+15. After `outcome=fixed`, the scenario can be saved and replayed as a regression.
 
-1. Descreva o caminho exato até a falha e o resultado esperado.
-2. O RadIA compila com `BuildProject`, enfileira a ação oficial da IDE com `StartDebugging` e usa
-   `GetRuntimeDebugSession` para confirmar que o processo realmente iniciou.
-3. `WaitForDebuggerEvent` observa parada ou exceção sem bloquear a thread principal da IDE.
-4. A sessão correlaciona PID, instante de criação, executável, projeto e build.
-5. `GetRuntimeWindows` e `GetRuntimeControlTree` localizam somente elementos do processo autorizado.
-6. `CaptureRuntimeVisual` com `phase=before` registra a janela antes da interação.
-7. `PrepareRuntimeScenario` cria um preview limitado e com fingerprint.
-8. Após consentimento, `RunRuntimeScenario` executa o roteiro.
-9. `CaptureRuntimeVisual` com `phase=after` completa o par visual no mesmo card.
-10. Ao ocorrer a falha, `CaptureRuntimeEvidence` registra exceção, pilha, estado e expressões.
-11. O RadIA prepara uma hipótese e um diff; nenhuma alteração é aplicada sem revisão.
-12. Depois do aceite, o projeto é recompilado e uma nova sessão de debug é iniciada.
-13. O mesmo cenário é repetido e uma evidência `verification` é capturada.
-14. `CompareRuntimeEvidence` exige o mesmo projeto, mas sessões e builds distintos.
-15. Com `outcome=fixed`, o cenário pode ser salvo como regressão e repetido em ciclos futuros.
+### Reliable debugger observation
 
-### Observação confiável do depurador
+`StartDebugging` returns `starting` before the Run action enters the debugger loop. While the
+application runs, use `GetRuntimeDebugSession` and `WaitForDebuggerEvent`; synchronous OTA queries
+are reserved for before execution or after a stop. The breakpoint event is confirmed by the OTA
+trigger callback itself, including Delphi versions that publish no separate state transition.
+Projects created by RadIA already include every symbol required by this workflow.
 
-`StartDebugging` retorna `starting` antes de a ação Run entrar no loop do depurador. Durante a
-execução, use `GetRuntimeDebugSession` e `WaitForDebuggerEvent`; consultas OTA síncronas são
-reservadas para antes da execução ou depois de uma parada. O evento de breakpoint é confirmado
-pelo callback de disparo da própria OTA, inclusive quando o Delphi não publica uma mudança de
-estado separada. Projetos criados pelo RadIA já incluem todos os símbolos exigidos por esse fluxo.
-
-## Exemplo de pedido
+## Example request
 
 ```text
-/agent run Reproduza a Access Violation que ocorre ao clicar em
-"Fail when form cancels" e depois em "Cancel". Capture a pilha,
-proponha uma correção, recompile, repita o cenário e deixe uma
-regressão visual com 10 repetições.
+/agent run Reproduce the Access Violation triggered by clicking
+"Fail when form cancels" and then "Cancel". Capture the stack,
+propose a fix, rebuild, replay the scenario, and leave a visual
+regression with 10 repetitions.
 ```
 
-O plano aparece antes da primeira execução. Cada tool com risco mantém seu próprio consentimento.
+The plan is shown before the first execution. Every risky tool keeps its own consent step.
 
-## Tools envolvidas
+## Tools
 
-| Etapa | Tools principais |
+| Stage | Main tools |
 |---|---|
 | Build | `BuildProject`, `GetBuildStatus`, `CancelBuild` |
-| Sessão | `StartDebugging`, `GetDebuggerState`, `GetRuntimeDebugSession`, `StopDebugging` |
-| Instrumentação VCL opcional | `PrepareRuntimeVclInstrumentation`, `ApplyRuntimeVclInstrumentation`, `RevertRuntimeVclInstrumentation` |
-| Descoberta | `GetRuntimeWindows`, `GetRuntimeControlTree` (Win32 e VCL instrumentado) |
-| Visual | `CaptureRuntimeVisual` antes e depois do cenário |
-| Cenário | `PrepareRuntimeScenario`, `RunRuntimeScenario`, `GetRuntimeScenarioStatus`, `CancelRuntimeScenario` |
+| Session | `StartDebugging`, `GetDebuggerState`, `GetRuntimeDebugSession`, `StopDebugging` |
+| Optional VCL instrumentation | `PrepareRuntimeVclInstrumentation`, `ApplyRuntimeVclInstrumentation`, `RevertRuntimeVclInstrumentation` |
+| Discovery | `GetRuntimeWindows`, `GetRuntimeControlTree` (Win32 plus instrumented VCL) |
+| Visual | `CaptureRuntimeVisual` before and after the scenario |
+| Scenario | `PrepareRuntimeScenario`, `RunRuntimeScenario`, `GetRuntimeScenarioStatus`, `CancelRuntimeScenario` |
 | Performance | `BeginRuntimePerformanceMeasurement`, `CompleteRuntimePerformanceMeasurement`, `CompareRuntimePerformanceEvidence`, `CancelRuntimePerformanceMeasurement` |
-| Evidência | `WaitForDebuggerEvent`, `CaptureRuntimeEvidence`, `CompareRuntimeEvidence` |
-| Correção | `PreparePatch`, `ApplyPatch`, `RevertPatch` |
-| Regressão | `PrepareRuntimeRegression`, `SaveRuntimeRegression`, `ListRuntimeRegressions`, `PrepareSavedRuntimeScenario` |
+| Evidence | `WaitForDebuggerEvent`, `CaptureRuntimeEvidence`, `CompareRuntimeEvidence` |
+| Fix | `PreparePatch`, `ApplyPatch`, `RevertPatch` |
+| Regression | `PrepareRuntimeRegression`, `SaveRuntimeRegression`, `ListRuntimeRegressions`, `PrepareSavedRuntimeScenario` |
 
-Consulte [O que faz e quando usar cada ferramenta](../reference/internal_tools_reference.md) para os contratos
-operacionais e [Catálogo gerado](../reference/runtime_tool_catalog.md) para a lista registrada na build.
+See the [operational tool reference](../reference/internal_tools_reference.md) and the
+[generated catalog](../reference/runtime_tool_catalog.md).
 
-## Cenários e seletores
+## Scenarios and selectors
 
-Um cenário define nome, limites e ações. As ações disponíveis são `invoke`, `setValue`, `select`,
-`close`, `cancel`, `wait` e `assert`. Cada alvo usa identidade estável, como classe, texto,
-Automation ID e caminho hierárquico.
+A scenario defines a name, limits, and actions. Supported actions are `invoke`, `setValue`,
+`select`, `close`, `cancel`, `wait`, and `assert`. Targets use stable identity such as class, text,
+Automation ID, and hierarchy path.
 
-Controles que só aparecem depois de uma ação anterior são resolvidos durante a execução. No Delphi
-13 IDE64 controlando uma aplicação Win32, o Windows pode não devolver o texto de um controle. Nesse
-caso, o RadIA usa classe e caminho somente dentro da janela raiz visível e habilitada, evitando
-confundir o formulário modal com o formulário proprietário desabilitado.
+Targets that appear only after an earlier action are resolved during execution. When Delphi 13
+IDE64 controls a Win32 application, Windows may not expose control text. RadIA then uses class and
+path only within the visible, enabled root window, preventing confusion between an active modal form
+and its disabled owner.
 
-Não são aceitos handles arbitrários, coordenadas globais ou janelas de outros processos.
+Arbitrary handles, global coordinates, and windows from other processes are rejected.
 
-## Evidências e comparação
+## Evidence and comparison
 
-Uma evidência contém:
+Evidence includes its `failure` or `verification` phase, session/project/executable/build identity,
+scenario outcome and action count, last debugger event, accessible stack, up to ten sanitized
+expressions, and a content fingerprint.
 
-- fase `failure` ou `verification`;
-- identidade da sessão, projeto, executável e build;
-- resultado e quantidade de ações do cenário;
-- último evento do depurador;
-- pilha acessível e até dez expressões sanitizadas;
-- fingerprint do conteúdo.
+Comparison is valid only when failure evidence contains an exception, verification evidence belongs
+to the same project, and session and build IDs are both distinct. `outcome=fixed` means the failure
+was reproduced and the verified run completed without the same exception condition.
 
-Uma comparação só é válida quando:
+## Versioned regression
 
-- a primeira evidência é `failure` e contém uma exceção;
-- a segunda é `verification`;
-- ambas pertencem ao mesmo projeto;
-- os IDs de sessão são distintos;
-- os IDs de build são distintos.
+`SaveRuntimeRegression` writes
+`.radia/runtime-scenarios/<regressionId>.json` with a schema, fingerprint, and atomic write. It does
+not persist transient session IDs. In a later run, start a new debug session, call
+`PrepareSavedRuntimeScenario`, review and authorize `RunRuntimeScenario`, and confirm the final
+repetition and action count.
 
-O resultado `fixed` significa que a falha foi reproduzida, a verificação terminou e a nova evidência
-não contém a mesma condição de exceção.
+The user decides when to add the artifact to version control.
 
-## Regressão versionada
+## Security and consent
 
-`SaveRuntimeRegression` grava
-`.radia/runtime-scenarios/<regressionId>.json` com schema, fingerprint e escrita atômica. O arquivo
-não guarda IDs transitórios da sessão. Em uma execução futura:
+- Automation is confined to the debugged process and its descendants.
+- Password controls are redacted.
+- Visual capture is `sensitive`, requires consent on every call, and may contain any text visible
+  inside the authorized window.
+- Build, debug, scenario execution, and writes preserve IDE consent.
+- Scenario cancellation does not require new consent.
+- Project changes, process termination, and IDE shutdown invalidate the session.
+- Every new debug process receives a new session identity.
 
-1. inicie uma nova sessão de debug;
-2. chame `PrepareSavedRuntimeScenario`;
-3. revise o preview e autorize `RunRuntimeScenario`;
-4. confirme `state=succeeded`, a repetição final e o total de ações.
+## Limitations
 
-O artefato deve ser incluído no controle de versão pelo usuário.
+- VCL controls without their own window require reviewed Debug instrumentation and a rebuild.
+- Applications running at a different integrity level may be inaccessible.
+- Minimized, invisible, or larger-than-2560×1440 windows are not captured.
+- Execution uses semantic identity, not computer vision or screen coordinates.
+- A passing visual run alone does not prove leak freedom or general logical correctness.
+- Compilation, DUnitX, static analysis, and human review remain part of the gate.
 
-## Segurança e consentimento
+## Troubleshooting
 
-- A automação fica confinada ao processo depurado e seus descendentes.
-- Campos de senha são redigidos e não entram em evidências.
-- A captura visual é `sensitive`, exige consentimento em toda chamada e pode conter qualquer texto
-  visível dentro da janela autorizada.
-- Build, debug, cenário e escrita preservam o diálogo de consentimento.
-- O usuário pode cancelar o cenário sem novo consentimento.
-- Troca de projeto, término do processo ou shutdown invalida a sessão.
-- Cada novo processo depurado recebe uma nova identidade de sessão.
-
-## Limitações
-
-- Controles VCL sem janela própria exigem a instrumentação Debug revisada e recompilação do projeto.
-- Aplicações elevadas em outro nível de integridade podem ser inacessíveis.
-- Janelas minimizadas, invisíveis ou acima de 2560×1440 não são capturadas.
-- A execução usa identidade semântica e não visão computacional ou coordenadas.
-- Uma execução visual bem-sucedida não prova sozinha ausência de vazamento ou correção lógica geral.
-- Compilação, DUnitX, análise estática e revisão humana continuam fazendo parte do gate.
-
-## Solução de problemas
-
-- **Nenhuma janela encontrada:** aguarde a aplicação entrar em `running` e confirme
-  `GetRuntimeDebugSession.complete=true`.
-- **`runtime_target_not_found`:** atualize a descoberta e verifique classe, texto e caminho.
-- **Controle VCL não aparece:** confirme a configuração Debug, aplique o preview de instrumentação,
-  recompile e inicie uma nova sessão. O projeto não instrumentado continua limitado à árvore Win32.
-- **`runtime_vcl_unavailable`:** a aplicação não publicou o endpoint da sessão atual; pare o debug,
-  confirme que o DPR instrumentado inicia `TRadIARuntimeVclServer` e execute novamente.
-- **`runtime_capture_unavailable`:** restaure e deixe visível a janela, confirme o PID e repita
-  `GetRuntimeWindows` antes de gerar um novo ID opaco.
-- **Sessão incomparável:** pare, recompile e inicie uma nova sessão antes da verificação.
-- **Exceção de software de segurança no startup:** confirme a pilha; continue apenas quando ela não
-  pertencer ao código do projeto.
-- **Cenário excedeu o tempo:** reduza repetições na reprodução e use o cenário versionado completo
-  após a correção.
-- **Artefato recusado:** o fingerprint não corresponde ao conteúdo; gere e revise um novo preview.
+- **No windows:** wait for `running` and confirm `GetRuntimeDebugSession.complete=true`.
+- **`runtime_target_not_found`:** refresh discovery and inspect class, text, and path.
+- **Missing VCL control:** confirm Debug configuration, apply the instrumentation preview, rebuild,
+  and start a new session. An uninstrumented project remains limited to the Win32 tree.
+- **`runtime_vcl_unavailable`:** the application did not publish an endpoint for the current
+  session; stop debugging, confirm that the instrumented DPR starts `TRadIARuntimeVclServer`, and
+  run it again.
+- **`runtime_capture_unavailable`:** restore and expose the window, confirm its PID, and call
+  `GetRuntimeWindows` again before using a fresh opaque ID.
+- **Not comparable:** stop, rebuild, and start a new session before verification.
+- **Security-software startup exception:** inspect the stack and continue only when it is outside
+  project code.
+- **Scenario timeout:** use one repetition for failure capture and the full saved scenario after the
+  fix.
+- **Rejected artifact:** regenerate and review the preview because its fingerprint is stale.

@@ -1,72 +1,72 @@
-# Inteligência semântica no editor
+# Semantic intelligence in the editor
 
-Esta página separa as capacidades semânticas que o RadIA entrega hoje, a forma de acioná-las e os
-limites que não devem ser confundidos com recursos nativos do Delphi.
+This page separates the semantic capabilities RadIA delivers today, how users invoke them, and the
+boundaries that must not be confused with native Delphi features.
 
-## Resumo verificável
+## Verifiable summary
 
-| Capacidade | Estado atual | Como usar |
+| Capability | Current status | How to use it |
 |---|---|---|
-| Índice semântico Pascal/DFM | Disponível | É iniciado pelo RadIA e usado automaticamente pelas consultas semânticas. |
-| Contexto de tipo e membros herdados | Disponível | Peça ao agente para explicar um tipo ou use `/tool GetSemanticContext`. |
-| Referências confirmadas | Disponível | Peça “localize as referências de `TSimbolo`” ou use `/tool FindSymbolReferences`. |
-| Hierarquia de tipos | Disponível | Peça ancestrais ou descendentes de um tipo ou use `/tool GetTypeHierarchy`. |
-| Membros de interface ausentes | Disponível com preview | Peça para implementar os contratos ausentes; o agente usa `PrepareMissingMembers`. |
-| Conclusão local após `.` | Disponível no Ghost Text | Solicite Ghost Text após um acesso a membro; uma continuação inequívoca pode ser resolvida localmente. |
-| Popup nativo do CodeInsight | Não é substituído | O RadIA não injeta candidatos na lista nativa de completion do Delphi. |
-| Refatorações semânticas | Disponível com preview | Peça rename, change signature, extract method ou move type. |
-| Navegação para uma ocorrência | Disponível | Depois de uma consulta, o agente usa `NavigateToFile`; a ação abre um arquivo do projeto carregado. |
+| Pascal/DFM semantic index | Available | RadIA starts it and semantic queries use it automatically. |
+| Type context and inherited members | Available | Ask the agent to explain a type or use `/tool GetSemanticContext`. |
+| Confirmed references | Available | Ask “find references to `TSymbol`” or use `/tool FindSymbolReferences`. |
+| Type hierarchy | Available | Ask for ancestors or descendants or use `/tool GetTypeHierarchy`. |
+| Missing interface members | Available with preview | Ask to implement missing contracts; the agent uses `PrepareMissingMembers`. |
+| Local completion after `.` | Available in Ghost Text | Request Ghost Text after member access; an unambiguous continuation may be resolved locally. |
+| Native CodeInsight popup | Not replaced | RadIA does not inject candidates into Delphi's native completion list. |
+| Semantic refactorings | Available with preview | Ask for rename, change signature, extract method, or move type. |
+| Navigate to an occurrence | Available | After a query, the agent uses `NavigateToFile` to open a file from a loaded project. |
 
-“Disponível” significa que a capacidade possui implementação conectada à IDE e testes próprios. Não
-significa que toda expressão Pascal possível será resolvida. Resultado ambíguo é informado ou segue
-para um fallback seguro; não é tratado como certeza.
+“Available” means the capability is connected to the IDE and has dedicated tests. It does not mean
+that every possible Pascal expression can be resolved. Ambiguous results are reported or use a safe
+fallback; they are never presented as certainty.
 
-## Conclusão local e Ghost Text
+## Local completion and Ghost Text
 
-O fluxo de assistência inline é diferente do popup nativo do CodeInsight:
+Inline assistance is different from the native CodeInsight popup:
 
-1. o RadIA captura o contexto autorizado do editor;
-2. depois de um acesso a membro, como `Form.Sa`, consulta primeiro o índice local;
-3. filtra o prefixo, considera herança, remove duplicidades e limita a lista;
-4. se existir uma continuação inequívoca, mostra a sugestão como Ghost Text sem chamar o provider;
-5. se o resultado estiver vazio, ambíguo ou indisponível, usa a rota FIM configurada.
+1. RadIA captures the authorized editor context;
+2. after member access such as `Form.Sa`, it queries the local index first;
+3. it filters the prefix, considers inheritance, removes duplicates, and limits the list;
+4. an unambiguous continuation is shown as Ghost Text without calling the provider;
+5. an empty, ambiguous, or unavailable result uses the configured FIM route.
 
-Portanto, a conclusão semântica local reduz chamadas de IA em casos determinísticos, mas não estende
-nem substitui a lista visual do CodeInsight. Para ativar, abra **Settings > Editor Assistance**, marque
-**Enable ghost text (inline completion)** e use **Solicitar sugestão** ou o atalho configurado. Veja
-[Assistência inline e FIM](../guides/inline_completion.md).
+Local semantic completion therefore avoids AI calls in deterministic cases, but it does not extend
+or replace the CodeInsight visual list. To enable it, open **Settings > Editor Assistance**, select
+**Enable ghost text (inline completion)**, and use **Request suggestion** or its configured shortcut.
+See [Inline assistance and FIM](../guides/inline_completion.md).
 
-## Consultas pelo chat ou agente
+## Queries through chat or agent
 
-O usuário pode pedir a operação em linguagem natural. Os nomes abaixo também permitem execução
-explícita por `/tool` e ajudam a reconhecer o cartão de consentimento ou o histórico da execução.
+Users may request each operation in natural language. The names below also support explicit `/tool`
+execution and help identify consent cards and execution history.
 
-| Objetivo | Pedido sugerido | Tool principal | Efeito |
+| Goal | Suggested request | Main tool | Effect |
 |---|---|---|---|
-| Entender um tipo | “Explique `TMinhaClasse`, incluindo membros herdados.” | `GetSemanticContext` | Somente leitura. |
-| Localizar usos | “Localize todas as referências de `TMinhaClasse`.” | `FindSymbolReferences` | Somente leitura. |
-| Ver herança | “Mostre ancestrais e descendentes de `TMinhaClasse`.” | `GetTypeHierarchy` | Somente leitura. |
-| Abrir ocorrência | “Abra a segunda referência encontrada.” | `NavigateToFile` | Navegação reversível na IDE. |
-| Implementar contratos | “Implemente os membros de interface ausentes em `TMinhaClasse`.” | `PrepareMissingMembers` | Gera preview; aplicar exige consentimento. |
-| Renomear símbolo | “Renomeie `OldName` para `NewName` com preview.” | `PrepareRenameSymbol` | Preview multiarquivo e rollback. |
-| Alterar assinatura | “Adicione este parâmetro e atualize as chamadas.” | `PrepareChangeSignature` | Preview multiarquivo e rollback. |
+| Understand a type | “Explain `TMyClass`, including inherited members.” | `GetSemanticContext` | Read only. |
+| Find usages | “Find every reference to `TMyClass`.” | `FindSymbolReferences` | Read only. |
+| Inspect inheritance | “Show ancestors and descendants of `TMyClass`.” | `GetTypeHierarchy` | Read only. |
+| Open an occurrence | “Open the second reference.” | `NavigateToFile` | Reversible IDE navigation. |
+| Implement contracts | “Implement missing interface members in `TMyClass`.” | `PrepareMissingMembers` | Creates a preview; apply requires consent. |
+| Rename a symbol | “Rename `OldName` to `NewName` with a preview.” | `PrepareRenameSymbol` | Multi-file preview and rollback. |
+| Change a signature | “Add this parameter and update the calls.” | `PrepareChangeSignature` | Multi-file preview and rollback. |
 
-Quando há homônimos, informe também a unit. Referências candidatas não são apresentadas como
-confirmadas. Comentários, strings e trechos desativados por diretivas não contam como referências.
+Provide the unit when names are ambiguous. Candidate references are not presented as confirmed.
+Comments, strings, and code disabled by conditional directives do not count as references.
 
-## O que `PrepareMissingMembers` cobre
+## What `PrepareMissingMembers` covers
 
-`PrepareMissingMembers` localiza contratos de interfaces ainda não implementados pela classe alvo e
-prepara declarações e corpos idempotentes. A preparação não altera arquivos. O patch só é aplicado
-depois de revisão e consentimento e pode ser revertido.
+`PrepareMissingMembers` finds interface contracts that the target class has not implemented and
+prepares idempotent declarations and method bodies. Preparation does not modify files. The patch is
+applied only after review and consent and can be reverted.
 
-A tool não é um gerador genérico para qualquer método imaginado pelo modelo e não substitui o
-compilador. Ambiguidade estrutural, arquivo fora do workspace, revisão desatualizada ou contrato já
-satisfeito produzem estados distintos em vez de uma escrita silenciosa.
+The tool is not a generic generator for any method imagined by a model and does not replace the
+compiler. Structural ambiguity, a file outside the workspace, a stale revision, or an already
+satisfied contract produce distinct states instead of a silent write.
 
-## Provas reproduzíveis e seu alcance
+## Reproducible evidence and its scope
 
-A validação pública usa os seguintes comandos na raiz do repositório:
+Public validation uses these commands from the repository root:
 
 ```powershell
 npm run test:semantic-corpus:12
@@ -77,33 +77,33 @@ npm run test:semantic-members:12
 npm run test:semantic-members:13
 ```
 
-O corpus semântico verifica parsing e cobertura exata de tokens sobre fontes RTL/VCL instaladas com
-Delphi 12 e 13. O benchmark de completion mede a consulta local do motor por contêiner e prefixo. Ele
-não mede a latência ponta a ponta da UI, captura OTA, provider, rede ou modelo. Os probes de membros
-compilam casos de linguagem e aplicações VCL; não prometem cobertura de toda biblioteca de terceiros.
+The semantic corpus verifies parsing and exact token coverage over installed Delphi 12 and 13
+RTL/VCL sources. The completion benchmark measures the local engine query by container and prefix.
+It does not measure end-to-end UI, OTA capture, provider, network, or model latency. Member probes
+compile language cases and VCL applications; they do not claim coverage of every third-party library.
 
-Na linha-base validada em 16 de agosto de 2026, os corpora processaram 677 de 677 arquivos no Delphi
-12 e 689 de 689 no Delphi 13 com cobertura exata dos tokens. As consultas resolveram 2.000 de 2.000
-sites em cada IDE, com p95 local de 0,23 ms e 0,26 ms, respectivamente. Esses números são evidência do
-motor no ambiente medido, não uma garantia de latência em qualquer máquina.
+In the baseline validated on August 16, 2026, the corpora processed 677 of 677 Delphi 12 files and
+689 of 689 Delphi 13 files with exact token coverage. Queries resolved 2,000 of 2,000 sites on each
+IDE with local p95 of 0.23 ms and 0.26 ms, respectively. These figures are evidence for the measured
+environment, not a latency guarantee for every machine.
 
-## Limites e diagnóstico
+## Limits and diagnostics
 
-- Delphi 12 Win32, Delphi 13 Win32 e Delphi 13 IDE64 formam a matriz suportada.
-- Código incompleto, macros complexas, símbolos externos não indexados e tipos ambíguos podem exigir
-  contexto adicional ou fallback para o provider.
-- O motor semântico funciona fora do processo da IDE; sua indisponibilidade não deve travar o editor.
-- O supervisor limita cada requisição, reinicia o processo com backoff e abre um circuit breaker após
-  falhas repetidas. O editor continua pela rota de fallback limitada, sem exigir reinício da IDE.
-- O índice persistente é aceito somente quando esquema, compilador, plataforma, defines e revisões
-  correspondem ao workspace. Cache inválido ou incompatível é descartado e reconstruído.
-- O cache fica em `%APPDATA%\RadIA\Semantic`; ele contém somente o índice local e não envia código,
-  métricas ou diagnósticos para serviços externos.
-- `/doctor --deep` mostra corpus, memória estimada, esquema do cache, latência, requisições, falhas,
-  reinicializações e estado do circuit breaker, sem incluir conteúdo do código.
-- Ações de leitura não modificam o projeto. Preparações geram preview; aplicações exigem consentimento.
-- Use `/doctor --deep` para verificar o processo semântico e **Show Inline Completion Route Status**
-  para entender a última rota do Ghost Text.
+- Delphi 12 Win32, Delphi 13 Win32, and Delphi 13 IDE64 are the supported matrix.
+- Incomplete code, complex macros, unindexed external symbols, and ambiguous types may require more
+  context or provider fallback.
+- The semantic engine runs outside the IDE process; its unavailability must not block the editor.
+- The supervisor bounds every request, restarts the process with backoff, and opens a circuit breaker
+  after repeated failures. The editor continues through its bounded fallback without an IDE restart.
+- The persisted index is accepted only when schema, compiler, platform, defines, and revisions match
+  the workspace. Invalid or incompatible caches are discarded and rebuilt.
+- The cache is stored under `%APPDATA%\RadIA\Semantic`; it contains only the local index and sends no
+  code, metrics, or diagnostics to external services.
+- `/doctor --deep` reports corpus size, estimated memory, cache schema, latency, requests, failures,
+  restarts, and circuit state without including source contents.
+- Read actions do not modify the project. Preparation creates a preview; application requires consent.
+- Use `/doctor --deep` to inspect the semantic process and **Show Inline Completion Route Status** to
+  understand the last Ghost Text route.
 
-Para a lista de todas as tools, consulte [Ferramentas internas](internal_tools_reference.md). Para as
-operações transacionais, consulte [Refatoração semântica](../guides/semantic_refactoring.md).
+See [Internal tools](internal_tools_reference.md) for every tool and
+[Semantic refactoring](../guides/semantic_refactoring.md) for transactional operations.

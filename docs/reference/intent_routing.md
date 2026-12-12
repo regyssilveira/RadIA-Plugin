@@ -1,54 +1,54 @@
-# Roteamento de intenção
+# Intent routing
 
-O RadIA usa um classificador local e determinístico para reconhecer objetivos comuns sem enviar o
-texto a outro serviço e sem executar tools. Nesta primeira cobertura, ele recomenda jornadas para:
+RadIA uses a local deterministic classifier to recognize common objectives without sending text to
+another service or executing tools. Its initial coverage recommends journeys for:
 
-- criar um projeto Delphi completo;
-- diagnosticar e corrigir uma falha de build;
-- executar e interpretar testes;
-- reproduzir e diagnosticar uma falha em runtime.
+- creating a complete Delphi project;
+- diagnosing and repairing a build failure;
+- running and interpreting tests;
+- reproducing and diagnosing a runtime failure.
 
-O resultado contém intenção, confiança (`high` ou `medium`), rota, comando e explicação. Ele aparece
-como recomendação, nunca como autorização. O usuário decide entre:
+The result includes intent, confidence (`high` or `medium`), route, command, and explanation. It is
+displayed as a recommendation, never as authorization. The user chooses among:
 
-1. **Use recommended route:** confirma o comando armazenado pelo host;
-2. **Review command:** copia o comando para o compositor, onde pode ser alterado;
-3. **Continue as chat:** descarta a recomendação e usa a rota de conversa atual.
+1. **Use recommended route:** confirms the command stored by the host;
+2. **Review command:** copies the command to the composer, where it can be changed;
+3. **Continue as chat:** discards the recommendation and uses the current conversation route.
 
-Um novo prompt invalida a recomendação anterior. A WebView não pode escolher outro comando durante
-a confirmação: o host aceita somente o comando pendente que ele próprio classificou. Comandos que
-começam com `/`, perguntas comuns e pedidos ambíguos não são interceptados.
+A new prompt invalidates the previous recommendation. The WebView cannot select another command
+during confirmation: the host accepts only the pending command it classified. Slash commands,
+ordinary questions, and ambiguous requests are not intercepted.
 
-Perguntas conversacionais usam a rota direta de conversa somente no modo Chat. No modo Agente, todo
-prompt, inclusive uma pergunta, é enviado pelo Agent Runtime; ele não é reescrito como um prompt
-conversacional para CLI.
+Conversational questions use the direct conversational route only in Chat mode. In Agent mode, every
+prompt, including a question, is sent through the agent runtime; it is not rewritten as a
+conversational CLI prompt.
 
-## Limites e segurança
+## Bounds and security
 
-- A classificação não ativa o modo agente, não troca provider ou executor e não inicia uma tool.
-- O texto do usuário permanece sujeito ao limite e às validações da jornada depois da confirmação.
-- Plano, consentimento, workspace boundary, fingerprint e rollback continuam obrigatórios.
-- O nível de confiança descreve apenas a correspondência da intenção; não comprova que a ação terá
-  sucesso nem substitui diagnóstico de pré-requisitos.
-- Não há telemetria remota do prompt ou da decisão.
+- Classification does not enable Agent mode, switch provider or executor, or start a tool.
+- User text remains subject to journey bounds and validation after confirmation.
+- Plan review, consent, workspace boundary, fingerprint, and rollback remain mandatory.
+- Confidence describes only the intent match. It does not prove that the action will succeed or
+  replace prerequisite diagnostics.
+- No prompt or decision telemetry is sent remotely.
 
-## Contadores locais e privacidade
+## Local counters and privacy
 
-O RadIA registra localmente somente cinco decisões de roteamento: `recommended`, `accepted`,
-`reviewed`, `chat-fallback` e `superseded`. Cada linha contém data UTC, nome da intenção e nível de
-confiança. A API de registro não recebe prompt, código, comando, projeto, provider, modelo,
-credencial ou resposta. Intenção e confiança usam listas fechadas; valores desconhecidos viram
-`Unknown` em vez de serem persistidos literalmente.
+RadIA records only five routing decisions locally: `recommended`, `accepted`, `reviewed`,
+`chat-fallback`, and `superseded`. Each line contains the UTC date, intent name, and confidence
+level. The recording API does not accept prompts, code, commands, projects, providers, models,
+credentials, or responses. Intent and confidence use allowlists; unknown values become `Unknown`
+instead of being persisted literally.
 
-O arquivo fica em `%LOCALAPPDATA%\RadIA\Telemetry\intent-routing.jsonl` e é reiniciado ao atingir
-1 MiB. Falha de leitura ou gravação nunca bloqueia o chat. Use `/status intent` para ver somente os
-contadores agregados e sanitizados. Para zerá-los, feche o Delphi e exclua esse arquivo; ele será
-recriado quando houver uma nova recomendação.
+The file is `%LOCALAPPDATA%\RadIA\Telemetry\intent-routing.jsonl` and resets when it reaches 1 MiB.
+A read or write failure never blocks chat. Use `/status intent` to inspect only sanitized aggregate
+counters. To reset them, close Delphi and delete this file; it is recreated after a new
+recommendation.
 
-A matriz automatizada exercita dezesseis pedidos naturais em português e inglês para criação de
-projeto, correção de build, testes e diagnóstico. Perguntas educativas ou ambíguas continuam no
-chat. Esses testes usam o classificador Pascal real nas suítes DUnitX de Delphi 12 e 13 e integram o
-gate crítico de release e a certificação completa de regressão.
+The automated matrix exercises sixteen natural Portuguese and English requests across project
+creation, build repair, tests, and diagnostics. Educational or ambiguous questions remain in chat.
+These tests execute the real Pascal classifier in the Delphi 12 and 13 DUnitX suites and belong to
+the critical release gate and the complete regression certification.
 
-Consulte [Jornadas Delphi](../guides/user_guide_journeys.md) para os fluxos disponíveis e
-[Modelo de segurança](tool_security_model.md) para as proteções aplicadas após a confirmação.
+See [Delphi journeys](../guides/user_guide_journeys.md) for available workflows and the
+[security model](tool_security_model.md) for protections applied after confirmation.

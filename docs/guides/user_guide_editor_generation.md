@@ -1,135 +1,134 @@
-# Guia de Uso: Integração com Editor & Geração de Código
+# User Guide: Editor Integration & Code Generation
 
-Este guia detalha como utilizar os recursos do **Rad IA** integrados ao editor de código do Embarcadero Delphi, bem como as ferramentas de geração automática de DTOs, documentação e projetos completos.
-
----
-
-## 1. Ações de Contexto no Editor
-
-O Rad IA conecta-se nativamente ao editor de código do Delphi usando a Open Tools API (OTA). Você pode acionar a inteligência artificial para trechos específicos de código diretamente no editor.
-
-### Como Utilizar:
-1. No editor de código da IDE, **selecione** o trecho de código que deseja analisar ou modificar.
-2. Clique com o **botão direito** sobre a seleção.
-3. No topo do menu pop-up, abra a categoria **Rad IA** e selecione uma das seguintes ações:
-   * **Explicar Código Selecionado (`/explain`):** Analisa didaticamente a lógica, explicando o fluxo de execução e a finalidade de algoritmos complexos.
-   * **Otimizar/Refatorar (`/refactor`):** Reescreve o código visando performance, legibilidade e aplicação de padrões Clean Code e SOLID.
-   * **Localizar Bugs (`/bugs`):** Executa uma varredura em busca de memory leaks (ausência de try..finally), exceções não tratadas e falhas de lógica.
-   * **Gerar Testes Unitários (`/test`):** Gera automaticamente classes e métodos de testes estruturados baseados no framework DUnitX.
-   * **Criar Implementação a partir de Comentário:** Com o cursor dentro de um método vazio que
-     contenha um comentário em linguagem natural, gera diretamente a implementação delimitada.
-
-A criação de implementação é uma ação explícita do editor. Ela aguarda o chat terminar de carregar,
-envia a solicitação diretamente ao provider configurado e não cria nem solicita aprovação de um plano,
-mesmo quando o modo Agent está habilitado. A implementação substitui somente o método vazio originalmente
-capturado. Se esse método mudar enquanto a resposta é gerada, o Rad IA cancela a aplicação sem inserir código
-na posição atual do cursor.
-
-> O submenu **Rad IA** é inserido no topo do menu contextual do editor após a IDE montar os itens nativos, mantendo compatibilidade com Delphi 12/13 e com menus adicionados por outros plugins.
+This guide details how to use **Rad IA** features integrated within the Embarcadero Delphi code editor, as well as automatic DTO, documentation, and full-project generation tools.
 
 ---
 
-## 2. Comparador Visual Inteligente (Smart Diff)
+## 1. Context-Aware Editor Actions
 
-Quando você solicita refatorações ou otimizações de código, o Rad IA não altera seu arquivo original imediatamente. Ele apresenta as alterações em uma interface comparativa premium lado a lado.
+Rad IA connects natively to the Delphi code editor using the Open Tools API (OTA). You can trigger artificial intelligence analyses for specific code snippets directly inside the editor.
+
+### How to Use:
+1. In the IDE code editor, **select** the code block you want to analyze or modify.
+2. **Right-click** the selection.
+3. At the top of the pop-up menu, open the **Rad IA** category and choose one of the following actions:
+   * **Explain Selected Code (`/explain`):** Pedagogically analyzes the logic, explaining the execution flow and the purpose of complex algorithms.
+   * **Optimize/Refactor (`/refactor`):** Rewrites code aiming for performance, readability, and compliance with Clean Code and SOLID principles.
+   * **Find Bugs (`/bugs`):** Scans the code for memory leaks (missing try..finally blocks), unhandled exceptions, and logic flaws.
+   * **Generate Unit Tests (`/test`):** Automatically generates structured test classes and methods using the DUnitX framework.
+   * **Create Implementation from Comment:** With the cursor inside an empty method that contains a
+     natural-language comment, directly generates the bounded implementation.
+
+Implementation creation is an explicit editor action. It waits for chat loading to finish, sends the
+request directly to the configured provider, and neither creates nor requests approval for an agent plan,
+even when Agent mode is enabled. The implementation replaces only the originally captured empty method. If
+that method changes while the response is generated, Rad IA cancels the application without inserting code at
+the current cursor position.
+
+> The **Rad IA** submenu is inserted at the top of the editor context menu after the IDE builds its native items, preserving compatibility with Delphi 12/13 and menus added by other plugins.
+
+---
+
+## 2. Smart Visual Diff (Smart Diff)
+
+When you request refactorings or code optimizations, Rad IA does not modify your original file immediately. Instead, it presents the suggested changes side-by-side in a premium comparison window.
 
 <p align="center">
   <img src="images/radia_diff_ui_mockup.png" alt="Rad IA Smart Diff UI" width="90%" />
 </p>
 
-### Funcionamento e Fluxo:
-* **Visualização Lado a Lado**: A janela do Smart Diff exibe o código original à esquerda (com destaque vermelho para deleções) e a proposta de código da IA à direita (com destaque verde para adições).
-* **Aceite por bloco**: Cada bloco alterado possui as ações **Aceitar** e **Rejeitar**. O contador
-  informa quantos blocos fazem parte da versão que será aplicada.
-* **Navegação**: Os botões **Anterior** e **Próximo** percorrem apenas os blocos modificados.
-* **Botão [Aplicar Selecionados]**: Aplica ao editor somente a combinação de blocos aceita. Se todos
-  forem rejeitados, o botão permanece desabilitado.
-* **Segurança**: Caso desista das alterações, basta fechar o painel de comparação. O arquivo original permanecerá intocado.
+### Workflow and How it Works:
+* **Side-by-Side View**: The Smart Diff window displays the original code on the left (highlighted in red for deletions) and the suggested AI code on the right (highlighted in green for additions).
+* **Per-block review**: Each changed block has **Accept** and **Reject** actions. The counter shows
+  how many blocks are included in the version that will be applied.
+* **Navigation**: **Previous** and **Next** move between changed blocks.
+* **[Apply Selected] Button**: Applies only the accepted combination to the Delphi editor. It stays
+  disabled when every block is rejected.
+* **Safety**: If you decide to discard the changes, simply close the Diff panel. Your original file remains untouched.
 
-O Smart Diff sempre inicia com todos os blocos aceitos. Rejeite os blocos que não deseja, revise o
-resultado e só então aplique. Se o conteúdo original tiver mudado enquanto a janela estava aberta,
-o Rad IA interrompe a aplicação para evitar sobrescrita ou duplicação.
+Smart Diff starts with every block accepted. Reject unwanted blocks, review the composed result,
+and then apply it. If the original content changes while the window is open, Rad IA interrupts the
+operation to prevent overwrite or duplication.
 
 ---
 
-## 3. Geração Automática de Documentação XML
+## 3. Automatic XML Documentation Generation
 
-O Rad IA permite documentar classes e métodos seguindo o padrão XML padrão do Delphi, alimentando diretamente o recurso **Help Insight** da IDE (exibição de dicas de documentação ao posicionar o mouse sobre um método).
+Rad IA allows you to document classes and methods using the standard Delphi XML format, directly feeding the IDE's **Help Insight** feature (which displays documentation tooltips when hovering over methods).
 
-### Como Utilizar:
-1. Posicione o cursor sobre o cabeçalho de um método ou propriedade (na interface ou implementation).
-2. Clique com o botão direito e escolha **Rad IA -> Documentação XML Automática** (ou digite `/doc` no chat lateral).
-3. A IA gerará a estrutura XML e o Rad IA a inserirá logo acima do método correspondente.
+### How to Use:
+1. Hover your cursor over a method or property declaration (either in the interface or implementation section).
+2. Right-click and choose **Rad IA -> Automatic XML Documentation** (or type `/doc` in the chat sidebar).
+3. The AI will generate the XML structure and Rad IA will insert it right above the targeted method.
 
-### Exemplo de Saída:
+### Output Example:
 ```pascal
 /// <summary>
-///   Calcula o total de vendas do período aplicando descontos e impostos locais.
+///   Calculates the period sales total by applying discounts and local taxes.
 /// </summary>
-/// <param name="AStartDate">Data de início da apuração</param>
-/// <param name="AEndDate">Data final da apuração</param>
-/// <returns>Valor total calculado em moeda corrente</returns>
+/// <param name="AStartDate">Apuration start date</param>
+/// <param name="AEndDate">Apuration end date</param>
+/// <returns>Total calculated amount in current currency</returns>
 function CalculatePeriodTotal(const AStartDate, AEndDate: TDateTime): Currency;
 ```
 
 ---
 
-## 4. Conversor de DTO e Modelos
+## 4. DTO and Model Converter
 
-Escrever classes de transferência de dados (DTOs) ou mapeamentos ORM manualmente a partir de payloads JSON ou tabelas de bancos de dados consome muito tempo. O Rad IA automatiza isso.
+Writing Data Transfer Objects (DTOs) or ORM mappings manually from JSON payloads or database tables takes significant time. Rad IA automates this.
 
-### Como Utilizar:
-1. Cole o payload JSON ou o script DDL SQL no chat lateral.
-2. Utilize o comando barra `/dto [formato]` (ex: `/dto vanilla` ou `/dto dext`).
-3. Formatos Suportados:
-   * **Vanilla Delphi**: Classes puras Pascal com getters/seters convencionais e propriedades.
-   * **DEXT ORM**: Modelagem de entidades prontas para persistência usando atributos do framework DEXT.
-   * **TMS Aurelius**: Classes mapeadas usando atributos específicos do framework Aurelius.
-   * **REST.Json**: Classes com anotações de conversão do framework nativo REST de manipulação de JSON do Delphi.
+### How to Use:
+1. Paste the JSON payload or SQL DDL script into the chat sidebar.
+2. Use the `/dto [format]` slash command (e.g., `/dto vanilla` or `/dto dext`).
+3. Supported Formats:
+   * **Vanilla Delphi**: Pure Pascal classes with standard getters/setters and properties.
+   * **DEXT ORM**: Entity models decorated with attributes ready for the DEXT ORM persistence framework.
+   * **TMS Aurelius**: Classes mapped using attributes specific to the TMS Aurelius framework.
+   * **REST.Json**: Classes annotated with attributes compatible with Delphi's native JSON serialization framework.
 
 ---
 
-## 5. Geração de Projetos Delphi Inteiros via Prompt
+## 5. Full-Project Generation via Prompts
 
-Uma das ferramentas mais poderosas do Rad IA é a habilidade de estruturar e salvar um projeto Delphi do zero a partir de uma descrição textual informal no chat.
+One of Rad IA's most powerful capabilities is structuring and saving a complete Delphi project from scratch using a simple informal chat prompt.
 
-### Como utilizar
+### How to use
 
-O fluxo funciona mesmo quando o Delphi foi aberto sem projeto. Um pedido natural como **“faça uma
-calculadora básica”** ou **“crie uma calculadora com operações básicas em VCL”** inicia
-automaticamente a jornada guiada de criação. O RadIA pergunta somente os dados ausentes — nome,
-pasta de destino e plataforma — antes de apresentar o plano para aprovação.
+This workflow also works when Delphi starts without an open project. A natural request such as
+**“make a basic calculator”** or **“create a VCL calculator with basic operations”** automatically
+starts the guided creation journey. RadIA asks only for missing information — name, destination,
+and platform — before showing the approval plan.
 
-1. No chat lateral do Rad IA, solicite a criação de um projeto. Exemplo:
-   > *"Gere um projeto de console que consuma uma API de clima e salve as informações em arquivos JSON locais."*
-   *(Você também pode utilizar o comando barra `/createproject` ou `/createprojectarch` para estruturas seguindo Clean Architecture).*
-2. A IA processará a requisição e retornará a lista completa de arquivos estruturados (projeto `.dpr`,
-   configurações `.dproj`, unidades de lógica `.pas` e telas `.dfm`). Para calculadoras VCL, o
-   compositor nativo já fornece visor, teclado e operações básicas funcionais.
-   Se o pedido mencionar histórico, a especificação inclui esse recurso explicitamente e o projeto
-   recebe uma lista ordenada de operações e a ação **Clear history**.
-3. O Rad IA exibirá um painel com estilo *glassmorphism* contendo a lista dos arquivos gerados.
-4. **Fluxo de Gravação**:
-   * Clique em **Criar Projeto e Abrir na IDE** na UI do chat.
-   * Um diálogo nativo do Windows será exibido para você selecionar a pasta de destino.
+1. In the Rad IA sidebar chat, request a new project. Example:
+   > *"Generate a console project that consumes a weather API and saves the data in local JSON files."*
+   *(You can also use the `/createproject` or `/createprojectarch` slash commands for templates adhering to Clean Architecture).*
+2. The AI processes the request and returns the complete file set (project `.dpr`, configuration
+   `.dproj`, logic units `.pas`, and UI forms `.dfm`). For VCL calculators, the native composer
+   provides a functional display, keypad, and basic operations.
+   If the request mentions history, the specification includes that feature explicitly and the project
+   receives an ordered operation list and a **Clear history** action.
+3. Rad IA will display a glassmorphism-styled panel showing the list of generated files.
+4. **Saving Workflow**:
+   * Click **Criar Projeto e Abrir na IDE** (Create Project and Open in IDE) in the chat UI.
+   * A native Windows folder selection dialog will open.
 
 > [!IMPORTANT]
-> **Gravação Segura de Projetos:**
-> Por medidas de segurança e para evitar sobregravações acidentais de código existente, a pasta selecionada para a geração do projeto **deve estar totalmente vazia**. O Rad IA bloqueará o processo de gravação física no disco caso a pasta possua quaisquer outros arquivos.
+> **Safe Project Generation:**
+> For security reasons and to avoid accidentally overwriting existing code, the selected folder for project generation **must be completely empty**. Rad IA will block the physical saving process if the chosen directory contains any files.
 
-5. **Abertura e validação na IDE**: após a gravação, o RadIA abre o `.dproj`, confere estruturalmente
-   os requisitos, compila pelo próprio Delphi e corrige erros dentro dos limites aprovados. O aplicativo
-   só é iniciado quando o usuário pede explicitamente execução ou validação funcional. A conclusão
-   distingue criação, build e eventual resultado runtime.
+5. **IDE loading and validation**: after writing the files, RadIA opens the `.dproj`, structurally checks
+   the requirements, builds it through Delphi, and repairs errors within the approved boundaries. The
+   application starts only when the user explicitly requests execution or functional validation.
+   Completion distinguishes creation, build, and any runtime result.
 
-O CLI externo não precisa localizar `msbuild` no `PATH` para esse fluxo. A criação, o build e a
-execução opcional são conduzidos pelas ferramentas nativas do RadIA. Quando um CLI participa da análise, o
-chat mostra uma atividade expansível com etapa atual, tempo decorrido e saída técnica.
+The external CLI does not need to find `msbuild` on `PATH` for this workflow. RadIA's native tools
+perform project creation, build, and optional execution. When a CLI assists the analysis, the chat displays
+an expandable activity card with its current stage, elapsed time, and technical output.
 
-Links de projeto abrem o arquivo na IDE. Links web são enviados ao navegador padrão e nunca
-substituem a superfície principal do chat; assim, o usuário não fica preso em uma página sem
-controle de retorno.
+Project links open in the IDE. Web links open in the default browser and never replace the main chat
+surface, so users cannot become trapped on a page without a Back control.
 
-Ao navegar para um símbolo, o RadIA consulta primeiro o índice estrutural do projeto, incluindo outras
-units e membros herdados. Se o índice estiver indisponível ou não localizar o nome, a navegação volta ao
-scanner limitado da unit ativa. A operação continua confinada aos projetos carregados na IDE.
+When navigating to a symbol, RadIA queries the structural project index first, including other units and
+inherited members. If the index is unavailable or does not find the name, navigation returns to the
+bounded active-unit scanner. The operation remains confined to projects loaded in the IDE.

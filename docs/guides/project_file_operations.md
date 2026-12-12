@@ -1,35 +1,34 @@
-# Operações estruturais de projeto
+# Structural project operations
 
-O RadIA pode criar units, forms VCL e forms FMX, bem como retirar um arquivo do projeto ativo.
-Essas operações seguem preview, consentimento, auditoria e reversão.
+RadIA can create units, VCL forms, and FMX forms, and can unregister a file from the active project.
+These operations use preview, consent, audit, and revert.
 
-## Criação de unit ou form
+## Creating a unit or form
 
-1. `PrepareAddProjectFile` recebe `unitName`, `kind` (`unit`, `vclForm` ou `fmxForm`) e
+1. `PrepareAddProjectFile` accepts `unitName`, `kind` (`unit`, `vclForm`, or `fmxForm`), and
    `relativeDirectory`.
-2. O resultado mostra todos os paths, conteúdos e hashes, sem escrever no disco.
-3. `ApplyProjectFileChange` recebe o `previewId`.
-4. O RadIA grava os arquivos em staging, publica todos e somente então registra o `.pas` no projeto.
-5. `RevertProjectFileChange` desregistra o `.pas` e remove somente os arquivos criados pela própria
-   transação.
+2. The result shows every path, content, and hash without writing to disk.
+3. `ApplyProjectFileChange` accepts the `previewId`.
+4. RadIA writes staging files, publishes all of them, and only then registers the `.pas` in the project.
+5. `RevertProjectFileChange` unregisters the `.pas` and removes only files created by that transaction.
 
-Os arquivos não são abertos automaticamente, evitando mudança de foco durante uma execução do agente.
+Files are not opened automatically, preventing focus changes during an agent run.
 
-## Retirada de arquivo do projeto
+## Unregistering a project file
 
-1. `PrepareRemoveProjectFile` recebe `fileName`.
-2. `ApplyProjectFileChange` desregistra o arquivo do projeto.
-3. O arquivo permanece no disco.
-4. `RevertProjectFileChange` registra o mesmo arquivo novamente.
+1. `PrepareRemoveProjectFile` accepts `fileName`.
+2. `ApplyProjectFileChange` unregisters the file from the project.
+3. The file remains on disk.
+4. `RevertProjectFileChange` registers the same file again.
 
-Esse fluxo não oferece exclusão física genérica. Apagar um arquivo preexistente exige uma operação
-destrutiva explícita, que não é inferida a partir de “remover do projeto”.
+This flow does not expose generic physical deletion. Deleting a preexisting file requires an explicit
+destructive operation and is never inferred from “remove from project”.
 
-## Garantias
+## Guarantees
 
-- paths confinados à raiz do projeto ativo;
-- nenhum overwrite de arquivo existente;
-- criação física antes do registro OTA;
-- limpeza integral quando o registro falha;
-- remoção lógica antes de qualquer eventual limpeza de disco;
-- execução OTA sincronizada com a thread principal da IDE.
+- paths are confined to the active project root;
+- existing files are never overwritten;
+- physical creation happens before OTA registration;
+- registration failure cleans every created file;
+- logical removal precedes any possible disk cleanup;
+- OTA execution is synchronized with the IDE main thread.

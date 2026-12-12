@@ -1,5 +1,5 @@
-# Começar com o RadIA
+# Get started with RadIA
 
-1. [Instale e configure](install_config.md).
-2. Siga os [primeiros passos](onboarding.md).
-3. Se preferir, use o [instalador visual](visual_installer.md).
+1. [Install and configure](install_config.md).
+2. Follow [getting started](onboarding.md).
+3. If preferred, use the [visual installer](visual_installer.md).

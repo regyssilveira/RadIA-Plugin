@@ -1,71 +1,68 @@
-# Catálogo remoto de extensões
+# Remote extension catalog
 
-O RadIA possui uma camada segura para descobrir e baixar extensões declarativas a partir de um
-catálogo remoto. O catálogo é uma fonte de metadados; ele não concede confiança automaticamente ao
-publicador. Todo artefato distribuído pelo catálogo precisa continuar sendo um pacote `.radiaext`
-assinado: envelope v2 para manifesto sem recursos ou v3 quando transporta referências,
-conhecimento, templates ou assets.
+RadIA includes a secure layer for discovering and downloading declarative extensions from a remote
+catalog. A catalog provides metadata; it never grants publisher trust automatically. Every artifact
+must remain a signed `.radiaext` package: envelope v2 for a manifest without resources or v3 when
+it carries references, knowledge, templates, or assets.
 
-## Schema versão 1
+## Schema version 1
 
 ```json
 {
   "schemaVersion": 1,
-  "name": "Catálogo da equipe",
+  "name": "Team catalog",
   "extensions": [
     {
       "id": "TeamCommands",
-      "name": "Comandos da equipe",
-      "description": "Prompts revisados e mantidos pela equipe.",
+      "name": "Team commands",
+      "description": "Reviewed prompts maintained by the team.",
       "version": "1.2.0",
       "package": {
         "url": "https://extensions.example.com/TeamCommands-1.2.0.radiaext",
         "size": 2048,
-        "sha256": "HASH_SHA256_DE_64_CARACTERES"
+        "sha256": "64_CHARACTER_SHA256_HASH"
       },
       "publisher": {
-        "id": "empresa.time",
-        "name": "Empresa — Time Delphi",
-        "fingerprint": "FINGERPRINT_SHA256_DE_64_CARACTERES"
+        "id": "company.team",
+        "name": "Company — Delphi Team",
+        "fingerprint": "64_CHARACTER_SHA256_FINGERPRINT"
       }
     }
   ]
 }
 ```
 
-O documento tem limite de 1 MiB e pode conter até 500 extensões. IDs precisam ser PascalCase,
-versões usam `major.minor.patch`, hashes e fingerprints são hexadecimais SHA-256 e URLs precisam ser
-HTTPS absolutas sem credenciais ou fragmentos. IDs duplicados são rejeitados considerando
-maiúsculas e minúsculas equivalentes.
+The document is limited to 1 MiB and 500 extensions. IDs use PascalCase, versions use
+`major.minor.patch`, hashes and fingerprints are hexadecimal SHA-256 values, and URLs must be
+absolute HTTPS URLs without credentials or fragments. Duplicate IDs are rejected case-insensitively.
 
-## Download e verificação
+## Download and verification
 
-O cliente do catálogo:
+The catalog client:
 
-1. aceita somente HTTPS e desabilita redirects automáticos;
-2. limita catálogo a 1 MiB e pacote a 20 MiB durante o próprio streaming;
-3. confere tamanho e SHA-256 anunciados;
-4. abre o pacote com o verificador `.radiaext`, incluindo lista fechada, ZIP bomb, paths, manifesto
-   e assinatura RSA-SHA256;
-5. exige pacote v2 ou v3 assinado;
-6. compara ID, versão, ID do publicador e fingerprint com a entrada do catálogo;
-7. valida em arquivo temporário e somente então faz a troca atômica do destino;
-8. preserva um arquivo anterior quando download ou validação falha.
+1. accepts HTTPS only and disables automatic redirects;
+2. limits the catalog to 1 MiB and packages to 20 MiB during streaming;
+3. verifies declared size and SHA-256;
+4. applies the complete `.radiaext` verifier, including closed entries, ZIP bomb and path defenses,
+   manifest validation, and RSA-SHA256;
+5. requires a signed version 2 or 3 package;
+6. matches extension ID, version, publisher ID, and fingerprint against the catalog entry;
+7. validates a temporary file before atomically replacing the destination;
+8. preserves an existing file when download or validation fails.
 
-Mesmo depois dessas verificações, um publicador desconhecido passa pelo consentimento de primeiro
-uso do gerenciador. Um catálogo adulterado não consegue transformar uma chave desconhecida em chave
-confiável.
+An unknown publisher still goes through first-use consent after these checks. A tampered catalog
+cannot turn an unknown key into a trusted key.
 
-## Uso no gerenciador
+## Using the manager
 
-1. Abra **Ferramentas > RadIA > Rad IA Extensions...**.
-2. Clique em **Browse catalog...**.
-3. Informe a URL HTTPS do catálogo e clique em **Load catalog**.
-4. Use a busca para filtrar por nome, ID, descrição ou publicador.
-5. Selecione uma extensão e clique em **Download**.
-6. Revise a identidade e o fingerprint do publicador no consentimento de primeiro uso.
+1. Open **Tools > RadIA > Rad IA Extensions...**.
+2. Click **Browse catalog...**.
+3. Enter the catalog HTTPS URL and click **Load catalog**.
+4. Search by name, ID, description, or publisher.
+5. Select an extension and click **Download**.
+6. Review the publisher identity and fingerprint during first-use consent.
 
-O catálogo e os pacotes são baixados em background, sem bloquear a thread visual da IDE. A URL é
-lembrada em `%USERPROFILE%\RadIA\extension-catalog.json`; credenciais em URL são recusadas e não são
-armazenadas. O pacote só segue para a instalação compartilhada depois de todas as verificações,
-portanto o fluxo local e o remoto aplicam a mesma política de confiança.
+Catalogs and packages are downloaded in the background without blocking the IDE UI thread. The URL
+is remembered in `%USERPROFILE%\RadIA\extension-catalog.json`; URL credentials are rejected and are
+never stored. The package enters the shared installation flow only after every check succeeds, so
+local and remote packages use the same trust policy.

@@ -1,78 +1,76 @@
 # FireDAC Advisor
 
-O FireDAC Advisor inspeciona a camada de dados do projeto Delphi ativo, produz achados navegáveis
-e prepara mudanças revisáveis. A análise é estática por padrão: não abre conexões, não executa SQL
-e não devolve senhas, tokens ou connection strings.
+FireDAC Advisor inspects the active Delphi project's data layer, produces navigable findings, and
+prepares reviewable changes. Analysis is static by default: it does not open connections, execute
+SQL, or return passwords, tokens, or connection strings.
 
-## Antes de começar
+## Before you start
 
-1. Abra o projeto no Delphi 12 ou 13.
-2. Use **Agent + RadIA native** para permitir o encadeamento das tools da IDE.
-3. Confirme o projeto ativo e descreva o objetivo, por exemplo: `audite o uso de FireDAC deste
-   projeto e priorize os riscos`.
-4. Revise cada consentimento antes de consulta local, aplicação ou reversão.
+1. Open the project in Delphi 12 or 13.
+2. Use **Agent + RadIA native** so RadIA can compose IDE tools.
+3. Confirm the active project and state the goal, for example: `audit this project's FireDAC usage
+   and prioritize the risks`.
+4. Review every consent request before a local query, application, or reversal.
 
-Use `/tools` para confirmar o catálogo da instalação. Os achados também aparecem no painel de
-problemas e mantêm arquivo, linha, regra, severidade, confiança e evidência sanitizada.
+Use `/tools` to confirm the installed catalog. Findings also reach the problems panel with file,
+line, rule, severity, confidence, and sanitized evidence.
 
-## Inventário e diagnóstico
+## Inventory and diagnostics
 
-`InspectFireDACProject` localiza componentes e relações em PAS e DFM. O relatório consolidado pode
-combinar esse inventário com:
+`InspectFireDACProject` locates components and relationships in PAS and DFM files. The consolidated
+report can combine that inventory with:
 
-- SQL embutido ou selecionado, statements, placeholders e parâmetros;
-- transações sem commit ou rollback seguro;
-- configuração, `DriverID`, drivers e bibliotecas;
-- conexão, dataset, transação ou UI compartilhados entre threads;
-- divergências entre tipos FireDAC e um schema SQLite local autorizado.
+- embedded or selected SQL, statements, placeholders, and parameters;
+- transactions without safe commit or rollback handling;
+- configuration, `DriverID`, drivers, and libraries;
+- connections, datasets, transactions, or UI shared across threads;
+- differences between FireDAC types and an authorized local SQLite schema.
 
-`InspectFireDACUsage` continua disponível para automações antigas e usa o mesmo inventário. A
-análise de SQL nunca executa nem ecoa a consulta. Se um schema real não estiver disponível, a
-explicação separa fatos determinísticos, hipóteses e limitações.
+`InspectFireDACUsage` remains available for older automation and uses the same inventory. SQL
+analysis never executes or echoes the query. Without a real schema, explanations keep deterministic
+facts, hypotheses, and limitations separate.
 
-## SQL e SQLite local
+## SQL and local SQLite
 
-Para analisar uma consulta, selecione o SQL no editor e peça `analise a seleção FireDAC sem
-executar`. Para comparar código e schema, informe um arquivo SQLite dentro do workspace. Leitura de
-linhas exige consentimento em cada chamada e aceita somente uma consulta read-only, limitada e
-sanitizada; DML, múltiplas instruções, BLOBs e valores sensíveis são rejeitados.
+To analyze a query, select its SQL in the editor and request `analyze the selected FireDAC SQL
+without executing it`. To compare code and schema, provide a SQLite file inside the workspace.
+Reading rows requires consent on every call and accepts only one bounded, sanitized read-only
+statement; DML, multiple statements, BLOBs, and sensitive values are rejected.
 
-Consulte também [Banco de dados local com segurança](local_database.md).
+See [Safe local database access](local_database.md).
 
-## Geração e correções
+## Generation and fixes
 
-O Advisor pode preparar previews determinísticos de repository, DataModule, query, DTO e fixture
-DUnitX. Preparar não escreve arquivos. A criação só ocorre depois da revisão, consentimento e
-revalidação do fingerprint; uma reversão é recusada se houver mudança posterior.
+Advisor can prepare deterministic previews for a repository, data module, query, DTO, and DUnitX
+fixture. Preparation does not write files. Creation occurs only after review, consent, and
+fingerprint revalidation; reversal is rejected after a later change.
 
-Correções automáticas são limitadas a findings comprovados e regras suportadas. O fluxo é:
+Automatic fixes are limited to proven findings and supported rules. The flow is:
 
-1. validar o finding;
-2. preparar o preview e abrir o Smart Diff;
-3. consentir a aplicação;
-4. compilar e executar DUnitX;
-5. reverter se um gate falhar ou se o usuário solicitar, desde que as precondições permaneçam
-   válidas.
+1. validate the finding;
+2. prepare the preview and open Smart Diff;
+3. consent to application;
+4. build and run DUnitX;
+5. revert after a failed gate or on request, while preconditions remain valid.
 
-As correções determinísticas atuais incluem accessor incompatível de parâmetro e rollback ausente.
-Planos de otimização e thread safety não prometem ganho nem aplicam mudanças por conta própria.
+Current deterministic fixes cover incompatible parameter accessors and missing rollback handling.
+Optimization and thread-safety plans neither promise gains nor apply changes on their own.
 
-## Migração de acesso a dados legado
+## Legacy data-access migration
 
-O fluxo de migração inventaria BDE, ADO e dbExpress, planeja lotes e prepara a substituição por
-FireDAC. Cada lote aplicado exige consentimento e só é aceito depois dos gates FireDAC, build e
-DUnitX. Se qualquer gate falhar, o lote é revertido e o fonte legado é restaurado.
+The migration flow inventories BDE, ADO, and dbExpress, plans batches, and prepares their FireDAC
+replacement. Each applied batch requires consent and is accepted only after FireDAC, build, and
+DUnitX gates. A failed gate reverts the batch and restores the legacy source.
 
-Consulte [Migração de acesso a dados legado](legacy_data_migration.md).
+See [Legacy data-access migration](legacy_data_migration.md).
 
-## Garantias e limites
+## Guarantees and boundaries
 
-- Paths permanecem confinados ao projeto ativo.
-- Credenciais são removidas de argumentos, resultados, auditoria, grid e CSV.
-- Preview obsoleto não sobrescreve edição posterior.
-- Análise estática não substitui plano de execução, benchmark, build, testes ou revisão humana.
-- Acesso real a banco é restrito ao fluxo SQLite local read-only e sempre requer consentimento.
-- Delphi 12 Win32, Delphi 13 Win32 e Delphi 13 IDE64 fazem parte da matriz suportada.
+- Paths remain confined to the active project.
+- Credentials are removed from arguments, results, audit records, grids, and CSV output.
+- A stale preview never overwrites a later edit.
+- Static analysis does not replace execution plans, benchmarks, builds, tests, or human review.
+- Real database access is restricted to the consented read-only local SQLite flow.
+- Delphi 12 Win32, Delphi 13 Win32, and Delphi 13 IDE64 are in the supported matrix.
 
-Veja a lista completa de tools na
-[referência operacional](../reference/internal_tools_reference.md).
+See every tool in the [operational reference](../reference/internal_tools_reference.md).

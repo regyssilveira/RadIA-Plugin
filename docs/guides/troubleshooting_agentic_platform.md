@@ -1,84 +1,84 @@
-# Solução de problemas da plataforma agentiva
+# Agentic platform troubleshooting
 
-## Comece pelo comando certo
+## Start with the right command
 
-- Execute `/doctor` quando algo não funciona: ele testa a prontidão e indica a próxima ação.
-- Execute `/status` para conferir toda a configuração e disponibilidade sem revelar credenciais.
-- Use `/status cli` ou `/status mcp` para isolar essas integrações.
-- Use `/health` quando o problema está no projeto Delphi aberto, build, testes ou conhecimento local.
-- Use `/tools` para confirmar se uma ferramenta existe na instância atual da IDE.
+- Run `/doctor` when something does not work: it checks readiness and identifies the next action.
+- Run `/status` to inspect configuration and availability without revealing credentials.
+- Use `/status cli` or `/status mcp` to isolate those integrations.
+- Use `/health` when the issue concerns the open Delphi project, build, tests, or local knowledge.
+- Use `/tools` to verify whether a tool exists in the current IDE instance.
 
-A [referência de comandos](../reference/slash_commands.md#qual-diagnóstico-usar) detalha as diferenças e filtros.
-O [guia do RadIA Doctor](../reference/doctor.md) explica a rota efetiva e cada check.
+The [command reference](../reference/slash_commands.md#which-diagnostic-command-to-use) explains each choice.
+The [RadIA Doctor guide](../reference/doctor.md) explains the effective route and every check.
 
-## Ferramentas e consentimento
+## Tools and consent
 
-| Sintoma | Verificação e ação |
+| Symptom | Check and action |
 |---|---|
-| Ferramenta não aparece | Atualize o catálogo, confirme projeto/contexto ativo e extensões carregadas. |
-| Consentimento não aparece | Traga a IDE para frente e verifique se existe outro diálogo modal. |
-| Consentimento expirou | Repita a solicitação e responda dentro do timeout. |
-| Operação foi negada | Revise escopo e risco; a negação não altera o workspace. |
-| Cancelamento demorou | Aguarde o ponto cooperativo; não finalize `bds.exe` durante uma escrita. |
+| Tool is missing | Refresh the catalog and verify active project context and extensions. |
+| Consent is not visible | Bring the IDE forward and check for another modal dialog. |
+| Consent expired | Repeat the request and answer before the timeout. |
+| Operation was denied | Review scope and risk; denial does not change the workspace. |
+| Cancellation is delayed | Wait for a cooperative cancellation point during writes. |
 
-## Editor e workspace
+## Editor and workspace
 
-| Sintoma | Verificação e ação |
+| Symptom | Check and action |
 |---|---|
-| Path recusado | Use um arquivo do projeto dentro do workspace autorizado. |
-| Patch em conflito | Reabra o preview sobre o conteúdo atual; não force um hash antigo. |
-| Arquivo não encontrado | Confirme rename, projeto ativo e identidade retornada pela OTA. |
-| Build ocupado | Aguarde ou cancele o build atual antes de iniciar outro. |
+| Path rejected | Use a project file inside the authorized workspace. |
+| Patch conflict | Create a new preview from current content; do not force an old hash. |
+| File not found | Verify rename, active project, and the identity returned by OTA. |
+| Build busy | Wait for or cancel the current build before starting another. |
 
 ## MCP
 
-| Sintoma | Verificação e ação |
+| Symptom | Check and action |
 |---|---|
-| Bridge encerra | Confirme IDE carregada e `%APPDATA%\RadIA\mcp.json`. |
-| IDE errada | Passe o arquivo `mcp.<pid>.json` da instância desejada. |
-| Named pipe ausente | Verifique se o PID existe e reinicie a bridge. |
-| Tool call pendente | Procure consentimento aberto na IDE. |
-| Erro de protocolo | Envie `initialize` antes de `tools/list` ou `tools/call`. |
+| Bridge exits | Verify the IDE and `%APPDATA%\RadIA\mcp.json`. |
+| Wrong IDE | Pass the intended `mcp.<pid>.json`. |
+| Named pipe missing | Verify the PID and restart the bridge. |
+| Tool call pending | Check for a consent dialog in the IDE. |
+| Protocol error | Send `initialize` before `tools/list` or `tools/call`. |
 
-## Provider e rota de execução
+## Provider and execution route
 
-| Sintoma | Verificação e ação |
+| Symptom | Check and action |
 |---|---|
-| ChatGPT Pro retorna 401 ou 429 | Confirme **ChatGPT Pro via Codex CLI**, abra **Configure Codex CLI login** e execute **Diagnose**. Não use API Key esperando consumir a cota Pro. |
-| O modelo exige uma versão mais nova do Codex | Mesmo com **RadIA native**, a opção **ChatGPT Pro via Codex CLI** usa o Codex como transporte. Abra **Configurações > CLI & MCP**, selecione Codex CLI, use **Update channel** ou escolha um executável mais novo, execute **Diagnose**, atualize a lista de modelos e tente novamente. |
-| Codex informa que não gerou resposta | Atualize a lista de modelos e selecione um modelo atual. O RadIA trata essa saída como erro de transporte, preserva a causa e recomenda `/doctor --deep`, em vez de encaminhá-la ao agente como uma decisão JSON. |
-| Login concluído, mas o chat não reconhece | Feche as configurações, reabra e confirme `authentication: ready`; o RadIA recarrega a sessão antes do envio. |
-| Não sei qual rota está ativa | Confira **Send with** e o indicador no cabeçalho da resposta: **RadIA native** mantém a orquestração interna; **CLI direct** delega ao cliente. |
-| Codex informa que o diretório não é confiável | Atualize o RadIA. O executor informa o diretório explicitamente e aceita projetos Delphi sem Git em sessões novas e retomadas. Execute `/doctor` para confirmar a rota e o executável. |
-| Quero usar a OpenAI API | Selecione **API Key (BYOK)** e configure uma chave com quota da plataforma API, separada do ChatGPT Pro. |
+| ChatGPT Pro returns 401 or 429 | Select **ChatGPT Pro via Codex CLI**, open **Configure Codex CLI login**, and run **Diagnose**. An API key does not consume the Pro quota. |
+| The model requires a newer Codex version | Even with **RadIA native**, **ChatGPT Pro via Codex CLI** uses Codex as its transport. Open **Settings > CLI & MCP**, select Codex CLI, use **Update channel** or choose a newer executable, run **Diagnose**, refresh the model list, and retry. |
+| Codex reports that no response was generated | Refresh the model list and select a current model. RadIA treats this output as a transport error, preserves the cause, and recommends `/doctor --deep` instead of forwarding it to the agent as a JSON decision. |
+| Login completed but chat does not recognize it | Close and reopen settings, then verify `authentication: ready`; RadIA reloads the session before sending. |
+| Active route is unclear | Check **Send with** and the response header: **RadIA native** keeps internal orchestration; **CLI direct** delegates to the client. |
+| Codex reports an untrusted directory | Update RadIA. The executor supplies the directory explicitly and supports non-Git Delphi projects in new and resumed sessions. Run `/doctor` to confirm the route and executable. |
+| OpenAI API is required | Select **API Key (BYOK)** and configure a key with API Platform quota, separate from ChatGPT Pro. |
 
-## Conhecimento, Designer e debugger
+## Knowledge, Designer, and debugger
 
-| Sintoma | Verificação e ação |
+| Symptom | Check and action |
 |---|---|
-| Busca desatualizada | Salve o arquivo ou reconstrua o índice do projeto. |
-| Designer indisponível | Abra um formulário compatível e torne-o o Designer ativo. |
-| Componente mudou | Gere novo preview a partir do estado atual. |
-| Avaliação indisponível | Pause o processo em um frame válido. |
-| Controle recusado | Consulte o estado do debugger antes do próximo comando. |
-| `Debug process not initialized` ao usar F9 | Atualize o Rad IA e reinicie a IDE. O observador de timeline ignora estados transitórios da OTA e nunca deve bloquear um debug manual. Se persistir, desabilite temporariamente o package e preserve `%APPDATA%\RadIA\Logs` para diagnóstico. |
+| Stale search | Save the file or rebuild the project index. |
+| Designer unavailable | Open a supported form and activate its Designer. |
+| Component changed | Create a new preview from current state. |
+| Evaluation unavailable | Pause the process in a valid frame. |
+| Control rejected | Inspect debugger state before the next command. |
+| `Debug process not initialized` when pressing F9 | Update RadIA and restart the IDE. The timeline observer ignores transient OTA states and must never block manual debugging. If it persists, temporarily disable the package and preserve `%APPDATA%\RadIA\Logs` for diagnosis. |
 
-## Painel de chat e WebView2
+## Chat panel and WebView2
 
-| Sintoma | Verificação e ação |
+| Symptom | Check and action |
 |---|---|
-| Painel fica branco após resize ou troca de dock | Aguarde a recuperação automática. O RadIA recria o WebView2 e restaura o rascunho e o estado visual mantidos em memória. |
-| Mensagem informa que o painel não pôde ser recuperado | Feche e reabra o chat. As tentativas são limitadas para impedir um ciclo infinito de criação. |
-| Falha persiste após reabrir | Feche todas as IDEs, preserve `%APPDATA%\RadIA\Logs` e remova apenas o cache descartável `%APPDATA%\RadIA\WebView2`. Não remova sessões, auditoria ou configurações. |
-| Rascunho desapareceu após fechar a IDE | Comportamento esperado: rascunhos de recuperação ficam somente na memória e não são persistidos. |
+| Panel turns blank after a resize or docking change | Wait for automatic recovery. RadIA recreates WebView2 and restores the draft and visual state held in memory. |
+| The panel reports that recovery failed | Close and reopen chat. Recovery attempts are bounded to prevent an infinite creation loop. |
+| Failure persists after reopening | Close every IDE, preserve `%APPDATA%\RadIA\Logs`, and remove only the disposable `%APPDATA%\RadIA\WebView2` cache. Do not delete sessions, audit, or settings. |
+| Draft disappeared after closing the IDE | Expected behavior: recovery drafts remain in memory and are not persisted. |
 
-## Logs e dados locais
+## Local data
 
-- Auditoria: `%APPDATA%\RadIA\audit\tools.jsonl`.
-- Conhecimento reconstruível: `%APPDATA%\RadIA\Knowledge`.
-- Discovery MCP: `%APPDATA%\RadIA\mcp.json` e `mcp.<pid>.json`.
-- Recursos web: `%APPDATA%\RadIA\Web`.
-- Cache WebView2 descartável: `%APPDATA%\RadIA\WebView2`.
+- Audit: `%APPDATA%\RadIA\audit\tools.jsonl`.
+- Rebuildable knowledge: `%APPDATA%\RadIA\Knowledge`.
+- MCP discovery: `%APPDATA%\RadIA\mcp.json` and `mcp.<pid>.json`.
+- Web assets: `%APPDATA%\RadIA\Web`.
+- Disposable WebView2 cache: `%APPDATA%\RadIA\WebView2`.
 
-Antes de remover dados, feche todas as IDEs. Preserve `audit\tools.jsonl` quando houver requisito de
-compliance. Nunca edite manualmente um discovery para apontar a outro pipe.
+Close every IDE before removing local data. Preserve the audit file when compliance requires it,
+and never edit discovery manually to point to another pipe.

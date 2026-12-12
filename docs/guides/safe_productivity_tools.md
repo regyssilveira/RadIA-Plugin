@@ -1,40 +1,40 @@
-# Documentação de API e mocks seguros
+# Safe API documentation and mocks
 
-O RadIA gera `API.md` e units de mocks a partir do índice semântico local. A geração sempre começa
-com uma preview somente leitura: nenhum arquivo é criado e nenhuma unit é registrada nessa etapa.
+RadIA generates `API.md` and mock units from the local semantic index. Generation always starts
+with a read-only preview: no file is created and no unit is registered at that stage.
 
-## Gerar `API.md`
+## Generate `API.md`
 
-1. Confirme que o projeto ativo foi indexado pelo motor semântico.
-2. Execute `PrepareApiDocumentation`; `fileName` é opcional e usa `API.md` por padrão.
-3. Revise path, conteúdo e SHA-256 retornados.
-4. Execute `ApplyGeneratedArtifact` com o `previewId` somente depois da revisão e do consentimento.
-5. Use `RevertGeneratedArtifact` para remover o arquivo enquanto ele permanecer inalterado.
+1. Confirm that the semantic engine indexed the active project.
+2. Run `PrepareApiDocumentation`; `fileName` is optional and defaults to `API.md`.
+3. Review the returned path, content, and SHA-256.
+4. Run `ApplyGeneratedArtifact` with the `previewId` only after review and consent.
+5. Use `RevertGeneratedArtifact` to remove the file while it remains unchanged.
 
-O documento inclui somente símbolos indexados do projeto. RTL, VCL, referências de units e membros
-privados não entram no inventário. A ordenação por arquivo e posição torna a saída reproduzível.
+The document includes indexed project symbols only. RTL, VCL, unit references, and private members
+do not enter the inventory. File and offset ordering makes the output reproducible.
 
-## Gerar uma unit de mock
+## Generate a mock unit
 
-1. Escolha uma interface indexada, como `IOrderService`.
-2. Execute `PrepareMockUnit` informando `interfaceName` e um `unitName` Pascal válido.
-3. Opcionalmente informe `relativeDirectory`; o padrão é `Tests`.
-4. Mantenha `registerInProject` como `false` para criar a unit sem alterar o projeto, ou escolha
-   `true` depois de revisar que ela deve participar do build.
-5. Revise o conteúdo e aplique a mesma preview com `ApplyGeneratedArtifact`.
+1. Select an indexed interface such as `IOrderService`.
+2. Run `PrepareMockUnit` with `interfaceName` and a valid Pascal `unitName`.
+3. Optionally provide `relativeDirectory`; it defaults to `Tests`.
+4. Keep `registerInProject` as `false` to create the unit without changing the project, or choose
+   `true` after confirming that it should participate in the build.
+5. Review the content and apply the same preview with `ApplyGeneratedArtifact`.
 
-O mock herda de `TInterfacedObject`, implementa os métodos resolvidos da interface e gera corpos que
-lançam `ENotImplemented`. Isso mantém a intenção explícita: o usuário deve completar o comportamento
-do double antes de usá-lo em testes.
+The mock inherits from `TInterfacedObject`, implements resolved interface methods, and generates
+bodies that raise `ENotImplemented`. This keeps intent explicit: users must complete the double's
+behavior before using it in tests.
 
-## Garantias e recuperação
+## Guarantees and recovery
 
-- arquivos existentes nunca são sobrescritos;
-- paths fora da raiz do projeto são rejeitados;
-- previews expiram e não podem ser aplicadas duas vezes;
-- a escrita usa staging e publicação atômica;
-- registro no projeto é opcional e acontece somente depois da criação do arquivo;
-- falha de registro remove o arquivo recém-criado;
-- reversão é bloqueada se o usuário modificar o artefato depois da aplicação.
+- existing files are never overwritten;
+- paths outside the project root are rejected;
+- previews expire and cannot be applied twice;
+- writes use staging and atomic publication;
+- project registration is optional and happens only after file creation;
+- registration failure removes the newly created file;
+- reversal is blocked if the user changes the artifact after application.
 
-Essas ferramentas não modificam assinaturas, implementations, DFM ou outras units existentes.
+These tools do not modify existing signatures, implementations, DFM files, or other units.

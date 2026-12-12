@@ -1,32 +1,32 @@
-# Extensões de ferramentas do RadIA
+# RadIA Tool Extensions
 
-## Objetivo
+## Objective
 
-A API de extensões permite que outro pacote Delphi publique ferramentas no registry agentivo sem
-acessar o container interno, a OTA ou o transporte MCP. Toda ferramenta registrada continua passando
-pelo mesmo executor de política, consentimento, auditoria, sanitização e cancelamento do RadIA.
+The Extensions API allows another Delphi package to publish tools to the agent registry without
+access internal container, OTA or MCP transport. Every registered tool keeps passing
+by the same policy executor, consent, audit, sanitization and cancellation of RadIA.
 
-A versão atual da API é retornada por `GetRadIAToolExtensionApiVersion` e também está disponível na
-constante `CRadIAToolExtensionApiVersion`.
+The current version of the API is returned by `GetRadIAToolExtensionApiVersion` and is also available at
+constant `CRadIAToolExtensionApiVersion`.
 
-## Contratos públicos
+## Public contracts
 
-Uma extensão implementa `IRadIAToolExtension` e fornece:
+An extension implements `IRadIAToolExtension` and provides:
 
-- `TRadIAToolExtensionDescriptor`, com ID, versão, prefixo exclusivo e intervalo de API compatível;
-- uma ou mais implementações de `IRadIATool`;
-- `RegisterTools`, que entrega as ferramentas ao registrar limitado da extensão.
+- `TRadIAToolExtensionDescriptor`, with ID, version, unique prefix and supported API range;
+- one or more implementations of `IRadIATool`;
+- `RegisterTools`, which delivers the tools to limited extension logging.
 
-O host valida todos os descritores antes de alterar o registry. O registro em lote é atômico: nome
-inválido, schema inválido, colisão ou duplicidade rejeita o lote inteiro.
+The host validates all descriptors before changing the registry. Batch registration is atomic: name
+invalid, invalid schema, collision or duplicity rejects the entire batch.
 
-O nome de cada ferramenta deve começar com o `ToolPrefix` declarado pela extensão. Isso delimita
-ownership e impede que uma extensão remova ferramentas internas ou pertencentes a outro pacote.
+The name of each tool must begin with the `ToolPrefix` declared by the extension. This delimits
+ownership and prevents an extension from removing internal tools or tools belonging to another package.
 
-## Ciclo de vida obrigatório
+## Mandatory life cycle
 
-O retorno de `RegisterRadIAToolExtension` deve permanecer em uma variável global de interface do
-pacote externo:
+The return of `RegisterRadIAToolExtension` must remain in a global interface variable
+external package:
 
 ```pascal
 var
@@ -41,36 +41,36 @@ finalization
   GRegistration := nil;
 ```
 
-Ao liberar o token, o host remove atomicamente somente as ferramentas daquela extensão. O token deve
-ser liberado na `finalization` da extensão, antes que sua BPL seja descarregada. Manter referências a
-objetos implementados por uma BPL já descarregada é inválido no Delphi.
+When releasing the token, the host atomically removes only the tools for that extension. The token must
+be released in the extension's `finalization`, before its BPL is downloaded. Maintain references to
+Objects implemented by an already downloaded BPL are invalid in Delphi.
 
-O pacote externo deve declarar `RadIA` em `requires`. Isso garante que o host esteja inicializado
-antes da extensão e que a finalização da extensão ocorra primeiro.
+The external package must declare `RadIA` in `requires`. This ensures the host is booted
+before the extension and that the completion of the extension occurs first.
 
-## Segurança
+## Security
 
-- A extensão não recebe acesso ao registry completo e não pode chamar `Clear`.
-- Risco e schemas são obrigatórios e validados pelo registry.
-- Ferramentas mutáveis continuam exigindo a política de consentimento do RadIA.
-- O `ProjectId` e demais campos de contexto chegam pelo `TRadIAToolRequest`.
-- Operações demoradas devem observar `ARequest.CancellationToken`.
-- Secrets não devem ser incluídos em resultados, mensagens de erro ou descritores.
-- O pacote externo não deve reter interfaces OTA nem componentes VCL além do ciclo documentado pela
-  própria API da IDE.
+- The extension does not receive access to the full registry and cannot call `Clear`.
+- Risk and schemas are mandatory and validated by the registry.
+- Mutable tools continue to require the RadIA consent policy.
+- `ProjectId` and other context fields arrive via `TRadIAToolRequest`.
+- Time-consuming operations must observe `ARequest.CancellationToken`.
+- Secrets should not be included in results, error messages or descriptors.
+- The external package must not retain OTA interfaces or VCL components beyond the cycle documented by
+IDE's own API.
 
-## Exemplo
+## Example
 
-O diretório `Examples/ToolExtension` contém um pacote independente com a ferramenta somente leitura
-`SampleProjectInfo`. Ele usa apenas `RadIA.Core.Extensions` e `RadIA.Core.Tools`, registra a extensão
-na inicialização e libera o token na finalização.
+The `Examples/ToolExtension` directory contains a stand-alone package with the read-only tool
+`SampleProjectInfo`. It only uses `RadIA.Core.Extensions` and `RadIA.Core.Tools`, registers the extension
+on startup and releases the token on termination.
 
-Depois de instalar a BPL do exemplo, `SampleProjectInfo` aparece automaticamente no chat agentivo e
-em `tools/list` do MCP. Ao descarregar a extensão, a ferramenta deixa o catálogo sem reiniciar o
-servidor MCP.
+After installing the example BPL, `SampleProjectInfo` automatically appears in the agentive chat and
+in `tools/list` of the MCP. When downloading the extension, the tool leaves the catalog without restarting the
+MCP server.
 
-## Compatibilidade
+## Compatibility
 
-A extensão deve declarar o menor e o maior nível da API que suporta. O registro é recusado quando a
-versão corrente não pertence ao intervalo informado. A API de nível 1 é suportada no Delphi 12
-e Delphi 13, tanto para a IDE Win32 quanto para a IDE64 disponível no Delphi 13.
+The extension must declare the lowest and highest level of the API it supports. Registration is refused when the
+current version does not belong to the specified range. API Level 1 is supported in Delphi 12
+and Delphi 13, for both the Win32 IDE and the IDE64 available in Delphi 13.

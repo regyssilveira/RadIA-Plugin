@@ -1,23 +1,23 @@
-# Matriz automatizada de testes de uso
+# Automated usage test matrix
 
-A matriz de uso valida o RadIA como produto dentro do Delphi, complementando testes unitários e Web.
-Ela possui níveis diferentes para não transformar toda entrega em uma certificação de várias horas.
+The usage matrix validates RadIA as a product inside Delphi, complementing unit and Web tests. It has
+separate levels so routine delivery does not become a multi-hour certification.
 
-## Camadas
+## Layers
 
-| Camada | Finalidade | Execução |
+| Layer | Purpose | Execution |
 |---|---|---|
-| Integração headless | Contratos de serviços, tools, consentimento e adapters | DUnitX e Node.js, sem abrir a IDE |
-| Integração OTA | Package, catálogo, comandos e estado real da IDE | Instância real e descartável do Delphi |
-| Ponta a ponta | Jornada completa percebida pelo usuário | Projeto-fixture, UI, build, testes, debug e shutdown |
+| Headless integration | Service, tool, consent, and adapter contracts | DUnitX and Node.js without the IDE |
+| OTA integration | Package, catalog, commands, and actual IDE state | Real disposable Delphi instance |
+| End to end | Complete user-visible journey | Fixture project, UI, build, tests, debug, and shutdown |
 
-O manifesto versionado fica em `Tests/Usage/usage-matrix.json`. Cada cenário declara alvos,
-quantidade de ciclos, timeout e evidências obrigatórias. O runner não usa coordenadas absolutas nem
-provider real no perfil obrigatório.
+The versioned manifest is `Tests/Usage/usage-matrix.json`. Every scenario declares targets, cycle
+count, timeout, and required evidence. The mandatory profile does not use absolute coordinates or a
+real provider.
 
-Contratos `host` validam estrutura, mas não contam como prova de uma promessa pública. Somente cenários
-`user-journey`, executados na IDE real e com resultados observáveis verdadeiros na evidência, podem cobrir
-as promessas registradas em `Tests/Usage/release-promises.json`. Execute a auditoria com:
+`host` contracts validate structure but do not prove a public promise. Only `user-journey` scenarios
+running in the real IDE with true observable outcomes in their evidence can cover promises registered
+in `Tests/Usage/release-promises.json`. Run the audit with:
 
 ```powershell
 powershell.exe -ExecutionPolicy Bypass `
@@ -25,21 +25,22 @@ powershell.exe -ExecutionPolicy Bypass `
   -Enforce
 ```
 
-A criação VCL começa no campo real do chat, aceita a recomendação exibida ao usuário e exige evidência
-estruturada de preview, criação, abertura, build e execução. A jornada reprova conclusão antecipada do CLI,
-tool indisponível, ausência do arquivo de projeto ou qualquer etapa obrigatória não executada.
+VCL creation starts in the real chat composer, accepts the recommendation shown to the user, and requires
+structured evidence for preview, creation, opening, structural requirement preservation, and build without
+starting the application by default. The journey fails on premature CLI completion, an unavailable tool, a
+missing project file, or any required step that was not executed.
 
-O isolamento de sessão também usa a WebView real: deixa uma recomendação pendente na conversa anterior,
-cria outra conversa, confirma que o histórico foi limpo e exige a rejeição da aprovação antiga. A troca e
-o rollback de projeto continuam sendo comprovados pela jornada da IDE. Nenhum resultado pode reutilizar o
-booleano de consentimento como substituto para isolamento de chat ou de ação pendente.
+Session isolation also uses the real WebView: it leaves a recommendation pending in the previous
+conversation, creates another conversation, confirms that history was cleared, and requires rejection of
+the stale approval. Project switching and rollback remain covered by the IDE journey. No result may reuse
+the consent boolean as a substitute for chat-session or pending-action isolation.
 
-Cada promessa também declara duração máxima, resultados esperados e resultados proibidos. A cobertura
-obrigatória inclui conversa direta, criação VCL, correção de build, DUnitX, persistência da janela,
-consentimento somente para mutações, orçamento de passos, cancelamento, recuperação de provedor/CLI,
-instalação e atualização, isolamento de contexto e proteção de dados sensíveis.
+Each promise also declares its maximum duration, expected outcomes, and forbidden outcomes. Mandatory
+coverage includes direct conversation, VCL creation, build repair, DUnitX, window persistence,
+mutation-only consent, step budget, cancellation, provider/CLI recovery, installation and upgrade,
+context isolation, and sensitive-data protection.
 
-## Consultar o plano sem abrir o Delphi
+## Inspect the plan without opening Delphi
 
 ```powershell
 powershell.exe -ExecutionPolicy Bypass `
@@ -49,26 +50,24 @@ powershell.exe -ExecutionPolicy Bypass `
   -PlanOnly
 ```
 
-`-PlanOnly` valida o manifesto e retorna JSON com todas as combinações que seriam executadas. Não
-inicia, instala ou modifica a IDE.
+`-PlanOnly` validates the manifest and returns JSON with every combination that would run. It does
+not start, install, or modify the IDE.
 
-## Níveis de execução
+## Execution levels
 
-| Nível | Quando usar | Abrangência |
+| Level | When to use | Coverage |
 |---|---|---|
-| `release` | Toda publicação corretiva ou menor | Suítes completas, templates, startup nos três alvos e jornadas críticas no Delphi 13 Win32 |
-| `targeted` | Durante o desenvolvimento e após uma correção localizada | Somente cenários e alvos informados explicitamente |
-| `regression` | Release maior, mudança transversal ou investigação de instabilidade | Todos os 49 fluxos em todos os alvos compatíveis |
+| `release` | Every patch or minor publication | Complete suites, templates, startup on three targets, and critical journeys on Delphi 13 Win32 |
+| `targeted` | Development and localized fixes | Only explicitly selected scenarios and targets |
+| `regression` | Major releases, cross-cutting changes, or instability investigations | All 49 flows on every compatible target |
 
-Execute obrigatoriamente `regression` quando houver mudança no instalador, lifecycle da WebView2,
-shutdown da IDE, isolamento de sessão, segurança/consentimento, orquestrador E2E ou matriz de targets.
-Também execute antes de uma release maior, após uma falha que não possa ser isolada e quando a seleção
-direcionada não representar com segurança a superfície alterada. A regressão completa é uma certificação
-sob demanda; ela não bloqueia rotineiramente releases menores já cobertas pelo gate `release`.
+Run `regression` for changes to the installer, WebView2 lifecycle, IDE shutdown, session isolation,
+security/consent, E2E orchestration, or the target matrix. Also run it before a major release, after a
+failure that cannot be isolated, or when targeted selection cannot safely represent the changed surface.
 
-## Executar durante o desenvolvimento
+## Run during development
 
-Feche todas as instâncias do Delphi e execute:
+Close every Delphi instance and run:
 
 ```powershell
 powershell.exe -ExecutionPolicy Bypass `
@@ -76,12 +75,12 @@ powershell.exe -ExecutionPolicy Bypass `
   -Profile startup
 ```
 
-O resultado agregado fica em `Output/Validation/UsageMatrix/usage-matrix.json`. No perfil `release`, o
-orquestrador executa as jornadas críticas no Delphi 13 Win32. Durante o
-desenvolvimento, a evidência informa que a origem está suja e que a proveniência do pacote não foi
-exigida; esse resultado não autoriza uma release.
+The aggregate result is written to `Output/Validation/UsageMatrix/usage-matrix.json`. The `release`
+profile runs critical journeys on Delphi 13 Win32. During
+development, evidence reports a dirty source and no required package provenance; that result cannot
+authorize a release.
 
-Para executar somente a área alterada, informe cenário e alvo explicitamente:
+For a localized change, select the scenario and target explicitly:
 
 ```powershell
 powershell.exe -ExecutionPolicy Bypass `
@@ -91,50 +90,46 @@ powershell.exe -ExecutionPolicy Bypass `
   -TargetId delphi13-win32
 ```
 
-Use `-PlanOnly` antes da execução para conferir o custo e as combinações sem abrir o Delphi. Exemplos de
-seleção: UI usa `chat-window-state-persistence`; agente usa `agent-step-budget` e
-`request-cancellation-recovery`; geração usa `natural-vcl-project-creation` e
-`calculator-history-fidelity`; testes e reparo usam `build-failure-repair` e
-`dunitx-create-run-repair`.
+Use `-PlanOnly` first to inspect cost and combinations without opening Delphi.
 
-`natural-vcl-project-creation` começa deliberadamente com uma pasta já existente. O cenário só passa
-quando o usuário simulado informa outro destino, os requisitos originais permanecem no objetivo, a
-execução continua no orquestrador nativo e o projeto é criado, aberto e compilado sem iniciar o aplicativo.
-Esse é o gate representativo da experiência padrão. `calculator-history-fidelity` e
-`vcl-project-creation-lifecycle` pedem e validam execução funcional em ambiente controlado.
+`natural-vcl-project-creation` deliberately starts with an existing directory. The scenario passes only
+when the simulated user supplies another destination, the original requirements remain in the objective,
+execution stays on the native orchestrator, and the project is created, opened, and built without starting
+the application. This is the representative gate for the default experience. `calculator-history-fidelity`
+and `vcl-project-creation-lifecycle` request and validate functional execution in a controlled environment.
 
-O perfil `targeted` usa o build já instalado e nunca troca silenciosamente a IDE do desenvolvedor. Instale
-explicitamente a revisão desejada com `build.ps1 -Install` antes de executá-lo. Os perfis `startup`,
-`release` e `regression` geram e instalam seus próprios pacotes por alvo.
+The `targeted` profile uses the already installed build and never silently replaces a developer's IDE.
+Explicitly install the intended revision with `build.ps1 -Install` first. The `startup`, `release`, and
+`regression` profiles build and install their own packages per target.
 
-## Gate obrigatório de release
+## Mandatory release gate
 
-Depois dos builds da mesma revisão limpa e antes de gerar os packages oficiais, execute:
+After building the same clean revision and before producing official packages, run:
 
 ```powershell
 powershell.exe -ExecutionPolicy Bypass `
   -File scripts\Test-RadIA.ReleaseUsage.ps1
 ```
 
-Antes de ocupar a máquina, acrescente `-PlanOnly` para obter o plano agregado sem compilar, instalar ou
-abrir o Delphi.
+Before occupying the machine, add `-PlanOnly` to obtain the aggregate plan without building, installing,
+or opening Delphi.
 
-Esse comando compõe o gate rápido e obrigatório:
+This command composes the bounded mandatory gate:
 
-1. suítes DUnitX completas do RadIA no Delphi 12 e 13;
-2. smoke de inicialização e encerramento nos três alvos suportados;
-3. geração e build de todos os templates suportados no Delphi 12 e 13;
-4. operação visual `2 + 3 = 5` na calculadora VCL;
-   o cenário também comprova que o pedido de histórico gera `2 + 3 = 5` na lista e que a ação de
-   limpeza deixa a lista vazia;
-5. execução dos cinco testes DUnitX da calculadora;
-6. criação, abertura e navegação imediata no Delphi 13 Win32 representativo;
-7. instalação limpa e atualização no alvo representativo;
-8. roteamento real de pedidos iniciantes para criação, build, testes e diagnóstico, com fallback
-   educativo e contadores locais sanitizados.
+1. run the complete RadIA DUnitX suites on Delphi 12 and 13;
+2. run startup and shutdown smoke tests on all three supported targets;
+3. generate and build every supported template on Delphi 12 and 13;
+4. perform the visual `2 + 3 = 5` operation in the VCL calculator;
+   the scenario also proves that a history request records `2 + 3 = 5` in the list and that clearing
+   leaves the list empty;
+5. run all five calculator DUnitX tests;
+6. create, open, and immediately navigate a project on representative Delphi 13 Win32;
+7. validate clean installation and upgrade on the representative target;
+8. route real beginner requests for creation, build, tests, and diagnostics, including educational
+   fallback and sanitized local counters.
 
-O perfil `regression` continua contendo todos os cenários registrados exatamente uma vez e os distribui
-pelos alvos compatíveis. Execute a certificação completa com:
+The `regression` profile still contains every registered scenario exactly once and distributes them
+across compatible targets. Run the full certification with:
 
 ```powershell
 powershell.exe -ExecutionPolicy Bypass `
@@ -143,39 +138,39 @@ powershell.exe -ExecutionPolicy Bypass `
   -EvidencePath Output\Validation\UsageMatrix\regression.json
 ```
 
-A proveniência dos packages e do instalador é validada depois, no gate de empacotamento, porque esses
-artefatos ainda não existem durante `Test-RadIA.ReleaseUsage.ps1`. Usar `-RequirePackageProvenance`
-antes de `New-RadIA.ReleaseEvidence.ps1` é inválido. A matriz compara a BPL instalada com o build local
-da mesma revisão; o runner instala esse build nos três alvos antes da matriz, e a etapa seguinte vincula
-a revisão aos packages e ao instalador.
+Package and installer provenance is validated afterwards by the packaging gate because those artifacts do not
+exist yet while `Test-RadIA.ReleaseUsage.ps1` runs. Using `-RequirePackageProvenance` before
+`New-RadIA.ReleaseEvidence.ps1` is invalid. The matrix compares the installed BPL with the local build from the
+same revision; the runner installs that build on all three targets before the matrix, and the following stage binds
+the revision to packages and the installer.
 
-Antes do primeiro build e de cada instalação, o gate encerra somente processos auxiliares conhecidos do RadIA
-(`RadIA.Semantic.Engine` e `RadIA.MCP.Bridge`) quando nenhuma IDE está aberta. Isso impede que um processo órfão
-de uma sessão anterior bloqueie a substituição dos binários, sem encerrar terminais ou processos do projeto.
+Before the first build and each installation, the gate stops only known RadIA auxiliary processes
+(`RadIA.Semantic.Engine` and `RadIA.MCP.Bridge`) while no IDE is open. This prevents an orphan from a previous
+session from locking binaries without terminating terminals or project processes.
 
-Uma falha exata de prontidão na inicialização da IDE permite uma única retentativa limitada do mesmo alvo.
-A primeira saída é preservada na evidência com `attemptCount: 2` e `startupRetryUsed: true`. Qualquer falha
-funcional, de build, teste, navegação, debug ou encerramento bloqueia imediatamente sem retentativa.
-A saída padrão e o stderr do processo filho são capturados junto com o exit code; stderr não pode interromper
-o orquestrador antes que ele registre a tentativa e aplique essa política.
+An exact IDE startup-readiness failure allows one bounded retry of the same target. The first output is preserved
+in evidence with `attemptCount: 2` and `startupRetryUsed: true`. Any functional, build, test, navigation, debug,
+or shutdown failure blocks immediately without a retry.
+The child process standard output and stderr are captured with its exit code; stderr cannot terminate the
+orchestrator before it records the attempt and applies this policy.
 
-Se `DEXT_ROOT` não estiver configurado, somente os templates DEXT são registrados como
-`not-required`; os demais templates e gates continuam obrigatórios. Quando `DEXT_ROOT` existe, os
-servidores e endpoints DEXT também são compilados e executados.
+If `DEXT_ROOT` is not configured, only DEXT templates are recorded as `not-required`; all other
+templates and gates remain mandatory. When `DEXT_ROOT` exists, DEXT servers and endpoints are also
+built and executed.
 
-## Evidência e falhas
+## Evidence and failures
 
-Artefatos ficam em `Output/Validation/ReleaseUsage` e nunca são publicados como assets da release.
-Cada resultado registra alvo, arquitetura, duração, status e cauda sanitizada da saída. Uma falha
-preserva evidência parcial e bloqueia a publicação; repetir um cenário não converte a primeira falha
-em sucesso.
+Artifacts remain under `Output/Validation/ReleaseUsage` and are never published as release assets.
+Each result records target, architecture, duration, status, and a sanitized output tail. A failure
+preserves partial evidence and blocks publication; retrying a scenario does not convert its first
+failure into a pass.
 
-O perfil `startup` comprova package carregado, contrato de tools válido, shutdown limpo e ausência de
-processos órfãos. O perfil `release` executa contratos críticos independentes da IDE e jornadas
-representativas. O perfil `targeted` exige `-ScenarioId`; o perfil `regression` impede que um cenário
-registrado fique fora da certificação completa. O
-primeiro comprova confirmação explícita da rota por intenção, revisão do comando, continuação no chat
-e validação do comando pendente pelo host. A suíte DUnitX executa dezesseis prompts naturais contra
-o classificador Pascal real; o contrato host-neutral confirma que a telemetria não aceita conteúdo
-do prompt. Novos comportamentos devem acrescentar cenários ao
-manifesto e testes de contrato em `Tests/Web/RadIA.UsageMatrix.test.js`.
+The `startup` profile proves that the package loaded, the tool contract is valid, shutdown is clean,
+and no orphan process remains. The `release` profile executes critical host contracts and representative
+journeys. `targeted` requires `-ScenarioId`; `regression` prevents registered scenarios from falling out
+of the full certification.
+The first proves explicit intent-route confirmation, command review, chat fallback, and host
+validation of the pending command. DUnitX runs sixteen natural prompts against the real Pascal
+classifier; the host-neutral contract confirms that telemetry cannot accept prompt content. New
+behavior must add manifest scenarios and contract tests to
+`Tests/Web/RadIA.UsageMatrix.test.js`.

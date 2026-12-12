@@ -1,88 +1,85 @@
-# Revisão de alterações por bloco
+# Block-level change review
 
-A revisão por bloco permite decidir cada alteração proposta diretamente no editor antes de qualquer
-arquivo ser modificado. O RadIA mostra um marcador no gutter — a margem à esquerda do código — para
-cada bloco vinculado à revisão atual do arquivo.
+Block review lets you decide each proposed change directly in the editor before any file is
+modified. RadIA displays a marker in the gutter — the margin to the left of the code — for every
+block bound to the current file revision.
 
-## Quando ela é acionada
+## When it is triggered
 
-A sessão é criada automaticamente quando o agente ou uma integração executa `PreparePatch` ou
-`PrepareMultiFilePatch`. Preparar uma alteração não escreve no buffer: apenas calcula o diff, separa
-os blocos e publica os marcadores. Uma nova preparação substitui a sessão anterior para evitar que
-duas propostas independentes sejam misturadas.
+The session is created automatically when the agent or an integration runs `PreparePatch` or
+`PrepareMultiFilePatch`. Preparing a change does not write to the buffer: it only calculates the
+diff, separates blocks, and publishes markers. A new preparation replaces the previous session so
+independent proposals cannot be mixed.
 
-No modo agente, uma prévia pendente impede a conclusão da tarefa. O resultado só pode ser informado
-como concluído depois que a alteração for aplicada conforme a política de consentimento e os gates de
-validação necessários forem atendidos.
+In agent mode, a pending preview prevents task completion. The agent can report completion only
+after the change is applied according to the consent policy and every required validation gate passes.
 
-As ferramentas relacionadas são:
+The related tools are:
 
-| Ferramenta | O que faz | Quando usar |
+| Tool | What it does | When to use it |
 |---|---|---|
-| `PreparePatch` | Prepara um arquivo e publica seus blocos. | Antes de revisar uma alteração simples. |
-| `PrepareMultiFilePatch` | Prepara uma transação com vários arquivos. | Quando a mudança atravessa units. |
-| `ListBlockReviews` | Lista blocos, arquivos, linhas e decisões atuais. | Para o agente ou `/tool` consultar o estado. |
-| `DecideBlockReview` | Aceita, rejeita, edita ou solicita alterações com comentário, sem escrever. | Para usar a decisão do gutter pelo agente, chat ou MCP. |
-| `ApplyBlockReviews` | Aplica todos os blocos resolvidos como uma transação. | Depois que não houver decisão pendente. |
-| `ClearBlockReviews` | Descarta a sessão sem alterar arquivos. | Para abandonar toda a proposta. |
+| `PreparePatch` | Prepares one file and publishes its blocks. | Before reviewing a simple change. |
+| `PrepareMultiFilePatch` | Prepares a transaction across multiple files. | When the change spans units. |
+| `ListBlockReviews` | Lists current blocks, files, lines, and decisions. | For the agent or `/tool` to inspect state. |
+| `DecideBlockReview` | Accepts, rejects, edits, or requests changes with a comment, without writing. | To use the gutter decision from agent, chat, or MCP. |
+| `ApplyBlockReviews` | Applies every resolved block as one transaction. | After no decision remains pending. |
+| `ClearBlockReviews` | Discards the session without changing files. | To abandon the whole proposal. |
 
-## Marcadores e decisões
+## Markers and decisions
 
-| Cor | Estado | Efeito ao aplicar |
+| Color | State | Effect when applied |
 |---|---|---|
-| Laranja | Pendente | Impede a aplicação até receber uma decisão. |
-| Verde | Aceito | Usa o texto proposto. |
-| Cinza | Rejeitado | Mantém o texto original. |
-| Roxo | Editado | Usa o texto ajustado no comparador visual. |
-| Vermelho | Alterações solicitadas | Registra o comentário e impede a aplicação. |
+| Orange | Pending | Prevents application until a decision is made. |
+| Green | Accepted | Uses the proposed text. |
+| Gray | Rejected | Keeps the original text. |
+| Purple | Edited | Uses the text adjusted in the visual diff. |
+| Red | Changes requested | Records the comment and blocks application. |
 
-Clique com o botão esquerdo no marcador para abrir **Accept block**, **Reject block**, **Request
-changes**, **Edit block**, **Explain block**, **Apply resolved review** e **Discard review session**.
-**Request changes** exige um comentário, não altera o buffer e mantém o bloco pendente. O comentário
-aparece em `ListBlockReviews`, para que agente, chat ou MCP recuperem o feedback. A edição
-abre o comparador visual com o original e a proposta, permitindo ajustar o resultado antes de salvar
-a decisão.
+Left-click the marker to open **Accept block**, **Reject block**, **Request changes**, **Edit block**,
+**Explain block**, **Apply resolved review**, and **Discard review session**. **Request changes**
+requires a comment, does not mutate the buffer, and keeps the block pending. `ListBlockReviews`
+returns the comment so the agent, chat, or MCP client can recover the feedback. Editing opens the
+visual diff so you can adjust the result before saving the decision.
 
-## Teclado e menu do editor
+## Keyboard and editor menu
 
-As ações também aparecem no submenu **Rad IA** do menu contextual. As ações recorrentes possuem
-bindings configuráveis da Open Tools API; solicitar alterações abre o campo de comentário pelo menu
-ou pelo marcador:
+The actions also appear in the editor context menu's **Rad IA** submenu. Recurring actions have
+configurable Open Tools API bindings; requesting changes opens the comment field from the menu or
+marker:
 
-| Ação | Nome no perfil | Atalho padrão |
+| Action | Profile name | Default shortcut |
 |---|---|---|
-| Aceitar o bloco no cursor | `reviewAccept` | `Ctrl+Alt+Enter` |
-| Rejeitar o bloco no cursor | `reviewReject` | `Ctrl+Alt+R` |
-| Ir ao próximo bloco | `reviewNext` | `Ctrl+Alt+PageDown` |
-| Ir ao bloco anterior | `reviewPrevious` | `Ctrl+Alt+PageUp` |
-| Editar o bloco no cursor | `reviewEdit` | `Ctrl+Alt+E` |
-| Explicar o bloco no cursor | `reviewExplain` | `Ctrl+Alt+I` |
-| Aplicar a sessão resolvida | `reviewApply` | `Ctrl+Alt+A` |
-| Descartar a sessão | `reviewClear` | `Ctrl+Alt+Delete` |
+| Accept the block at the cursor | `reviewAccept` | `Ctrl+Alt+Enter` |
+| Reject the block at the cursor | `reviewReject` | `Ctrl+Alt+R` |
+| Go to the next block | `reviewNext` | `Ctrl+Alt+PageDown` |
+| Go to the previous block | `reviewPrevious` | `Ctrl+Alt+PageUp` |
+| Edit the block at the cursor | `reviewEdit` | `Ctrl+Alt+E` |
+| Explain the block at the cursor | `reviewExplain` | `Ctrl+Alt+I` |
+| Apply the resolved session | `reviewApply` | `Ctrl+Alt+A` |
+| Discard the session | `reviewClear` | `Ctrl+Alt+Delete` |
 
-Para personalizar, abra **Rad IA > Settings > Editor Assistance** e altere **RadIA shortcut
-profile**. Use pares `ação=atalho` separados por ponto e vírgula. Perfis antigos continuam válidos e
-recebem os novos atalhos padrão; conflitos com o keymap do Delphi são registrados no log e o comando
-já existente mantém prioridade.
+To customize them, open **Rad IA > Settings > Editor Assistance** and change **RadIA shortcut
+profile**. Use semicolon-separated `action=shortcut` pairs. Legacy profiles remain valid and inherit
+the new defaults; conflicts with the Delphi keymap are logged and the existing command keeps
+priority.
 
-## Segurança e consistência
+## Safety and consistency
 
-- Cada bloco contém arquivo, intervalo e hash da revisão-base.
-- Se o buffer ou arquivo divergir, o marcador deixa de ser válido e a aplicação é recusada.
-- Nenhuma decisão isolada escreve no editor.
-- Todos os blocos precisam estar resolvidos antes da aplicação.
-- Alterações multiarquivo usam preflight, checkpoint e compensação: uma falha não deixa aplicação
-  parcial silenciosa.
-- Rejeitar todos os blocos conclui a sessão sem modificar o conteúdo.
-- **Discard review session** remove somente a proposta; não desfaz alterações já aplicadas.
+- Every block contains its file, range, and base-revision hash.
+- If the buffer or file diverges, the marker becomes invalid and application is refused.
+- An individual decision never writes to the editor.
+- Every block must be resolved before application.
+- Multi-file changes use preflight, checkpoint, and compensation, so a failure cannot leave a silent
+  partial application.
+- Rejecting every block completes the session without changing content.
+- **Discard review session** removes only the proposal; it does not undo changes already applied.
 
-## Fluxo recomendado
+## Recommended workflow
 
-1. Peça a alteração no chat ou no modo agente.
-2. Aguarde a preparação e abra o primeiro arquivo indicado.
-3. Percorra os marcadores com mouse, menu ou `reviewNext`/`reviewPrevious`.
-4. Aceite, rejeite, edite ou solicite alterações com comentário em cada bloco.
-5. Use **Apply resolved review** somente depois de revisar todos os arquivos.
-6. Compile e execute os testes; se necessário, use o checkpoint ou a ferramenta de reversão da
-   transação.
+1. Request the change in chat or agent mode.
+2. Wait for preparation and open the first indicated file.
+3. Move through markers with the mouse, menu, or `reviewNext`/`reviewPrevious`.
+4. Accept, reject, edit, or request changes with a comment for every block.
+5. Use **Apply resolved review** only after reviewing all files.
+6. Build and run tests; when necessary, use the checkpoint or transaction-revert tool.
 

@@ -1,10 +1,10 @@
-# Direção do projeto
+# Project direction
 
-Não há goal de execução ativo neste momento.
+There is no active execution goal at this time.
 
-- [Roadmap](roadmap.md): visão futura sem histórico de versões.
-- [Backlog](backlog.md): somente trabalho aberto.
+- [Roadmap](roadmap.md): future direction without release history.
+- [Backlog](backlog.md): open work only.
 
-Notas de versão e entregas concluídas ficam exclusivamente no
-[GitHub Releases](https://github.com/regyssilveira/RadIA-Plugin/releases). Planos, auditorias e
-evidências de execução ficam fora de `docs`.
+Release notes and completed deliveries belong exclusively in
+[GitHub Releases](https://github.com/regyssilveira/RadIA-Plugin/releases). Execution plans, audits,
+and evidence stay outside `docs`.

@@ -1,54 +1,54 @@
-# Jornadas de servidores DEXT
+# DEXT server journeys
 
-O RadIA pode criar um servidor DEXT compilável a partir de uma lista de endpoints. As duas jornadas
-usam a mesma especificação versionada, mostram um preview antes da escrita, criam os arquivos de
-forma atômica, abrem o projeto e exigem validação de build.
+RadIA can create a buildable DEXT server from a list of endpoints. Both journeys use the same
+versioned specification, show a preview before writing, create files atomically, open the project,
+and require build validation.
 
-## Escolha da jornada
+## Choose a journey
 
-- `/journey dext-minimal`: use em APIs pequenas ou serviços com rotas diretas. Produz Startup,
-  contracts e mapeamentos em `Endpoints`.
-- `/journey dext-controllers`: use em APIs organizadas por grupos e preparadas para crescer. Produz
-  Startup, contracts e actions agrupadas em controllers.
+- `/journey dext-minimal`: use it for small APIs or services with direct routes. It produces Startup,
+  contracts, and mappings under `Endpoints`.
+- `/journey dext-controllers`: use it for APIs grouped by responsibility and ready to grow. It
+  produces Startup, contracts, and actions grouped in controllers.
 
-Exemplos:
+Examples:
 
 ```text
 /journey dext-minimal
 /journey dext-controllers project=BookingApi destination=D:\Projects platform=Win64 port=8080 health=/health endpoints="GET /bookings/{id} group=Bookings status=200 purpose=GetBooking; POST /bookings group=Bookings status=201 purpose=CreateBooking"
 ```
 
-No primeiro exemplo, o RadIA pergunta sequencialmente nome do projeto, destino, plataforma, porta,
-endpoint de saúde e endpoints. Cada resposta permanece vinculada à jornada. No segundo, todos os
-dados já estão presentes e a jornada pode seguir diretamente para o plano. Digite
-`/journey cancel` a qualquer momento da coleta para abandoná-la.
+In the first example, RadIA asks sequentially for project name, destination, platform, port, health
+endpoint, and endpoints. Every answer remains attached to the journey. In the second, all values are
+already present and the journey can proceed directly to planning. Type `/journey cancel` at any time
+during intake to abandon it.
 
-O RadIA confirma nome, destino, Delphi, plataformas, porta e, para cada endpoint, método HTTP,
-caminho, nome Pascal, grupo, status de resposta e finalidade. O contrato aceita `GET`, `POST`,
-`PUT`, `PATCH` e `DELETE`; ele não pressupõe CRUD nem um domínio específico.
+RadIA confirms the name, destination, Delphi version, platforms, port, and the HTTP method, path,
+Pascal name, group, response status, and purpose of every endpoint. The contract accepts `GET`,
+`POST`, `PUT`, `PATCH`, and `DELETE`; it assumes neither CRUD nor a specific domain.
 
-## Arquivos gerados
+## Generated files
 
-A jornada minimal gera o projeto, `Startup`, `Contracts`, `Endpoints`, `appsettings.json`, um arquivo
-`.http` e um README. A jornada com controllers substitui os mapeamentos diretos por uma unit de
-controllers agrupados e habilita Swagger por padrão.
+The minimal journey generates the project, `Startup`, `Contracts`, `Endpoints`, `appsettings.json`,
+an `.http` file, and a README. The controller journey replaces direct mappings with a grouped
+controller unit and enables Swagger by default.
 
-Os handlers iniciais retornam JSON funcional e identificam o endpoint executado. Eles constituem
-uma base compilável; regras de negócio, autenticação e persistência só são adicionadas quando fizerem
-parte dos requisitos aprovados.
+Initial handlers return functional JSON and identify the executed endpoint. They provide a buildable
+base; business rules, authentication, and persistence are added only when approved requirements
+include them.
 
-## Dependência DEXT
+## DEXT dependency
 
-O DEXT deve estar disponível na Library Path da IDE ou pela variável de ambiente `DEXT_ROOT`. Quando
-`DEXT_ROOT` é usada, o projeto procura DCUs em
-`%DEXT_ROOT%\Output\<BDS>_<Platform>_<Config>`. O gerador nunca grava o caminho particular da máquina
-que criou o projeto.
+DEXT must be available on the IDE Library Path or through the `DEXT_ROOT` environment variable. With
+`DEXT_ROOT`, the project looks for DCUs under
+`%DEXT_ROOT%\Output\<BDS>_<Platform>_<Config>`. The generator never stores the private path of the
+machine that created the project.
 
-## Validação e recuperação
+## Validation and recovery
 
-Após o preview e o consentimento, o RadIA cria e abre o projeto. `ValidateCreatedProject` executa o
-build real; uma falha de compilação reverte os arquivos criados pela mesma operação. A jornada ainda
-deve iniciar o servidor e verificar `/health` antes de declarar sucesso. Dependência ausente, target
-DEXT indisponível ou porta bloqueada são informados como bloqueios externos específicos.
+After preview and consent, RadIA creates and opens the project. `ValidateCreatedProject` performs a
+real build; a compiler failure rolls back files created by that operation. The journey must also
+start the server and verify `/health` before reporting success. A missing dependency, unavailable
+DEXT target, or blocked port is reported as a specific external blocker.
 
-O arquivo `<Projeto>.http` contém chamadas prontas para todos os endpoints solicitados.
+The `<Project>.http` file contains ready-to-run calls for every requested endpoint.

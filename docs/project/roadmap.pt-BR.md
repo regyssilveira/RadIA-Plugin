@@ -1,0 +1,21 @@
+# Roadmap do RadIA
+
+O roadmap descreve direção, não histórico de versões. Entregas publicadas são documentadas no
+[GitHub Releases](https://github.com/regyssilveira/RadIA-Plugin/releases); trabalho executável fica
+no [backlog](backlog.pt-BR.md).
+
+## Direção atual
+
+Manter e aprofundar a experiência completa no Delphi 12 e 13 com base em uso real: criar,
+compreender, compilar, testar e depurar projetos sem exigir que o usuário conheça a arquitetura
+interna. Evoluções futuras devem primeiro demonstrar ganho observável para esse fluxo e possuir
+critérios de aceitação verificáveis.
+
+## Próximo ciclo
+
+Não há novo ciclo comprometido. A próxima iniciativa deverá ser planejada no
+[backlog](backlog.pt-BR.md) com resultado observável, segurança, testes e documentação definidos antes da
+implementação.
+
+Delphi 11, C++, Lazarus, marketplace, repositório público de extensões, troca do WebView e leitura de
+DCU permanecem fora da direção atual.

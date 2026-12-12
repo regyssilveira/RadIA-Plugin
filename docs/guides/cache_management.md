@@ -1,9 +1,10 @@
-# Gerenciamento do cache
+# Cache management
 
-Abra **Ferramentas > RadIA > Rad IA Cache Manager** para inspecionar o cache local de respostas de IA.
+Open **Tools > RadIA > Rad IA Cache Manager** to inspect the local AI response cache.
 
-O painel mostra o identificador da entrada, quantidade de caracteres, criação e último uso. O conteúdo da
-resposta não é exibido, evitando exposição acidental. **Remove selected** elimina somente a entrada escolhida;
-**Clear all** elimina todas. As duas operações pedem confirmação e futuras requisições recriam o necessário.
+The panel shows the entry identifier, character count, creation time, and last use. Response content is not
+displayed, preventing accidental disclosure. **Remove selected** deletes only the selected entry; **Clear all**
+deletes every entry. Both operations require confirmation, and future requests rebuild what they need.
 
-Fechar o painel ou usar **Refresh** não modifica o cache. A limpeza não altera projetos, conversas ou credenciais.
+Closing the panel or using **Refresh** does not change the cache. Cleanup does not alter projects, chats, or
+credentials.

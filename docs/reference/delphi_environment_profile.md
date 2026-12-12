@@ -1,48 +1,46 @@
-# Perfil do ambiente Delphi
+# Delphi environment profile
 
-`GetDelphiEnvironmentProfile` oferece ao agente um inventário somente leitura e sanitizado da IDE e
-do projeto ativos. Use a tool antes de sugerir componentes, APIs ou migrações que dependam da versão,
-arquitetura, framework ou bibliotecas disponíveis.
+`GetDelphiEnvironmentProfile` provides the agent with a read-only, sanitized inventory of the active
+IDE and project. Use the tool before suggesting components, APIs, or migrations that depend on the
+available version, architecture, framework, or libraries.
 
-## Como usar
+## How to use it
 
-No chat, execute:
+Run this command in chat:
 
 ```text
 /tool GetDelphiEnvironmentProfile
 ```
 
-O modo agente também pode chamar a tool quando o objetivo depende do ambiente Delphi.
+Agent mode may also call the tool when an objective depends on the Delphi environment.
 
-## Dados retornados
+## Returned data
 
-- versão, arquitetura e edição da IDE, quando publicada no Registro pelo Delphi;
-- capacidades OTA disponíveis;
-- projeto, framework, configuração e plataforma-alvo;
-- search paths declarados no `.dproj`;
-- runtime packages declarados no `.dproj`;
-- bibliotecas reconhecidas pelo conteúdo do projeto.
+- IDE version, architecture, and edition when Delphi publishes it in the Registry;
+- available OTA capabilities;
+- project, framework, configuration, and target platform;
+- search paths declared in the `.dproj`;
+- runtime packages declared in the `.dproj`;
+- libraries recognized from project content.
 
-A versão, arquitetura, edição e capacidades têm origem na OTA e na chave-base oficial da IDE. Os
-demais campos combinam o snapshot do workspace com leitura limitada do `.dproj` ativo.
+Version, architecture, edition, and capabilities come from the OTA and the official IDE base key.
+Other fields combine the workspace snapshot with a bounded read of the active `.dproj`.
 
-## Privacidade e limites
+## Privacy and limits
 
-A tool não envia dados por conta própria, não modifica o projeto e não lê arquivos fora do `.dproj`
-ativo. Search paths absolutos dentro do projeto são substituídos por `{workspace}`. Caminhos
-absolutos externos são representados por `<external>`, evitando exposição de nomes de usuários ou
-pastas privadas. Variáveis MSBuild, como `$(BDS)`, permanecem visíveis porque não revelam o caminho
-expandido da máquina.
+The tool does not send data by itself, modify the project, or read files beyond the active `.dproj`.
+Absolute search paths inside the project are replaced with `{workspace}`. External absolute paths
+are represented by `<external>`, avoiding disclosure of user names or private directories. MSBuild
+variables such as `$(BDS)` remain visible because they do not reveal the expanded machine path.
 
-O arquivo de projeto é limitado a 2 MiB e cada coleção retorna no máximo 100 itens únicos. Uma
-edição não publicada pelo Delphi aparece como `unknown`; esse valor não deve ser interpretado como
-uma edição específica.
+The project file is limited to 2 MiB and each collection returns at most 100 unique items. An edition
+not published by Delphi appears as `unknown`; this value must not be interpreted as a specific SKU.
 
-## Recuperação
+## Recovery
 
-Se o perfil estiver incompleto:
+If the profile is incomplete:
 
-1. confirme que há um projeto Delphi ativo e salvo;
-2. confira se o `.dproj` contém `FrameworkType`, search paths e packages esperados;
-3. execute `/doctor` para verificar o workspace e o catálogo de tools;
-4. use `/status project` para conferir o snapshot ativo.
+1. confirm that an active, saved Delphi project exists;
+2. check that its `.dproj` contains the expected `FrameworkType`, search paths, and packages;
+3. run `/doctor` to verify the workspace and tool catalog;
+4. use `/status project` to inspect the active snapshot.

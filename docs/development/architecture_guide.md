@@ -1,34 +1,29 @@
-# Guia de Arquitetura de Software do Rad IA
+# Software Architecture Guide
 
-> Este guia descreve a base histórica do plugin. Para registry de tools, workspace OTA, segurança,
-> MCP, Designer, debugger e conhecimento local, leia também a
-> [Arquitetura Agentiva](agentic_architecture.md).
+> This guide describes the original plugin foundation. For the tool registry, OTA workspace,
+> security, MCP, Designer, debugger, and local knowledge, also see the
+> [Agentic Architecture](agentic_architecture.md).
 
-> A evolução planejada para ferramentas internas, fachada de workspace, consentimento, MCP,
-> Designer vivo e conhecimento local está especificada na
-> [Arquitetura Agentiva do RadIA](agentic_architecture.md) e no
-> Consulte o [roadmap atual](../project/roadmap.md) para a direção de evolução do produto.
-
-Este guia técnico destina-se a desenvolvedores e arquitetores de software que desejam compreender a engenharia interna, os padrões de design, os fluxos concorrentes e a infraestrutura do **Rad IA**. O plugin roda integrado ao processo principal da IDE do Delphi (`bds.exe`), o que impõe restrições severas de gerenciamento de memória, segurança concorrente (thread safety) e controle de ciclo de vida.
+This technical guide is intended for developers and software architects who want to understand the internal engineering, design patterns, concurrent workflows, and infrastructure of **Rad IA**. The plugin runs integrated into the main process of the Delphi IDE (`bds.exe`), which imposes strict memory management, thread safety, and lifecycle control constraints.
 
 <p align="center">
-  <img src="images/radia_architecture_schema.png" alt="Diagrama de Arquitetura Geral do Rad IA" width="100%" />
+  <img src="images/radia_architecture_schema.png" alt="Rad IA General Architecture Diagram" width="100%" />
 </p>
 
 ---
 
-## Visão Geral da Arquitetura de Camadas
+## Layered Architecture Overview
 
-A arquitetura do Rad IA está organizada em camadas bem definidas e fracamente acopladas, garantindo o isolamento entre lógicas de apresentação visual, integrações com a IDE, regras de negócio e infraestrutura de rede, erros e internacionalização:
+The architecture of Rad IA is organized into well-defined, loosely coupled layers, ensuring isolation between presentation logic, IDE integrations, core business rules, and network, error handling, and localization infrastructure:
 
 ```mermaid
 graph TD
-    %% Estilos de nós
+    %% Node Styling
     classDef interfaceNode fill:#007acc,stroke:#333,stroke-width:1px,color:#fff;
     classDef concreteNode fill:#252526,stroke:#3c3c3c,stroke-width:1px,color:#d4d4d4;
     classDef uiNode fill:#0b253a,stroke:#007acc,stroke-width:1px,color:#d4d4d4;
 
-    subgraph ui_layer ["UI Layer (MVP Passivo)"]
+    subgraph ui_layer ["UI Layer (Passive MVP)"]
         View["IRadIAChatView / TRadIAFrameAIChat"]:::uiNode <--> Presenter["TRadIAChatPresenter"]:::concreteNode
         Presenter -->|Resolve| IRadIALocalizer["IRadIALocalizer"]:::interfaceNode
     end
@@ -75,9 +70,9 @@ graph TD
 
 ---
 
-## 1. Padrões de Design de Apresentação (Model-View-Presenter - MVP)
+## 1. Presentation Design Patterns (Model-View-Presenter - MVP)
 
-O Rad IA adota o padrão de design **Model-View-Presenter (MVP)** na variante *Passive View* para gerenciar suas telas (como o painel de chat e a tela de configurações). Esse padrão isola a lógica de controle visual da infraestrutura de componentes VCL e WebView2, maximizando a testabilidade unitária automatizada de forma offline.
+Rad IA adopts the **Model-View-Presenter (MVP)** pattern in its *Passive View* variant to manage its screens (such as the chat panel and the configuration screen). This pattern isolates presentation logic from physical VCL components and WebView2, maximizing automated offline unit testability.
 
 ```mermaid
 classDiagram
@@ -110,17 +105,17 @@ classDiagram
     TRadIAFrameAIChat --> TRadIAChatPresenter : Dispatches to
 ```
 
-*   **View (Passiva):** Interfaces como `IRadIAChatView` e `IRadIAConfigView` declaram apenas métodos de exibição de dados ou manipulação elementar de estado de componentes. As implementações físicas (`TRadIAFrameAIChat` e `TRadIAFrameAIConfig`) não tomam decisões de negócio; apenas repassam cliques de botões ou entradas de teclado para o Presenter.
-*   **Presenter:** Classes como `TRadIAChatPresenter` e `TRadIAConfigPresenter` contêm toda a coordenação do fluxo de UI. Elas ouvem as ações da View, resolvem dependências dinâmicas no container IoC, interagem com o serviço central e atualizam a View com o resultado final de forma síncrona ou assíncrona.
-*   **Model:** Representado pelas entidades de dados (como `TRadIAChatMessage` e registros de cache) e pelos serviços centrais (`IRadIAService` e `TRadIASessionManager`).
+*   **View (Passive):** Interfaces like `IRadIAChatView` and `IRadIAConfigView` declare only display methods or elementary control state manipulation. The physical implementations (`TRadIAFrameAIChat` and `TRadIAFrameAIConfig`) make no business decisions; they merely forward button clicks or keyboard input to the Presenter.
+*   **Presenter:** Classes like `TRadIAChatPresenter` and `TRadIAConfigPresenter` manage UI orchestration. They listen to View actions, resolve dynamic dependencies in the IoC container, interact with the core service, and update the View with the final result synchronously or asynchronously.
+*   **Model:** Represented by data entities (like `TRadIAChatMessage` and cache records) and core services (`IRadIAService` and `TRadIASessionManager`).
 
 ---
 
-## 2. Inversão de Controle e Injeção de Dependências (DIP / IoC)
+## 2. Inversion of Control and Dependency Injection (DIP / IoC)
 
-Para evitar dependências cruzadas acopladas estaticamente na cláusula `uses` do Delphi (que impediriam testes unitários isolados e stubs de rede), o Rad IA utiliza Inversão de Controle (IoC) por meio de um container estático thread-safe (`TRadIAContainer` localizado em `RadIA.Core.Container.pas`).
+To avoid cross-coupling dependencies inside Delphi `uses` clauses (which would prevent isolated unit tests and offline network stubs), RadIA utilizes Inversion of Control (IoC) through a global, thread-safe static container (`TRadIAContainer` defined in `RadIA.Core.Container.pas`).
 
-O boot do container e o auto-registro de todas as abstrações ocorrem na unit de inicialização [RadIA.OTA.Register.pas](../../Source/Integration/RadIA.OTA.Register.pas):
+Container boot and automatic registration of all abstractions happen inside the wizard registration unit [RadIA.OTA.Register.pas](../../Source/Integration/RadIA.OTA.Register.pas):
 
 ```mermaid
 graph TD
@@ -156,19 +151,19 @@ graph TD
     end
 ```
 
-### Serviços Registrados no Boot:
-1.  **`IRadIAConfig`:** Fornece acesso centralizado aos parâmetros do registro, modelos ativos e credenciais seguras do Windows (via DPAPI).
-2.  **`IRadIALogger`:** Interface de geração de logs de monitoramento.
-3.  **`IRadIAIDEAdapter`:** Adaptador que encapsula as chamadas de API nativas da IDE do Delphi (Open Tools API). Permite stubs stethoscópicos offline (como `TMockIDEAdapter`) para executar testes fora do processo `bds.exe`.
-4.  **`IRadIAService`:** Orquestrador principal de conexões, histórico e caching de conversas.
-5.  **`IRadIATextNormalizer`:** Conversor universal que normaliza quebras de linha de código para CRLF (`#13#10`), sanando bugs de buffers da IDE.
-6.  **`IRadIAHttpClient`:** Abstração de requisições REST HTTP assíncronas do `THTTPClient`.
-7.  **`IRadIAErrorDecoder`:** Decodificador de erros de servidores HTTP e payloads de falha das IAs.
-8.  **`IRadIALocalizer`:** Componente de internacionalização (i18n) para localização de strings da UI.
+### Services Registered at Boot:
+1.  **`IRadIAConfig`:** Centralized access to registry settings, active models, and secure Windows credentials (using DPAPI).
+2.  **`IRadIALogger`:** Interface for log writing and monitoring.
+3.  **`IRadIAIDEAdapter`:** Adapter encapsulating the Delphi IDE native APIs (Open Tools API). Enables offline stubs (like `TMockIDEAdapter`) to run tests outside the `bds.exe` process.
+4.  **`IRadIAService`:** Main orchestrator for connections, history, and cache.
+5.  **`IRadIATextNormalizer`:** Conversions utility to normalize editor line endings to CRLF (`#13#10`), fixing Delphi buffer bugs.
+6.  **`IRadIAHttpClient`:** Abstraction of asynchronous HTTP REST requests wrapping the native `THTTPClient`.
+7.  **`IRadIAErrorDecoder`:** Decoder for HTTP status errors and raw JSON error payloads from AI APIs.
+8.  **`IRadIALocalizer`:** Localization (i18n) component to support multi-language strings in UI forms and alerts.
 
-### Diagrama de Dependências Geral (Classes & Interfaces)
+### General Dependency Diagram (Classes & Interfaces)
 
-Abaixo é apresentado o mapeamento completo do acoplamento flexível do plugin. Todas as dependências entre a UI (Presenter), lógica de negócios (Service, Config) e infraestrutura (HttpClient, Storage, IDEAdapter) são sustentadas por contratos de interfaces, permitindo a substituição de qualquer componente por stubs de simulação nos testes de regressão:
+Below is the complete architectural mapping of the plugin's loose coupling. All dependencies between the UI (Presenter), business logic (Service, Config), and infrastructure (HttpClient, Storage, IDEAdapter) are sustained by interface contracts, enabling clean component mocking/stubbing in regression tests:
 
 ```mermaid
 classDiagram
@@ -203,7 +198,7 @@ classDiagram
         <<interface>>
     }
 
-    %% Classes Concretas
+    %% Concrete Classes
     class TRadIAChatPresenter {
         -FView : IRadIAChatView
         -FService : IRadIAService
@@ -234,39 +229,39 @@ classDiagram
     class TRadIAConcreteIDEAdapter {
     }
 
-    %% Relacionamentos de Implementação
-    TRadIAFrameAIChat ..|> IRadIAChatView : Implementa
-    TRadIAService ..|> IRadIAService : Implementa
-    TRadIAConfig ..|> IRadIAConfig : Implementa
-    TRadIAProviderBase ..|> IRadIAProvider : Implementa
-    TRadIAConcreteHttpClient ..|> IRadIAHttpClient : Implementa
-    TRadIARegistrySettingsStorage ..|> IRadIASettingsStorage : Implementa
-    TRadIAConcreteIDEAdapter ..|> IRadIAIDEAdapter : Implementa
+    %% Implementation Relationships
+    TRadIAFrameAIChat ..|> IRadIAChatView : Implements
+    TRadIAService ..|> IRadIAService : Implements
+    TRadIAConfig ..|> IRadIAConfig : Implements
+    TRadIAProviderBase ..|> IRadIAProvider : Implements
+    TRadIAConcreteHttpClient ..|> IRadIAHttpClient : Implements
+    TRadIARegistrySettingsStorage ..|> IRadIASettingsStorage : Implements
+    TRadIAConcreteIDEAdapter ..|> IRadIAIDEAdapter : Implements
 
-    %% Relacionamentos de Associação/Consumo
-    TRadIAChatPresenter --> IRadIAChatView : Consome
-    TRadIAChatPresenter --> IRadIAService : Consome
-    TRadIAChatPresenter --> IRadIAConfig : Consome
-    TRadIAChatPresenter --> IRadIALocalizer : Consome
+    %% Association/Consumption Relationships
+    TRadIAChatPresenter --> IRadIAChatView : Consumes
+    TRadIAChatPresenter --> IRadIAService : Consumes
+    TRadIAChatPresenter --> IRadIAConfig : Consumes
+    TRadIAChatPresenter --> IRadIALocalizer : Consumes
 
-    TRadIAService --> IRadIAConfig : Consome
-    TRadIAService --> IRadIAIDEAdapter : Consome
-    TRadIAService --> IRadIAProvider : Consome
+    TRadIAService --> IRadIAConfig : Consumes
+    TRadIAService --> IRadIAIDEAdapter : Consumes
+    TRadIAService --> IRadIAProvider : Consumes
 
-    TRadIAConfig --> IRadIASettingsStorage : Consome
+    TRadIAConfig --> IRadIASettingsStorage : Consumes
 
-    TRadIAProviderBase --> IRadIAConfig : Consome
-    TRadIAProviderBase --> IRadIAHttpClient : Consome
-    TRadIAProviderBase --> IRadIAErrorDecoder : Consome
+    TRadIAProviderBase --> IRadIAConfig : Consumes
+    TRadIAProviderBase --> IRadIAHttpClient : Consumes
+    TRadIAProviderBase --> IRadIAErrorDecoder : Consumes
 
-    TRadIAConcreteHttpClient --> IRadIAConfig : Consome
+    TRadIAConcreteHttpClient --> IRadIAConfig : Consumes
 ```
 
 ---
 
-## 3. Arquitetura de Provedores de IA (Polimorfismo e SRP)
+## 3. AI Providers Architecture (Polymorphism and SRP)
 
-O suporte a múltiplos provedores de inteligência artificial (Gemini, OpenAI, Claude, DeepSeek, Ollama, etc.) é sustentado por uma hierarquia polimórfica estrita. O serviço central (`IRadIAService`) opera de forma totalmente agnóstica a provedores concretos, comunicando-se exclusivamente com a interface `IRadIAProvider`.
+Support for multiple AI backends (Gemini, OpenAI, Claude, DeepSeek, Ollama, etc.) is supported by a strict polymorphic hierarchy. The core service (`IRadIAService`) operates in a fully provider-agnostic manner, communicating exclusively through the `IRadIAProvider` interface.
 
 ```mermaid
 classDiagram
@@ -318,43 +313,43 @@ classDiagram
     TRadIABedrockProvider --|> TRadIAProviderBase : Inherits
 ```
 
-### Abstração de Conectividade de Rede e Tratamento de Erros:
-*   **`IRadIAHttpClient`:** Encapsula todo o gerenciamento de sockets, timeouts de conexão e a mecânica assíncrona de streaming de dados. Os provedores não criam instâncias do `THTTPClient` físico, o que previne vazamentos de conexões e facilita mocks de tráfego de rede nos testes de integração.
-*   **`IRadIAErrorDecoder`:** Padroniza as mensagens de erro. Se o servidor retornar um status code de erro (ex: 401 ou 429), a exceção é capturada pela classe de infraestrutura HTTP, empacotada em uma `ERadIAHttpException`, decodificada de forma amigável pelo `IRadIAErrorDecoder` e exibida de forma clara ao usuário.
+### Decoupled Connectivity and Error Handling:
+*   **`IRadIAHttpClient`:** Encapsulates socket connection management, timeouts, and streaming data bytes. Providers do not instantiate the native `THTTPClient` class, preventing socket leaks and simplifying API integration tests with stubs.
+*   **`IRadIAErrorDecoder`:** Standardizes API error parsing. When an HTTP error occurs (e.g. status 401 or 429), the network client raises `ERadIAHttpException`, which is caught and decoded by `IRadIAErrorDecoder` into a user-friendly error message.
 
 ---
 
-## 4. Concorrência e Multithreading Segura na IDE (Thread Safety)
+## 4. Concurrent Workflows and Thread Safety in the IDE
 
-Como a IDE do Delphi (`bds.exe`) é um aplicativo de thread única (a thread principal de UI gerencia todo o editor de código, repintura de tela e compilação), **qualquer operação síncrona demorada de rede congelaria instantaneamente a IDE**.
+Since the Delphi IDE (`bds.exe`) is fundamentally a single-threaded GUI application (with the main UI thread managing editor buffer rendering, paint loops, and compilation), **blocking operations such as HTTP network calls would freeze the IDE instantly**.
 
-Por isso, o Rad IA executa todas as chamadas de rede às APIs de IA em threads de background secundárias (via `TTask` da *Parallel Programming Library* do Delphi).
+Thus, Rad IA executes all remote API calls in secondary background threads (using `TTask` from the Delphi *Parallel Programming Library*).
 
-### Fluxo de Sequência de Comunicação Assíncrona (Stream SSE):
+### Asynchronous Communication Sequence Flow (Stream SSE):
 
 ```mermaid
 sequenceDiagram
     autonumber
-    participant UI as Thread Principal (IDE VCL)
+    participant UI as Main UI Thread (Delphi IDE)
     participant Presenter as TRadIAChatPresenter
     participant Task as Background Thread (TTask)
     participant Client as IRadIAHttpClient (Net Client)
     participant API as AI Provider Server (Gemini/OpenAI)
 
-    UI->>Presenter: Enviar Prompt ("Como criar um record?")
+    UI->>Presenter: Send Prompt ("How to create a record?")
     Presenter->>Task: Create & Start Task
-    Note over Task: Executa em paralelo de forma assíncrona
+    Note over Task: Runs in parallel asynchronously
     Task->>Client: PostStream(RequestBody)
     Client->>API: HTTP POST (Request Stream Active)
 
-    Note over API, Client: O servidor começa a enviar pedaços (SSE Chunks)
+    Note over API, Client: Server starts streaming response chunks (SSE)
 
-    loop Durante a transmissão de Chunks
+    loop During Event Stream Transmission
         API-->>Client: data: {"choices": [{"delta": {"content": "Record"}}]}
         Client->>Task: Trigger OnWriteCallback(Bytes)
         Task->>Presenter: Bufferize & Decode Bytes to String Chunk ("Record")
         Presenter->>UI: TThread.Queue(AppendMessageChunk to WebView2)
-        Note over UI: A IDE permanece fluida e desenha o texto instantaneamente
+        Note over UI: IDE remains fluid and redraws UI instantly
     end
 
     API-->>Client: data: [DONE]
@@ -363,20 +358,20 @@ sequenceDiagram
     Presenter->>UI: TThread.Queue(SetProgressState(False))
 ```
 
-### Pontos de Sincronização Obrigatórios com a UI:
-Qualquer acesso ou manipulação direta de frames visuais VCL ou componentes Edge WebView2 a partir da background thread (passo 9 e 12) **deve** ser executado por meio de `TThread.Queue` ou `TThread.Synchronize` para sincronizar os dados de volta com o loop de mensagens da thread principal. Falhar em fazer isso corrompe a memória de renderização da VCL, gerando travamentos imediatos ou Access Violations em `rtl290.bpl`.
+### UI Synchronization Constraints:
+Any direct access to VCL frames, forms, or WebView2 components from the background thread (steps 9 and 12) **must** be queued back to the main UI thread using `TThread.Queue` or `TThread.Synchronize`. Otherwise, VCL memory state becomes corrupted, causing instant IDE freezes or Access Violations in `rtl290.bpl`.
 
 ---
 
-## 5. Gerenciamento de Ciclo de Vida e Controle de Shutdown da IDE
+## 5. Lifecycle Management and IDE Shutdown Guard
 
-O Rad IA funciona como um pacote acoplado dinamicamente (BPL). Se a IDE for fechada pelo usuário enquanto houver background threads de IA ativas ou conexões pendentes de rede, isso pode gerar Access Violations gravíssimos.
+Rad IA runs as a dynamically linked package (BPL). If the IDE is closed while background connection threads are active, severe Access Violations can occur on exit.
 
-Para resolver isso, o Rad IA implementa três regras fundamentais de ciclo de vida:
+To prevent this, three safety guardrails are implemented:
 
-1.  **A Flag Global `GIsShuttingDown`:**
-    Declarada em `RadIA.Core.Types.pas`. Quando a IDE inicia o encerramento do processo (`TRadIAWizard.Destroy` é executado na thread principal), essa flag é marcada como `True`.
-2.  **Aborto Rápido no `IRadIAHttpClient`:**
-    O callback do cliente de rede concreto (`HTTPClientReceiveData`) lê atômica e continuamente as flags `FCancelled` e `GIsShuttingDown`. Se alguma delas for `True`, ele força a variável `AAbort := True` no barramento HTTP nativo do Delphi, interrompendo imediatamente o socket ativo de rede e terminando a thread.
-3.  **Supressão de Destruição do WebView2 no Shutdown:**
-    O componente `TEdgeBrowser` (WebView2) interage com a COM do Windows. No shutdown da IDE, tentar liberar o componente ativamente via `.Free` causa deadlocks COM graves de travamento. O Rad IA verifica `GIsShuttingDown`: se for `True`, ele desassocia visualmente o componente (`Parent := nil`) e deixa a memória e os subprocessos `msedgewebview2.exe` serem desalocados automaticamente de forma robusta pelo Windows ao encerrar o processo pai `bds.exe`.
+1.  **Global `GIsShuttingDown` Flag:**
+    Defined in `RadIA.Core.Types.pas`. When the IDE starts the shutdown sequence (`TRadIAWizard.Destroy` runs on the main thread), this flag is set to `True`.
+2.  **Early HTTP Abort Check:**
+    The concrete client callback (`HTTPClientReceiveData`) checks `FCancelled` and `GIsShuttingDown` continuously. If either is `True`, it sets `AAbort := True` on the native socket connection, terminating the request and the thread instantly.
+3.  **WebView2 Safe Disposal:**
+    Disposing WebView2 (`TEdgeBrowser`) synchronously during shutdown causes deadlocks due to COM messaging loops being disabled. When `GIsShuttingDown` is `True`, the parent form sets `EdgeBrowser.Parent := nil` without freeing the component. Windows automatically handles clean up for child processes when `bds.exe` terminates.

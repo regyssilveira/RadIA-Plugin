@@ -1,14 +1,14 @@
-# Transações compostas de desenvolvimento
+# Composite development transactions
 
-Uma mudança completa costuma envolver mais de uma superfície da IDE: código, estrutura do projeto e
-Form Designer. O RadIA pode agrupar previews já revisados em uma única transação compensável.
+A complete change usually spans more than one IDE surface: code, project structure, and Form Designer.
+RadIA can group already reviewed previews into one compensating transaction.
 
-## Operações aceitas
+## Supported operations
 
-`PrepareDevelopmentTransaction` recebe uma lista ordenada com `kind`, `previewId` e um `label`
-opcional de até 120 caracteres. O resultado é um plano visual: cada etapa contém índice, rótulo,
-tipo, preview de origem e estado (`pending`, `rejected`, `applied` ou `reverted`). Os kinds aceitos
-são:
+`PrepareDevelopmentTransaction` accepts an ordered list containing `kind`, `previewId`, and an
+optional `label` of up to 120 characters. Its result is a visual plan: every step includes its
+index, label, kind, source preview, and state (`pending`, `rejected`, `applied`, or `reverted`).
+Supported kinds are:
 
 - `multiFilePatch`;
 - `projectFile`;
@@ -17,44 +17,43 @@ são:
 - `designerProperty`;
 - `designerEvent`.
 
-Cada `previewId` deve ter sido produzido anteriormente pela tool específica. A transação superior não
-substitui os previews detalhados; ela preserva a decisão revisada em cada domínio.
+Each `previewId` must have been produced by its specific tool. The higher-level transaction does not
+replace detailed previews; it preserves the reviewed decision from every domain.
 
-## Aplicação
+## Apply
 
-Antes da aplicação, `RejectDevelopmentTransactionStep` permite rejeitar uma etapa específica. O
-plano precisa manter pelo menos uma etapa pendente, e uma etapa rejeitada nunca é executada.
+Before apply, `RejectDevelopmentTransactionStep` rejects one selected step. A plan must retain at
+least one pending step, and rejected steps are never executed.
 
-`ApplyDevelopmentTransaction` executa as operações na ordem informada. Se uma etapa falhar, todas as
-etapas anteriores são revertidas em ordem inversa. O resultado só é `applied` quando a lista inteira
-foi aplicada.
+`ApplyDevelopmentTransaction` executes operations in the supplied order. If one step fails, every
+earlier step is reverted in reverse order. The result becomes `applied` only when the full list succeeds.
 
-## Reversão
+## Revert
 
-`RevertDevelopmentTransaction` desfaz as operações da última para a primeira. Se uma reversão falhar,
-as etapas que já tinham sido desfeitas são reaplicadas, evitando um estado parcialmente revertido.
+`RevertDevelopmentTransaction` undoes operations from last to first. If one revert fails, operations
+already reverted are applied again, avoiding a partially reverted state.
 
-`RevertDevelopmentTransactionStep` permite reversão gradual. Para preservar dependências, somente a
-última etapa ainda aplicada pode ser revertida; etapas anteriores ficam disponíveis depois que as
-posteriores forem desfeitas. O plano passa a `partiallyReverted` e continua mostrando cada estado.
+`RevertDevelopmentTransactionStep` supports gradual rollback. To preserve dependencies, only the
+last operation still applied can be reverted. Earlier steps become eligible after later ones are
+undone. The plan enters `partiallyReverted` and keeps every step state visible.
 
-Durante a jornada, `NavigateToDevelopmentSurface` ativa o editor de código ou o Form Designer vivo
-para um arquivo do projeto. A chamada pode informar a superfície ou a intenção. Inspecionar form,
-editar layout ou propriedades e criar componentes abrem Design. Editar código, implementar evento,
-depurar ou testar abrem Code. A tool recusa arquivos externos, intenções inválidas e superfícies
-indisponíveis; cancelar o consentimento mantém a visão atual.
+During the journey, `NavigateToDevelopmentSurface` activates the code editor or live Form Designer
+for a project-owned file. A call may provide the surface or the intent. Inspecting a form, editing
+layout or properties, and creating components open Design. Editing code, implementing an event,
+debugging, and testing open Code. The tool rejects external files, invalid intents, and unavailable
+surfaces; cancelling consent preserves the current view.
 
-Depois da última mutação, a timeline reúne as evidências de `BuildProject`, `RunDUnitXTests`,
-`GetCoverageSummary`, `StartDebugging`, `GetDebuggerState` e `GetDebugTimeline`. O card da jornada
-mostra estados separados para mudanças, build, testes, cobertura, execução e debug, além de duração,
-contagens e última sequência observada. Uma nova mutação invalida essas evidências e inicia outro
-ciclo de validação.
+After the latest mutation, the timeline combines evidence from `BuildProject`, `RunDUnitXTests`,
+`GetCoverageSummary`, `StartDebugging`, `GetDebuggerState`, and `GetDebugTimeline`. The journey card
+shows separate change, build, test, coverage, execution, and debug states, including durations,
+counts, and the latest observed sequence. A new mutation invalidates that evidence and starts a new
+validation cycle.
 
-## Segurança
+## Safety
 
-- máximo de 32 operações e 16 previews compostos ativos;
-- IDs duplicados do mesmo domínio são recusados;
-- expiração local do preview;
-- consentimento de escrita estrutural antes do apply;
-- auditoria de cada tool específica e da transação superior;
-- falha explícita `compensation_failed` quando a IDE impede recuperar integralmente o estado.
+- at most 32 operations and 16 active composite previews;
+- duplicate IDs within the same domain are rejected;
+- local preview expiration;
+- structural-write consent before apply;
+- audit coverage for each specific tool and the higher-level transaction;
+- explicit `compensation_failed` when the IDE prevents full state recovery.

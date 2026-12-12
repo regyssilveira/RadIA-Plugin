@@ -1,121 +1,119 @@
-# Guia de integração MCP
+# MCP integration guide
 
-## Visão geral
+## Overview
 
-O servidor MCP do RadIA expõe o catálogo agentivo da IDE para clientes locais. O transporte entre a
-bridge e a IDE usa named pipe do Windows; nenhuma porta TCP é aberta por padrão.
+RadIA exposes its agentic IDE catalog to local MCP clients. Communication between the bridge and
+the IDE uses a Windows named pipe; no TCP port is opened by default.
 
-O RadIA também possui o fluxo inverso: ele pode atuar como cliente de servidores MCP externos. Os
-dois papéis são independentes:
+RadIA also supports the inverse flow: it can act as a client of external MCP servers. The two roles
+are independent:
 
-- **RadIA como servidor:** disponibiliza as ferramentas da IDE por meio da bridge descrita neste guia;
-- **RadIA como cliente:** descobre tools, resources e prompts de servidores locais e publica somente
-  as tools que possuem concessão explícita no registry compartilhado do RadIA.
+- **RadIA as a server:** exposes IDE tools through the bridge documented in this guide;
+- **RadIA as a client:** discovers tools, resources, and prompts from local servers and publishes
+  only explicitly granted tools into RadIA's shared registry.
 
-O runtime cliente é carregado junto com a IDE e pode trocar seu snapshot sem reiniciar o Delphi. Uma
-falha de configuração, conexão ou descoberta preserva o catálogo interno e o último runtime válido.
-`/status mcp` mostra somente contagens sanitizadas de servidores, concessões, tools, resources,
-prompts e erros; `/doctor` inclui uma verificação separada quando o runtime externo está disponível.
-Comando, argumentos, diretório de trabalho e paths concedidos não aparecem nesses diagnósticos.
+The client runtime loads with the IDE and can replace its snapshot without restarting Delphi. A
+configuration, connection, or discovery failure preserves the internal catalog and the last valid
+runtime. `/status mcp` returns only sanitized counts for servers, grants, tools, resources, prompts,
+and errors; `/doctor` adds a separate check when the external runtime is available. Commands,
+arguments, working directories, and granted paths never appear in these diagnostics.
 
-Cadastre servidores em **Configurações > CLI & MCP > External MCP Servers**. Não edite
-`external-mcp.settings`: o arquivo é um envelope DPAPI do usuário atual e não possui formato de
-edição manual suportado.
+Manage servers under **Settings > CLI & MCP > External MCP Servers**. Do not edit
+`external-mcp.settings`: it is a current-user DPAPI envelope and has no supported manual editing
+format.
 
-### Consumir um servidor externo no RadIA
+### Consume an external server in RadIA
 
-1. Abra **External MCP Servers** e preencha ID, nome, comando, argumentos, diretório e timeout; ou
-   use **Import...** para carregar um JSON com `mcpServers`/`servers` no preview local. Servidores
-   importados chegam desabilitados, a menos que o arquivo declare `"enabled": true`; habilite cada
-   um conscientemente antes de aplicar.
-2. Use **Add / Update** e confira a lista. Nenhum processo ou arquivo muda nessa etapa.
-3. Clique **Test** para conectar e descobrir tools, resources e prompts sem publicar a tool.
-4. Selecione uma tool descoberta e crie a concessão local com risco, consentimento e argumentos de
-   path. Sem concessão, a tool permanece invisível ao agente.
-5. Clique **Apply**, revise as quantidades e confirme. O snapshot é protegido por DPAPI e o runtime
-   atualiza em background sem reiniciar o Delphi.
-6. Confira `/status mcp`; em falha, execute `/doctor` e use **Refresh** depois da correção.
+1. Open **External MCP Servers** and enter ID, name, command, arguments, directory, and timeout; or
+   use **Import...** to load `mcpServers`/`servers` JSON into the local preview. Imported servers
+   arrive disabled unless the file declares `"enabled": true`; enable each one deliberately before
+   applying.
+2. Use **Add / Update** and inspect the list. No process or file changes at this point.
+3. Click **Test** to connect and discover tools, resources, and prompts without publishing a tool.
+4. Select a discovered tool and create its local grant with risk, consent, and path arguments.
+   Without a grant, the tool remains unavailable to the agent.
+5. Click **Apply**, review the counts, and confirm. DPAPI protects the snapshot and the runtime
+   refreshes in the background without restarting Delphi.
+6. Check `/status mcp`; on failure, run `/doctor` and use **Refresh** after correcting the cause.
 
-Remover um servidor também remove suas concessões do preview. Se **Apply**, **Refresh** ou a
-descoberta falhar, o runtime anterior permanece ativo. Comandos, argumentos e paths nunca são
-incluídos no diagnóstico sanitizado.
+Removing a server also removes its grants from the preview. If **Apply**, **Refresh**, or discovery
+fails, the previous runtime remains active. Sanitized diagnostics never include commands, arguments,
+or paths.
 
-## Pré-requisitos
+## Requirements
 
-- RadIA instalado e carregado em uma IDE compatível.
-- Um projeto aberto quando a ferramenta exigir contexto de workspace.
-- `RadIA.MCP.Bridge.exe` instalado ao lado da BPL.
-- Cliente com suporte a MCP por entrada e saída padrão.
+- RadIA installed and loaded in a supported Delphi IDE.
+- An open project when a tool requires workspace context.
+- `RadIA.MCP.Bridge.exe` installed next to the BPL.
+- A client that supports MCP over standard input and output.
 
-## Descoberta da IDE
+## IDE discovery
 
-Cada processo publica `%APPDATA%\RadIA\mcp.<pid>.json`. O arquivo
-`%APPDATA%\RadIA\mcp.json` aponta para a instância compatível mais recente.
+Each process publishes `%APPDATA%\RadIA\mcp.<pid>.json`.
+`%APPDATA%\RadIA\mcp.json` identifies the latest compatible instance.
 
-Sem argumento, a bridge usa `mcp.json`:
+With no argument, the bridge uses `mcp.json`:
 
 ```powershell
-& "C:\caminho\RadIA.MCP.Bridge.exe"
+& "C:\path\RadIA.MCP.Bridge.exe"
 ```
 
-Para selecionar uma IDE específica, informe o discovery correspondente:
+To select a specific IDE, pass its discovery file:
 
 ```powershell
-& "C:\caminho\RadIA.MCP.Bridge.exe" `
+& "C:\path\RadIA.MCP.Bridge.exe" `
   "$env:APPDATA\RadIA\mcp.12345.json"
 ```
 
-Não selecione um arquivo apenas pela data quando houver várias IDEs. Relacione o PID do nome ao
-processo `bds.exe` desejado. O discovery é removido quando o processo termina normalmente.
+When multiple IDEs are running, match the PID in the file name to the intended `bds.exe` process.
 
-## Configuração de um cliente
+## Client configuration
 
-Clientes que aceitam servidores MCP por comando podem usar uma configuração equivalente a:
+Clients that accept command-based MCP servers can use an equivalent configuration:
 
 ```json
 {
   "mcpServers": {
     "radia-delphi": {
-      "command": "C:\\caminho\\RadIA.MCP.Bridge.exe",
+      "command": "C:\\path\\RadIA.MCP.Bridge.exe",
       "args": [
-        "C:\\Users\\usuario\\AppData\\Roaming\\RadIA\\mcp.12345.json"
+        "C:\\Users\\user\\AppData\\Roaming\\RadIA\\mcp.12345.json"
       ]
     }
   }
 }
 ```
 
-Remova `args` para usar automaticamente `mcp.json`. O nome do campo raiz varia entre clientes;
-consulte a documentação do cliente, mas preserve `command` e o argumento de discovery.
+Remove `args` to use `mcp.json`. The root field name varies by client; preserve the command and
+discovery argument.
 
-O executável instalado normalmente fica em:
+Typical installed paths are:
 
 ```text
 C:\Users\Public\Documents\Embarcadero\Studio\37.0\Bpl\RadIA.MCP.Bridge.exe
 C:\Users\Public\Documents\Embarcadero\Studio\37.0\Bpl\Win64\RadIA.MCP.Bridge.exe
 ```
 
-Use a bridge da mesma arquitetura do package carregado. Não copie apenas o executável: ele depende
-do discovery publicado pela IDE.
+Use the bridge matching the loaded package architecture.
 
-## Sessão MCP
+## MCP session
 
-O cliente deve enviar `initialize` antes de `tools/list` ou `tools/call`. A bridge transporta as
-mensagens MCP por stdio e encaminha as solicitações para o named pipe descoberto.
+The client must send `initialize` before `tools/list` or `tools/call`. The bridge transports MCP
+messages over stdio and forwards them to the discovered named pipe.
 
-Sequência recomendada:
+Recommended sequence:
 
-1. iniciar a bridge;
-2. enviar `initialize`;
-3. consultar `tools/list`;
-4. chamar uma ferramenta com `tools/call`;
-5. tratar resultados, erros e cancelamentos;
-6. encerrar a bridge ao finalizar a sessão.
+1. start the bridge;
+2. send `initialize`;
+3. call `tools/list`;
+4. invoke a tool with `tools/call`;
+5. handle results, errors, and cancellation;
+6. stop the bridge when the session ends.
 
-O catálogo retornado por `tools/list` é autoritativo para a instância. Não mantenha schemas
-copiados indefinidamente, pois extensões locais podem adicionar ou remover ferramentas.
+The list returned by `tools/list` is authoritative for that IDE instance. Local extensions may
+change the catalog, so clients should not keep copied schemas indefinitely.
 
-### Métodos implementados
+### Implemented methods
 
 - `initialize`
 - `notifications/initialized`
@@ -123,9 +121,7 @@ copiados indefinidamente, pois extensões locais podem adicionar ou remover ferr
 - `tools/list`
 - `tools/call`
 
-O protocolo negociado pela versão 1.0 é `2025-06-18`.
-
-Exemplo conceitual de inicialização:
+Version 1.0 negotiates protocol `2025-06-18`.
 
 ```json
 {
@@ -143,9 +139,7 @@ Exemplo conceitual de inicialização:
 }
 ```
 
-Depois da resposta, o cliente pode enviar `notifications/initialized` e consultar `tools/list`.
-
-Exemplo de chamada:
+After the response, the client may send `notifications/initialized` and call `tools/list`.
 
 ```json
 {
@@ -159,166 +153,132 @@ Exemplo de chamada:
 }
 ```
 
-Não escreva JSON-RPC manualmente quando o cliente já implementa MCP. Esses exemplos servem para
-diagnóstico e desenvolvimento de integrações.
+These raw messages are for diagnostics and integration development. Use the client's native MCP
+implementation when available.
 
-## Capacidades expostas
+## Exposed capabilities
 
-O MCP publica o mesmo registry do chat, incluindo tools disponíveis para:
+MCP publishes the same registry as chat, including available tools for:
 
-- IDE, projeto, units, arquivos e editor;
-- patches revisáveis;
-- build e mensagens do compilador;
+- IDE, project, units, files, and editor;
+- reviewable patches;
+- build and compiler messages;
 - Form Designer;
-- debugger, breakpoints e watches;
-- revisão inline;
-- conhecimento local;
-- extensões carregadas na IDE.
+- debugger, breakpoints, and watches;
+- inline reviews;
+- local knowledge;
+- extensions loaded by the IDE.
 
-Execute `tools/list` em cada conexão. O [catálogo técnico](../development/tool_catalog.md) contém a visão de
-arquitetura, mas somente o resultado runtime confirma o que está registrado naquela IDE.
+Call `tools/list` for every connection. The technical catalog describes the architecture, but the
+runtime response is authoritative.
 
-## Consentimento
+## Consent and security
 
-Chamadas externas seguem exatamente as políticas do chat. Uma ferramenta mutável pode abrir um
-diálogo nativo na IDE. O cliente deve aguardar a decisão; não há autorização implícita por usar MCP.
+External calls use the same policies as chat. A mutating tool may open a native consent dialog in
+the IDE, and MCP use does not grant implicit authorization.
 
-Consentimentos de sessão são limitados por cliente, sessão, projeto, ferramenta e escopo. Timeout,
-negação ou shutdown da IDE encerram a solicitação com falha segura.
+The transport is local, uses user ACLs, enforces payload and concurrency limits, and applies the
+workspace boundary to MCP paths. Clients must handle structured errors, timeouts, and cancellation.
 
-## Segurança e limites
+See the [security model](../reference/tool_security_model.md) and [tool catalog](../development/tool_catalog.md).
 
-- O transporte é local e usa ACL do usuário.
-- Payloads, concorrência e tempo de execução possuem limites.
-- O workspace boundary também se aplica a caminhos recebidos por MCP.
-- Secrets são removidos da auditoria e de mensagens de erro conhecidas.
-- O cliente deve suportar erro estruturado, timeout e cancelamento.
+## Multiple IDE instances
 
-Consulte o [modelo de segurança](../reference/tool_security_model.md) e o
-[catálogo de ferramentas](../development/tool_catalog.md).
+Each `mcp.<pid>.json` represents one process. Match the PID and open project, configure one bridge
+per discovery file, and give each client entry a distinct name. `mcp.json` is convenient for a
+single IDE but may change when another process starts.
 
-## Várias IDEs simultâneas
+For reproducible automation, prefer `mcp.<pid>.json`.
 
-Cada `mcp.<pid>.json` representa somente um processo:
+## Operational verification
 
-1. identifique o PID da IDE desejada;
-2. associe o projeto aberto nessa IDE;
-3. configure uma instância da bridge para aquele discovery;
-4. use nomes distintos no cliente, como `radia-project-a` e `radia-project-b`;
-5. não compartilhe consentimento entre as conexões.
+1. Open Delphi and a project.
+2. Confirm that `mcp.<pid>.json` exists.
+3. Start or reload the MCP server in the client.
+4. Verify that `initialize` reports RadIA `2.17.18`.
+5. Call `tools/list`.
+6. Call `GetIDEState` and `GetActiveProject`.
+7. Test mutable consent only in a disposable project.
+8. Close the IDE and confirm that discovery and connection are removed.
 
-O arquivo `mcp.json` é conveniente para uma única IDE, mas pode mudar quando outra instância inicia.
-Para automação reproduzível, prefira sempre `mcp.<pid>.json`.
+## Troubleshooting
 
-## Verificação operacional
+- **Bridge exits immediately:** verify that the IDE is running and discovery exists.
+- **Wrong IDE:** pass the intended `mcp.<pid>.json` explicitly.
+- **Tool unavailable:** refresh `tools/list` and verify its required IDE context.
+- **Pending call:** check for a consent dialog in the IDE.
+- The dialog is shared with chat, agent, and terminal, identifies **MCP client** as the source, and
+  remains accessible when the chat panel is closed. Concurrent calls wait for the single slot only
+  until the configured timeout.
+- **Pipe not found:** verify that the PID still exists and restart the bridge.
+- **Invalid schema:** discard the cached catalog and call `tools/list` again.
+- **Wrong project:** select the discovery file for the intended PID.
 
-1. Abra o Delphi e um projeto.
-2. Confirme que `mcp.<pid>.json` foi criado.
-3. Inicie ou recarregue o servidor no cliente MCP.
-4. Verifique que `initialize` retorna RadIA `2.17.18`.
-5. Execute `tools/list`.
-6. Chame `GetIDEState` e `GetActiveProject`.
-7. Para testar consentimento, use uma tool mutável somente em um projeto descartável.
-8. Feche a IDE e confirme que discovery e conexão são encerrados.
+See also the [Complete RadIA User Manual](user_manual.md).
 
-## Diagnóstico rápido
+## Safe CLI client provisioning
 
-- **Bridge encerra imediatamente:** confirme que a IDE está aberta e que o discovery existe.
-- **Instância errada:** passe explicitamente `mcp.<pid>.json`.
-- **Tool indisponível:** execute novamente `tools/list` e verifique o contexto exigido.
-- **Solicitação pendente:** procure o diálogo de consentimento na IDE.
-- O diálogo é o mesmo do chat, agente e terminal, identifica **MCP client** como origem e permanece
-  acessível mesmo que o painel do chat esteja fechado. Chamadas concorrentes aguardam o slot único
-  somente até o timeout configurado.
-- **Pipe não encontrado:** confirme se o PID ainda existe e reinicie a bridge.
-- **Discovery órfão:** feche a bridge, confirme que o PID não existe e reabra a IDE.
-- **Sem resposta após tool mutável:** verifique o diálogo nativo de consentimento.
-- **Schema inválido:** descarte o cache local do catálogo e execute novamente `tools/list`.
-- **Projeto incorreto:** selecione explicitamente o discovery do PID correto.
+RadIA includes a provisioning engine for Codex CLI, Claude Code, Gemini CLI, and GitHub Copilot
+CLI. Its visual integration is available on the settings screen, while the core contract
+enforces this workflow:
 
-Consulte também o [Manual Completo do RadIA](user_manual.md).
+1. detect missing, configured, drifted, or invalid configuration;
+2. produce a preview without writing a file;
+3. confirm that `RadIA.MCP.Bridge.exe` exists;
+4. preserve MCP servers and preferences that are not owned by RadIA;
+5. create `<configuration>.radia.bak` before every mutation;
+6. add or repair only the `radia` entry;
+7. read back and validate the written configuration;
+8. restore the backup automatically when verification fails;
+9. remove only the managed entry when the user disconnects a client.
 
-## Diagnóstico runtime por MCP
+JSON files are merged as objects and retain unrelated properties. In the Codex `config.toml`, RadIA
+owns only the block delimited by `BEGIN/END RadIA managed MCP server`; content outside that block
+remains intact. Invalid configurations are never overwritten.
 
-Um cliente MCP pode conduzir o mesmo ciclo disponível no modo agente:
+The stable backup represents the state immediately before the latest mutation. Before provisioning
+or removal through the UI, RadIA must always present the preview and request explicit consent.
 
-1. `BuildProject` e `StartDebugging`;
-2. `GetRuntimeDebugSession`, `GetRuntimeWindows` e `GetRuntimeControlTree`;
-3. `PrepareRuntimeScenario` e, após consentimento na IDE, `RunRuntimeScenario`;
-4. `CaptureRuntimeEvidence` com `phase=failure`;
-5. aplicação revisada da correção, novo build e nova sessão;
-6. repetição do cenário, captura com `phase=verification` e `CompareRuntimeEvidence`;
-7. `PrepareRuntimeRegression`, `SaveRuntimeRegression` e posterior
+### Using the settings screen
+
+Open **RadIA > Settings > CLI & MCP** and follow this workflow:
+
+1. select Codex, Claude, Gemini, or GitHub Copilot;
+2. optionally enter a CLI executable that is not available through `PATH`;
+3. review the suggested client configuration and bridge paths;
+4. click **Diagnose** to check CLI detection and MCP state;
+5. click **Preview** to review the exact proposed content;
+6. use **Connect / Repair** and confirm the displayed configuration and backup;
+7. use **Disconnect** to remove only the entry managed by RadIA.
+
+The three paths are persisted independently for each client and restored when the screen is reopened.
+An empty executable field keeps automatic `PATH` detection enabled.
+
+The connection button remains disabled when the bridge is missing, the configuration is invalid,
+or the client is already configured correctly. This screen never installs CLIs or changes client
+configuration without visual confirmation.
+## Runtime diagnostics over MCP
+
+An MCP client can drive the same cycle available in Agent Mode:
+
+1. `BuildProject` and `StartDebugging`;
+2. `GetRuntimeDebugSession`, `GetRuntimeWindows`, and `GetRuntimeControlTree`;
+3. `PrepareRuntimeScenario` and, after IDE consent, `RunRuntimeScenario`;
+4. `CaptureRuntimeEvidence` with `phase=failure`;
+5. reviewed fix application, a new build, and a new session;
+6. scenario replay, `phase=verification`, and `CompareRuntimeEvidence`;
+7. `PrepareRuntimeRegression`, `SaveRuntimeRegression`, and later
    `PrepareSavedRuntimeScenario`.
 
-O cliente nunca recebe autorização implícita. Builds, ações do depurador, execução visual e escritas
-continuam exibindo o consentimento na IDE. Para detalhes, consulte
-[Diagnóstico Runtime Autônomo](runtime_debug_automation.md).
+MCP never grants implicit authorization. Build, debugger, visual execution, and write operations
+continue to show IDE consent. See
+[Autonomous Runtime Diagnostics](runtime_debug_automation.md).
 
-## Provisionamento seguro dos clientes CLI
+## Opt-in smoke with a real external server
 
-O RadIA possui um mecanismo visual de provisionamento para Codex CLI, Claude Code, Gemini CLI e
-GitHub Copilot CLI. O contrato central garante que o processo siga estas etapas:
-
-1. detectar se a configuração está ausente, válida, divergente ou inválida;
-2. gerar uma prévia sem alterar o arquivo;
-3. confirmar que `RadIA.MCP.Bridge.exe` existe;
-4. preservar servidores MCP e preferências que não pertencem ao RadIA;
-5. criar `<configuração>.radia.bak` antes de qualquer alteração;
-6. inserir ou reparar somente a entrada `radia`;
-7. reler e validar o arquivo gravado;
-8. restaurar o backup automaticamente se a validação falhar;
-9. remover somente a entrada gerenciada quando o usuário desconectar o cliente.
-
-Arquivos JSON são mesclados como objetos, preservando as demais propriedades. No `config.toml` do
-Codex, o RadIA controla apenas o bloco delimitado por `BEGIN/END RadIA managed MCP server`; todo o
-conteúdo externo ao bloco permanece intacto. Configurações inválidas nunca são sobrescritas.
-
-O backup é deliberadamente estável e representa o estado imediatamente anterior à última mutação.
-Antes de provisionar ou remover pela interface, o Rad IA apresenta a prévia e solicita
-consentimento explícito.
-
-### Uso pela tela de configurações
-
-Abra **RadIA > Settings > CLI & MCP** e siga este fluxo:
-
-1. selecione Codex, Claude, Gemini ou GitHub Copilot;
-2. use **Install** ou **Update** para revisar e executar opcionalmente o canal oficial, ou informe
-   um executável CLI fora do `PATH`;
-3. revise os caminhos sugeridos da configuração do cliente e da bridge;
-4. clique em **Diagnose** para conferir a detecção do CLI e o estado MCP;
-5. clique em **Preview** para revisar exatamente o conteúdo proposto;
-6. use **Connect / Repair** e confirme o arquivo e o backup exibidos;
-7. use **Test Handshake** para validar a bridge contra a instância atual da IDE;
-8. use **Disconnect** para remover somente a entrada gerenciada pelo RadIA.
-
-Os três caminhos são persistidos separadamente para cada cliente e restaurados quando a tela é
-reaberta. Um campo vazio de executável mantém a detecção automática pelo `PATH`.
-
-O botão de conexão fica desabilitado quando a bridge não existe, a configuração é inválida ou o
-cliente já está configurado corretamente. Instalação de CLI e alteração MCP são operações
-independentes e nenhuma delas ocorre sem confirmação visual.
-
-### Diagnóstico de handshake
-
-**Test Handshake** usa o discovery específico `mcp.<pid>.json` da IDE atual, e não o alias global
-`mcp.json`. A bridge é iniciada em background e recebe por stdin a sequência:
-
-1. `initialize` com a versão de protocolo suportada;
-2. `notifications/initialized`;
-3. `ping`;
-4. `tools/list`.
-
-O diagnóstico só fica verde quando a bridge encerra normalmente, as três respostas JSON-RPC são
-válidas, a negociação retorna uma versão de protocolo e `tools/list` contém um array de
-ferramentas. O painel mostra a quantidade real de tools registradas na instância. O processo possui
-timeout de 30 segundos e sua árvore é encerrada se a tela for fechada.
-
-## Smoke opt-in com servidor externo real
-
-Mantenedores podem reproduzir a matriz com o servidor oficial de filesystem fixado na versão
-`2026.7.10`. O fluxo exige Node.js com `npx`, baixa somente para o cache do `npx`, não usa
-credenciais e cria um workspace temporário diferente em cada execução.
+Maintainers can reproduce the matrix with the official filesystem server pinned to `2026.7.10`.
+The workflow requires Node.js with `npx`, downloads only into the `npx` cache, uses no credentials,
+and creates a distinct temporary workspace for every execution.
 
 ```powershell
 powershell.exe -ExecutionPolicy Bypass `
@@ -327,6 +287,6 @@ powershell.exe -ExecutionPolicy Bypass `
   -EvidencePath Output\Validation\ExternalMcp\real-server.json
 ```
 
-Sem `-Consent`, o script encerra antes de qualquer download ou execução. Ele exige que os binários
-de teste dos três targets já tenham sido compilados, executa somente a categoria opt-in, verifica a
-limpeza dos artefatos temporários e gera evidência sem caminhos locais nem conteúdo de arquivos.
+Without `-Consent`, the script exits before any download or execution. It requires the test binaries
+for all three targets to be built, runs only the opt-in category, verifies temporary-artifact cleanup,
+and generates evidence without local paths or file contents.

@@ -1,62 +1,42 @@
-# Política de documentação
+# Documentation policy
 
-Documentação é parte do produto e deve permanecer correta, encontrável e verificável.
+Every maintained Markdown document under `docs` must have two complete, equivalent versions: the
+base file in English and the corresponding `.pt-BR.md` file in Brazilian Portuguese.
 
-Todo documento Markdown mantido em `docs` deve possuir duas versões completas e equivalentes: o
-arquivo-base em português do Brasil e o arquivo correspondente com sufixo `.en.md` em inglês.
+Documentation is part of the product. Every user-visible addition, removal, rename, or behavior
+change must update in the same work: the affected central reference, applicable task guide, UI hints,
+existing translation, and documentation tests. A feature is incomplete when users must inspect
+source code, commit history, or a roadmap to learn how to use it.
 
-## Regra obrigatória
+Claims about current behavior must be verified against the code, runtime catalog, or current
+workflow. Preparatory infrastructure, plans, and historical records must be labeled as such and
+never described as available capabilities. The backlog and hubs must explicitly state when no
+execution goal is active.
 
-Toda mudança que adicione, remova, renomeie ou altere comportamento visível deve atualizar, no mesmo
-commit ou pull request:
+`docs/README.md` is the default English task hub; `docs/README.pt-BR.md` is its Portuguese counterpart. `docs/getting-started/` contains installation and onboarding,
+`docs/guides/` contains task flows, `docs/reference/` contains authoritative reference,
+`docs/development/` contains contribution material, and `docs/project/` contains only future
+direction and open work. Each option must document its visible name,
+location, purpose, usage, effects, dependencies, valid values, security/network/cost/file impact,
+defaults, recovery, and deeper reference. Run `npm run test:docs` before committing.
 
-1. a referência central da superfície afetada;
-2. o guia de tarefa ou manual, quando o fluxo do usuário mudar;
-3. os hints da interface, quando houver campo, botão, comando ou estado novo;
-4. a versão em inglês do documento, quando existir;
-5. testes documentais que protejam contratos importantes e links.
+Internal links must be repository-relative and never use local `file:///` paths. Keep model fallback
+lists synchronized with `RadIA.Core.Types.pas`, and derive current tool counts from
+`runtime_tools.json` instead of copying historical evidence.
 
-Uma funcionalidade não está concluída quando o usuário precisa ler código-fonte, histórico de commits
-ou roadmap para descobrir como utilizá-la.
+Release notes live exclusively in GitHub Releases. Evidence, audits, execution results, and internal
+plans do not belong under `docs/`. Active engineering plans live under `.planning/` and are not user
+manuals.
 
-Afirmações sobre o comportamento atual devem ser verificadas contra o código, o catálogo runtime ou
-o workflow vigente. Infraestrutura preparatória, planos e registros históricos devem ser rotulados
-como tal e nunca descritos como capacidade disponível. Backlog e hubs devem declarar explicitamente
-quando não existe goal ativo.
+A recorded pending item cannot simply disappear. Its removal must be part of the same work that
+records one verifiable destination: completion in product documentation, explicit rejection with a
+rationale, replacement by another item, or migration into an active goal. Documentation
+reorganization or simplification alone does not change the work state.
 
-## Fonte única e navegação
+## Default language and translations
 
-- `docs/README.md` é a central de navegação por tarefa.
-- `docs/getting-started/` contém instalação e primeiros passos.
-- `docs/guides/` contém fluxos orientados a tarefas; `user_manual.md` é o roteiro completo de uso.
-- `docs/reference/` contém fontes autoritativas, incluindo configurações, ferramentas e comandos.
-- `docs/development/` contém arquitetura, contribuição e processo de release.
-- `docs/project/` contém somente roadmap futuro e backlog aberto.
-- Guias especializados aprofundam um assunto e devem apontar de volta para a fonte central.
-- Notas de versão ficam exclusivamente no GitHub Releases.
-- Evidências, auditorias, resultados de execução e planos internos não pertencem a `docs/`.
-- Planos ativos de engenharia ficam em `.planning/` e não são manuais de uso.
-- Links internos devem ser relativos ao repositório; nunca use caminhos locais `file:///`.
-- Listas de modelos fallback devem permanecer sincronizadas com `RadIA.Core.Types.pas`.
-- Contagens do catálogo devem ser derivadas de `runtime_tools.json`, não copiadas de evidências antigas.
-
-Uma pendência registrada não pode simplesmente desaparecer. Sua remoção deve ocorrer no mesmo
-trabalho que registre um dos destinos verificáveis: conclusão na documentação do produto, descarte
-explícito com justificativa, substituição por outro item ou migração para um goal ativo. Uma
-reorganização ou simplificação documental, isoladamente, não altera o estado do trabalho.
-
-## Critérios de qualidade
-
-Cada opção documentada deve informar:
-
-- nome visível e localização;
-- finalidade e momento adequado de uso;
-- efeito, dependências e valores válidos;
-- impacto de segurança, rede, custo ou arquivos quando aplicável;
-- comportamento padrão e forma de recuperação;
-- link para aprofundamento ou solução de problemas.
-
-Antes do commit, execute `npm run test:docs`. Mudanças na interface também devem executar os testes
-web e Delphi correspondentes. Links quebrados, mojibake, versões obsoletas e opções sem referência
-central são defeitos de produto.
-
+English is the default for the repository README, documentation, agent instructions, and GitHub
+description. Portuguese readers use the `.pt-BR.md` counterparts linked from the README and task
+hub. When renaming documents, update local links, integrated help, generators, packaging, and
+documentation tests together. Preserve the complete Portuguese content. An explicit user language
+preference overrides the default for conversations; acknowledgements use the author’s language.

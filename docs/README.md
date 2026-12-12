@@ -1,97 +1,96 @@
-# Documentação do RadIA
+# RadIA documentation
 
-Este é o ponto de entrada da documentação do RadIA. Escolha o objetivo; os documentos são
-organizados por tarefa, e não por versão.
+English | [Português do Brasil](README.pt-BR.md)
 
-As pastas separam primeiros passos, guias de uso, referências, desenvolvimento e direção do
-projeto. Planos internos, auditorias, resultados de testes e notas de versão não pertencem a esta
-árvore.
+This is the entry point for RadIA documentation. Choose a goal; documents are organized by task,
+not by release.
 
-> Para saber exatamente quais ferramentas estão disponíveis na instalação atual, use `/tools`.
-> Para verificar configuração e pré-requisitos, use `/doctor --deep`.
+Folders separate getting started, usage guides, reference, development, and project direction.
+Internal plans, audits, test results, and release notes do not belong in this tree.
 
-## Começar
+> Use `/tools` to inspect the exact tools available in the current installation. Use
+> `/doctor --deep` to validate configuration and prerequisites.
 
-[Abra o roteiro de primeiros passos](getting-started/README.md).
+## Get started
 
-| Objetivo | Documento |
+[Open the getting-started path](getting-started/README.md).
+
+| Goal | Document |
 |---|---|
-| Instalar no Delphi 12 ou 13 | [Instalação e configuração](getting-started/install_config.md) |
-| Fazer a primeira configuração | [Primeiros passos](getting-started/onboarding.md) |
-| Usar o instalador visual | [Instalador visual](getting-started/visual_installer.md) |
+| Install on Delphi 12 or 13 | [Installation and configuration](getting-started/install_config.md) |
+| Complete the first configuration | [Getting started](getting-started/onboarding.md) |
+| Use the visual installer | [Visual installer](getting-started/visual_installer.md) |
 
-## Usar o RadIA
+## Use RadIA
 
-[Veja todos os guias de uso](guides/README.md).
+[See all usage guides](guides/README.md).
 
-| Quero... | Documento |
+| I want to... | Document |
 |---|---|
-| Entender modos, chat, agente e consentimento | [Manual do usuário](guides/user_manual.md) |
-| Entender precedência por solicitação, sessão e projeto | [Configurações por escopo](guides/hierarchical_settings.md) |
-| Criar, editar, compilar e testar projetos | [Jornadas ponta a ponta](guides/user_guide_journeys.md) |
-| Executar somente testes DUnitX afetados | [Testes por impacto](guides/impact_based_tests.md) |
-| Auditar e modernizar uma camada FireDAC | [FireDAC Advisor](guides/firedac_advisor.md) |
-| Criar um projeto pelo chat | [New Project Wizard](guides/project_wizard.md) |
-| Usar chat e sessões | [Chat e sessões](guides/user_guide_chat_sessions.md) |
-| Usar o editor e gerar código | [Editor e geração](guides/user_guide_editor_generation.md) |
-| Trabalhar com Designer e debugger | [Designer e debugger](guides/user_guide_designer_debugger.md) |
-| Diagnosticar problemas e stack traces | [Diagnóstico e análise](guides/user_guide_diagnostics_analysis.md) |
-| Reunir e navegar pelos achados das ferramentas | [Painel de problemas](reference/problems_panel.md) |
-| Reproduzir falhas em execução | [Automação de diagnóstico runtime](guides/runtime_debug_automation.md) |
-| Diagnosticar vazamentos com FastMM5 | [Diagnóstico de memória](guides/fastmm5_diagnostic_session.md) |
-| Inspecionar e consultar SQLite local | [Banco de dados local](guides/local_database.md) |
-| Usar o terminal integrado | [Terminal](guides/terminal.md) |
-| Configurar e usar CLI | [Executores nativo e CLI](guides/cli_executors.md) |
-| Configurar e usar MCP | [Integração MCP](guides/mcp_integration_guide.md) |
-| Resolver um problema de instalação ou uso | [Solução de problemas](guides/troubleshooting_agentic_platform.md) |
+| Understand modes, chat, agent, and consent | [User manual](guides/user_manual.md) |
+| Understand request, session, and project precedence | [Scoped settings](guides/hierarchical_settings.md) |
+| Create, edit, build, and test projects | [End-to-end journeys](guides/user_guide_journeys.md) |
+| Run only affected DUnitX tests | [Impact-based tests](guides/impact_based_tests.md) |
+| Audit and modernize a FireDAC layer | [FireDAC Advisor](guides/firedac_advisor.md) |
+| Create a project from chat | [New Project Wizard](guides/project_wizard.md) |
+| Use chat and sessions | [Chat and sessions](guides/user_guide_chat_sessions.md) |
+| Work with the editor and generate code | [Editor and generation](guides/user_guide_editor_generation.md) |
+| Work with the Designer and debugger | [Designer and debugger](guides/user_guide_designer_debugger.md) |
+| Diagnose problems and stack traces | [Diagnostics and analysis](guides/user_guide_diagnostics_analysis.md) |
+| Collect and navigate tool findings | [Problems panel](reference/problems_panel.md) |
+| Reproduce runtime failures | [Runtime diagnostic automation](guides/runtime_debug_automation.md) |
+| Diagnose leaks with FastMM5 | [Memory diagnostics](guides/fastmm5_diagnostic_session.md) |
+| Inspect and query local SQLite | [Safe local database](guides/local_database.md) |
+| Use the integrated terminal | [Terminal](guides/terminal.md) |
+| Configure and use CLIs | [Native and CLI executors](guides/cli_executors.md) |
+| Configure and use MCP | [MCP integration](guides/mcp_integration_guide.md) |
+| Troubleshoot installation or usage | [Troubleshooting](guides/troubleshooting_agentic_platform.md) |
 
-## Consultar
+## Reference
 
-[Abra o índice completo de referências](reference/README.md).
+[Open the complete reference index](reference/README.md).
 
-| Informação | Referência |
+| Information | Reference |
 |---|---|
-| Tudo que o RadIA pode fazer | [Mapa de capacidades](reference/capabilities.md) |
-| Entender completion, referências, membros e limites do CodeInsight | [Inteligência semântica](reference/semantic_intelligence.md) |
-| Consultar cada recurso, sua categoria e seu status | [Inventário detalhado](reference/features.md) |
-| Campos e botões de configuração | [Configurações](reference/settings_reference.md) |
-| Entender as abas de configuração | [Mapa das configurações](guides/user_manual.md#24-mapa-das-configurações) |
-| Comandos de barra e diagnóstico | [Comandos](reference/slash_commands.md#qual-diagnóstico-usar) |
-| Estado e diagnóstico completo | [Doctor](reference/doctor.md) |
-| Achados de build, testes, memória e revisão | [Painel de problemas](reference/problems_panel.md) |
-| Ferramentas disponíveis e quando são usadas | [Ferramentas internas](reference/internal_tools_reference.md) |
-| Catálogo gerado da versão atual | [Catálogo runtime](reference/runtime_tool_catalog.md) |
-| Compatibilidade Delphi | [Matriz de compatibilidade](reference/delphi_compatibility_matrix.md) |
-| Providers, modelos e rotas CLI | [Matriz de capacidades CLI](reference/cli_capability_matrix.md) |
-| Segurança e consentimento | [Modelo de segurança](reference/tool_security_model.md) |
+| Everything RadIA can do | [Capability map](reference/capabilities.md) |
+| Understand completion, references, members, and CodeInsight boundaries | [Semantic intelligence](reference/semantic_intelligence.md) |
+| Inspect each feature, its category, and its status | [Detailed inventory](reference/features.md) |
+| Settings fields and buttons | [Settings](reference/settings_reference.md) |
+| Understand settings tabs | [Settings map](guides/user_manual.md#21-settings-map) |
+| Slash commands and diagnostics | [Commands](reference/slash_commands.md#which-diagnostic-command-to-use) |
+| Complete state and diagnostics | [Doctor](reference/doctor.md) |
+| Build, test, memory, and review findings | [Problems panel](reference/problems_panel.md) |
+| Internal tools and when they run | [Internal tools](reference/internal_tools_reference.md) |
+| Generated catalog for the current version | [Runtime catalog](reference/runtime_tool_catalog.md) |
+| Delphi compatibility | [Compatibility matrix](reference/delphi_compatibility_matrix.md) |
+| Providers, models, and CLI routes | [CLI capability matrix](reference/cli_capability_matrix.md) |
+| Security and consent | [Security model](reference/tool_security_model.md) |
 
-## Desenvolver e contribuir
+## Develop and contribute
 
-[Abra o índice de desenvolvimento](development/README.md).
+[Open the development index](development/README.md).
 
-| Assunto | Documento |
+| Subject | Document |
 |---|---|
-| Arquitetura | [Guia de arquitetura](development/architecture_guide.md) |
-| Units e responsabilidades | [Guia do código-fonte](development/source_code_guide.md) |
-| Build, testes e contribuição | [Instalação e configuração](getting-started/install_config.md) |
-| Criar providers | [Guia de providers](development/new_provider_guide.md) |
-| Criar extensões de ferramentas | [API de extensões](development/tool_extension_guide.md) |
-| Convenções | [Branches](development/branch_convention.md) · [Commits](development/commit_convention.md) |
-| Trabalhar com Git | [Fluxo Git](guides/git_workflow.md) |
-| Política de documentação | [Documentação como produto](development/documentation_policy.md) |
-| Processo de release | [Release](development/release_process.md) |
+| Architecture | [Architecture guide](development/architecture_guide.md) |
+| Units and responsibilities | [Source code guide](development/source_code_guide.md) |
+| Build, tests, and contribution | [Installation and configuration](getting-started/install_config.md) |
+| Create providers | [Provider guide](development/new_provider_guide.md) |
+| Create tool extensions | [Extension API](development/tool_extension_guide.md) |
+| Conventions | [Branches](development/branch_convention.md) · [Commits](development/commit_convention.md) |
+| Work with Git | [Git workflow](guides/git_workflow.md) |
+| Documentation policy | [Documentation as product](development/documentation_policy.md) |
+| Release process | [Release](development/release_process.md) |
 
-## Direção do projeto
+## Project direction
 
-Não há goal de execução ativo neste momento. Novas iniciativas só passam a ser ativas depois de
-receberem contrato verificável no backlog.
+There is no active execution goal at this time. New initiatives become active only after receiving
+a verifiable contract in the backlog.
 
-- [Índice de direção do projeto](project/README.md).
-- [Roadmap](project/roadmap.md): direção e resultados futuros.
-- [Backlog](project/backlog.md): somente trabalho aberto e verificável.
+- [Project direction index](project/README.md).
+- [Roadmap](project/roadmap.md): direction and future outcomes.
+- [Backlog](project/backlog.md): only open, verifiable work.
 
-Notas de versão, downloads e evidências de publicação ficam no
-[GitHub Releases](https://github.com/regyssilveira/RadIA-Plugin/releases). O histórico removido desta
-árvore continua disponível no histórico Git.
-
-Documentação em inglês: [Documentation hub](README.en.md).
+Release notes, downloads, and publication evidence live in
+[GitHub Releases](https://github.com/regyssilveira/RadIA-Plugin/releases). Removed historical files
+remain available through Git history.

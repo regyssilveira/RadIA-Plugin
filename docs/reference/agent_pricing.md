@@ -1,18 +1,17 @@
-# Catálogo local de custos do Agent Runtime
+# Agent Runtime local pricing catalog
 
-O RadIA não embute preços de providers no código, pois tarifas e modelos mudam sem acompanhar uma
-release do plugin. O Agent Runtime usa um catálogo local, auditável e editável:
+RadIA does not hardcode provider prices because rates and models change independently from plugin
+releases. Agent Runtime uses a local, auditable, editable catalog:
 
 ```text
 %USERPROFILE%\RadIA\agent-pricing.json
 ```
 
-O arquivo é criado automaticamente na primeira execução de `/agent run`. Enquanto não houver uma
-tarifa válida para o provider e modelo ativos, o cartão informa `cost pricing not configured`. Os
-limites de tokens e tempo continuam ativos, mas o RadIA não apresenta uma estimativa monetária
-inventada.
+The file is created automatically on the first `/agent run`. Until a valid rate exists for the
+active provider and model, the card reports `cost pricing not configured`. Token and time limits
+remain active, but RadIA does not present a fabricated monetary estimate.
 
-## Formato
+## Format
 
 ```json
 {
@@ -30,23 +29,23 @@ inventada.
 }
 ```
 
-Substitua o provider, modelo e tarifas pelos valores oficiais do seu contrato. Não copie as tarifas
-do exemplo como se fossem preços reais.
+Replace the provider, model, and rates with the official values for your contract. Do not treat the
+example rates as current prices.
 
-`model` aceita `*` para definir uma tarifa padrão do provider. Uma correspondência exata deve ser
-preferida à curinga. Os valores são expressos em dólares americanos por milhão de tokens.
+`model` accepts `*` as a provider fallback. An exact match takes precedence over the wildcard.
+Values are expressed in US dollars per million tokens.
 
-## Cálculo e bloqueio
+## Calculation and enforcement
 
-O custo estimado é:
+The estimated cost is:
 
 ```text
-(tokens de entrada × tarifa de entrada + tokens de saída × tarifa de saída) / 1.000.000
+(input tokens × input rate + output tokens × output rate) / 1,000,000
 ```
 
-O snapshot persiste o custo em micro-USD para evitar erros de ponto flutuante na aplicação do
-limite. Quando `estimatedCostMicros` alcança `maxEstimatedCostMicros`, o runtime termina antes da
-próxima decisão ou tool. A estimativa depende dos contadores retornados pelo provider e não inclui
-impostos, créditos, cache com desconto ou regras comerciais externas.
+Snapshots persist the amount in micro-USD to avoid floating-point errors while enforcing the
+limit. When `estimatedCostMicros` reaches `maxEstimatedCostMicros`, the runtime stops before the
+next decision or tool. The estimate depends on usage counters returned by the provider and excludes
+taxes, credits, discounted cache rates, and external commercial rules.
 
-Após alterar o catálogo, inicie uma nova execução agentiva para carregar as novas tarifas.
+Start a new agent run after changing the catalog to load the new rates.

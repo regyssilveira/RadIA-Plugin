@@ -1,44 +1,42 @@
-# Banco de dados local com segurança
+# Safe local database access
 
-O RadIA pode inspecionar arquivos SQLite do projeto e visualizar consultas somente leitura sem
-alterar o banco. A jornada atende diagnóstico e desenvolvimento local; ela não substitui um
-administrador de bancos nem conecta servidores externos.
+RadIA can inspect project SQLite files and preview read-only queries without changing the database.
+This journey supports local development and diagnostics; it is not a database administration tool
+and does not connect to external servers.
 
-## O que pode ser usado
+## Supported use
 
-- arquivos `.db`, `.sqlite` e `.sqlite3` dentro do workspace do projeto ativo;
-- descoberta de tabelas, views e colunas;
-- uma instrução `SELECT`, `WITH` somente leitura ou `PRAGMA` de metadados por execução;
-- até 500 linhas e 128 colunas por resultado;
-- grid paginado no chat e cópia de CSV já sanitizado.
+- `.db`, `.sqlite`, and `.sqlite3` files inside the active project workspace;
+- table, view, and column discovery;
+- one read-only `SELECT`, `WITH`, or metadata `PRAGMA` statement per execution;
+- up to 500 rows and 128 columns per result;
+- a paginated chat grid and sanitized CSV copy.
 
-## Como usar
+## How to use it
 
-Peça ao agente para inspecionar o banco ou acione diretamente:
+Ask the agent to inspect the database or call the tools directly:
 
 ```text
 /tool InspectLocalSQLiteDatabase {"path":"data/app.sqlite"}
 /tool PreviewLocalSQLiteQuery {"path":"data/app.sqlite","sql":"SELECT id, name FROM customers","maxRows":100}
 ```
 
-A inspeção do schema é somente leitura. A consulta sempre mostra o diálogo de consentimento antes
-da execução. Revise o arquivo, o SQL e o limite e escolha **Allow once** para continuar.
+Schema inspection is read-only. Query preview always displays the consent dialog before execution.
+Review the file, SQL, and limit, then choose **Allow once** to proceed.
 
-## Proteções aplicadas
+## Enforced protections
 
-- o caminho deve permanecer dentro do workspace e o arquivo deve ter no máximo 512 MB;
-- o SQLite é aberto com `READONLY`, `query_only` e `trusted_schema` desativado;
-- DDL, DML, transações, múltiplas instruções, comentários, `ATTACH` e extensões são recusados;
-- o runtime SQLite deve ser o distribuído com o Delphi 12 ou 13;
-- BLOBs não são materializados e aparecem como marcador;
-- colunas com nomes associados a senha, segredo, token, chave de API ou credencial aparecem como
-  `[redacted]` no grid e no CSV;
-- a cópia do CSV usa somente o resultado sanitizado e não grava arquivos automaticamente.
+- the path must remain inside the workspace and the file cannot exceed 512 MB;
+- SQLite opens with `READONLY`, `query_only`, and disabled `trusted_schema`;
+- DDL, DML, transactions, compound statements, comments, `ATTACH`, and extensions are rejected;
+- the SQLite runtime must be the trusted copy distributed with Delphi 12 or 13;
+- BLOB values are not materialized and appear as a placeholder;
+- columns whose names suggest passwords, secrets, tokens, API keys, or credentials appear as
+  `[redacted]` in both the grid and CSV;
+- CSV copy uses only the sanitized result and never writes a file automatically.
 
-Se o banco estiver fora do workspace, mova uma cópia de trabalho para o projeto. Para mutações,
-servidores remotos ou migrações, use uma ferramenta dedicada fora desta jornada.
+If the database is outside the workspace, move a working copy into the project. Use a dedicated
+external tool for mutations, remote servers, or migrations.
 
-Veja também [Ferramentas internas](../reference/internal_tools_reference.md) e
-[Modelo de segurança](../reference/tool_security_model.md).
-
-Documentação em inglês: [Safe local database](local_database.en.md).
+See [Internal tools](../reference/internal_tools_reference.md) and
+[Security model](../reference/tool_security_model.md).

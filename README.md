@@ -1,145 +1,142 @@
 <div align="right">
 
-[Português](README.md) | [English](README.en.md) | [Documentação](docs/README.md) | [Roadmap](docs/project/roadmap.md)
+[English](README.md) | [Português](README.pt-BR.md) | [Documentation](docs/README.md) | [Roadmap](docs/project/roadmap.md)
 
 </div>
 
 <p align="center">
-  <img src="docs/images/radia_readme_banner-2.png" alt="RadIA - Assistente de IA para Delphi" width="100%" />
+  <img src="docs/images/radia_readme_banner-2.png" alt="RadIA - AI assistant for Delphi" width="100%" />
 </p>
 
-# RadIA — Assistente de IA integrado ao Delphi
+# RadIA — AI assistant integrated into Delphi
 
-O RadIA conecta chat, geração de código e um agente com ferramentas reais da IDE. Ele pode ler e
-editar o projeto, compilar, executar testes, controlar o debugger, interagir com o Form Designer e
-produzir evidências para validar uma correção — sempre com consentimento e limites de workspace.
+RadIA connects chat, code generation, and an agent to real IDE tools. It can inspect and edit a
+project, build it, run tests, control the debugger, interact with Form Designer, and collect
+evidence that validates a fix, with consent and workspace boundaries.
 
-## Comece aqui
+## Start here
 
-1. [Instale e configure o RadIA](docs/getting-started/install_config.md).
-2. Siga os [primeiros passos](docs/getting-started/onboarding.md).
-3. Consulte o [manual completo do usuário](docs/guides/user_manual.md).
-4. Use o [centro de documentação](docs/README.md) para localizar qualquer assunto por tarefa.
+1. [Install and configure RadIA](docs/getting-started/install_config.md).
+2. Read the [user manual](docs/guides/user_manual.md).
+3. Use the [documentation hub](docs/README.md) to find guides by task.
+4. Review the [capability map](docs/reference/capabilities.md) for the current product scope.
 
-Se você quer primeiro entender o alcance do produto, veja [tudo que o RadIA pode fazer](docs/reference/capabilities.md).
+Type `/help` in chat for a capability summary, primary commands, and documentation links. Links open
+in the Windows default browser.
 
-No chat, digite `/help` para ver um resumo das capacidades, os comandos principais e links para a
-documentação. Os links são abertos no navegador padrão do Windows.
+A new conversation starts with the goal—understand, fix, create, or debug—while keeping code,
+build, test, debugger, Form Designer, terminal, MCP, and skill capabilities visible. Start actions
+only prepare the request; provider, model, mode, route, and advanced controls remain available for
+inspection and customization.
 
-Uma conversa nova começa pelo objetivo — entender, corrigir, criar ou depurar — e mantém visíveis
-as capacidades de código, build, testes, debugger, Form Designer, terminal, MCP e skills. As ações
-iniciais apenas preparam o pedido; provider, modelo, modo, rota e controles avançados continuam
-disponíveis para inspeção e personalização.
+## Which mode should I use?
 
-## Qual modo usar?
-
-| Combinação | Use para | Ferramentas da IDE | Precisa abrir um projeto? |
+| Combination | Use it for | IDE tools | Must a project be open? |
 |---|---|---|---|
-| **Chat + RadIA native** | Perguntas, explicações e ideias de código | Não | Não |
-| **Agent + RadIA native** | Criar projetos, editar, compilar, testar e debugar | Sim, com consentimento | Não; somente a ferramenta específica pode exigir |
-| **Chat + CLI externo** | Conversar diretamente pelo Codex, Claude, Gemini ou Copilot | Recursos do CLI | Não |
-| **Agent + CLI externo** | Delegar um objetivo completo ao CLI escolhido | Recursos do CLI | Não |
-| **MCP** | Expor ou consumir ferramentas registradas | Conforme a política da tool | Depende da tool |
+| **Chat + RadIA native** | Questions, explanations, and code ideas | No | No |
+| **Agent + RadIA native** | Create projects, edit, build, test, and debug | Yes, with consent | No; only a specific tool may require one |
+| **Chat + external CLI** | Talk directly through Codex, Claude, Gemini, or Copilot | CLI capabilities | No |
+| **Agent + external CLI** | Delegate a complete objective to the selected CLI | CLI capabilities | No |
+| **MCP** | Expose or consume registered tools | According to tool policy | Depends on the tool |
 
-**Provider** escolhe o modelo e a forma de autenticação; **modo** define se há execução agentiva;
-**executor** define quem conduz a solicitação; **MCP** é uma ponte de ferramentas independente.
-Quando um plano aguardar aprovação, clique em **Approve plan** ou digite `/agent resume`.
-Uma prévia de alteração não é uma conclusão: o agente só informa sucesso depois de aplicar a
-alteração conforme a política de consentimento e concluir as validações exigidas.
-Veja a [explicação completa dos executores](docs/guides/cli_executors.md).
+The **provider** selects the model and authentication; **mode** controls agent execution; the
+**executor** determines who conducts the request; **MCP** is an independent tool bridge. When a plan
+awaits approval, select **Approve plan** or type `/agent resume`. See the
+[complete executor guide](docs/guides/cli_executors.md).
 
-Você não precisa escolher previamente a combinação correta para criar um projeto. Pedidos naturais
-como **“crie uma calculadora VCL em D:\Projetos\Calculadora”** apresentam uma recomendação antes
-de mudar a rota. O cartão explica a intenção, a confiança e o comando proposto. Você pode usar a rota
-recomendada, revisar o comando ou continuar como chat comum. Somente após a confirmação o RadIA
-coleta o que faltar, apresenta o plano e usa as ferramentas nativas da IDE para criar, abrir,
-compilar, executar e validar o resultado. Correção de build, execução de testes e diagnóstico de
-falhas recebem a mesma escolha explícita.
+You do not need to choose the correct combination before describing a development objective.
+Requests such as **“create a VCL calculator in D:\Projects\Calculator”**, fix a build, run tests,
+or diagnose a runtime failure produce a recommendation before RadIA changes routes. The card shows
+the detected intent, confidence, explanation, and proposed command. You can use the recommended
+route, review the command, or continue as ordinary chat. Tools and mutations remain behind plan
+review and consent.
 
-## Compatibilidade
+## Compatibility
 
-| IDE | Arquitetura | Estado |
+| IDE | Architecture | Status |
 |---|---|---|
-| Delphi 12 Athens | Win32 | Suportado e validado |
-| Delphi 13 | Win32 | Suportado e validado |
-| Delphi 13 | IDE64 | Suportado e validado |
+| Delphi 12 Athens | Win32 | Supported and validated |
+| Delphi 13 | Win32 | Supported and validated |
+| Delphi 13 | IDE64 | Supported and validated |
 
-Delphi 11 não faz parte da matriz atual.
+Delphi 11 is outside the current support matrix.
 
-## O que você pode fazer
+## Main capabilities
 
-| Área | Capacidades principais | Guia |
+| Area | What RadIA provides | Guide |
 |---|---|---|
-| Chat | Providers, streaming, sessões, fila de continuações, templates, histórico e comandos | [Chat e sessões](docs/guides/user_guide_chat_sessions.md) |
-| Configurações por escopo | Provider, modelo, executor e limites por projeto, sessão ou próxima solicitação | [Configurações por escopo](docs/guides/hierarchical_settings.md) |
-| Contexto compartilhado | Continuar a mesma jornada no chat, terminal e editor sem copiar histórico | [Contexto compartilhado](docs/guides/shared_journey_context.md) |
-| Editor | Explicar, revisar, refatorar, gerar código, testes, DTOs e documentação | [Editor e geração](docs/guides/user_guide_editor_generation.md) |
-| Ghost Text/FIM | Completar no cursor, comparar alternativas e inspecionar o contexto semântico compartilhado | [Assistência inline e FIM](docs/guides/inline_completion.md) |
-| Revisão por bloco | Aceitar, rejeitar, editar e aplicar mudanças pelo gutter | [Revisão por bloco](docs/guides/block_reviews.md) |
-| Projetos | Criar projetos, units e forms com preview e validação | [Criação de projetos](docs/guides/project_wizard.md) |
-| DEXT | Criar APIs minimalistas ou com controllers por jornadas guiadas | [Jornadas DEXT](docs/guides/user_guide_dext_journeys.md) |
-| Build e testes | Compilar, estruturar erros, executar DUnitX e usar resultados como gate | [Jornadas](docs/guides/user_guide_journeys.md) |
-| FireDAC | Auditar e modernizar dados com gates | [FireDAC Advisor](docs/guides/firedac_advisor.md) |
-| Designer | Consultar e alterar componentes, propriedades, eventos e layout | [Designer e debugger](docs/guides/user_guide_designer_debugger.md) |
-| Debugger | Iniciar, pausar, continuar, executar passos, breakpoints, watches e call stack | [Designer e debugger](docs/guides/user_guide_designer_debugger.md) |
-| Diagnóstico runtime | Reproduzir uma falha visual, corrigir e repetir o mesmo cenário | [Diagnóstico runtime](docs/guides/runtime_debug_automation.md) |
-| Memória | Instrumentar Debug com FastMM5, analisar leaks e comparar a correção | [Diagnóstico FastMM5](docs/guides/fastmm5_diagnostic_session.md) |
-| Agente | Planejar, executar tools, pausar, retomar, cancelar e restaurar checkpoints | [Modo agente](docs/guides/user_manual.md#3-como-ativar-o-modo-agente) |
-| MCP | Expor as mesmas tools da IDE a clientes locais autorizados | [Integração MCP](docs/guides/mcp_integration_guide.md) |
-| Terminal | Usar ConPTY com Unicode, true color, alternate screen, paste protegido, mouse SGR e OSC 8 | [Terminal](docs/guides/terminal.md) |
-| Conhecimento | Indexar e pesquisar o projeto localmente | [Conhecimento do projeto](docs/guides/user_guide_project_knowledge.md) |
+| Chat | Providers, streaming, sessions, follow-up queue, templates, history, and commands | [Chat and sessions](docs/guides/user_guide_chat_sessions.md) |
+| Scoped settings | Provider, model, executor, and limits by project, session, or next request | [Scoped settings](docs/guides/hierarchical_settings.md) |
+| Shared context | Continue one journey across chat, terminal, and editor without copying history | [Shared context](docs/guides/shared_journey_context.md) |
+| Editor | Explain, review, refactor, generate code, tests, DTOs, and documentation | [Editor and generation](docs/guides/user_guide_editor_generation.md) |
+| Ghost Text/FIM | Complete at the cursor, compare alternatives, and inspect shared semantic context | [Inline assistance and FIM](docs/guides/inline_completion.md) |
+| Block review | Accept, reject, edit, explain, and apply reviewed changes from the gutter | [Block-level review](docs/guides/block_reviews.md) |
+| Projects | Create projects, units, and forms with preview and validation | [Project wizard](docs/guides/project_wizard.md) |
+| DEXT | Create minimal or controller-based APIs through guided journeys | [DEXT journeys](docs/guides/user_guide_dext_journeys.md) |
+| Build and tests | Build, structure errors, run DUnitX, and gate changes | [Journeys](docs/guides/user_guide_journeys.md) |
+| FireDAC | Audit and modernize data through gates | [FireDAC Advisor](docs/guides/firedac_advisor.md) |
+| Designer and debugger | Components, events, execution, breakpoints, watches, and call stack | [Designer and debugger](docs/guides/user_guide_designer_debugger.md) |
+| Runtime diagnostics | Reproduce a visual failure, fix it, and replay the scenario | [Runtime diagnostics](docs/guides/runtime_debug_automation.md) |
+| Memory | Instrument Debug builds with FastMM5 and compare a fix | [FastMM5 diagnostics](docs/guides/fastmm5_diagnostic_session.md) |
+| Agent | Plan, execute tools, pause, resume, cancel, and restore checkpoints | [User manual](docs/guides/user_manual.md) |
+| MCP | Expose IDE tools to authorized local clients | [MCP integration](docs/guides/mcp_integration_guide.md) |
+| Terminal | Use ConPTY with Unicode, true color, alternate screen, protected paste, SGR mouse, and OSC 8 | [Terminal](docs/guides/terminal.md) |
+| Knowledge | Index and search the local project | [Project knowledge](docs/guides/user_guide_project_knowledge.md) |
 
-## Agente nativo, CLI, provider e MCP
+## Native agent, CLI, provider, and MCP
 
-Essas escolhas têm responsabilidades diferentes:
+These settings have separate responsibilities:
 
-- **provider** conecta o chat a um modelo por API, endpoint local ou transporte declarado;
-- **agente nativo** executa o loop de ferramentas, consentimentos e checkpoints dentro do RadIA;
-- **executor CLI externo** entrega o objetivo ao Codex, Claude, Gemini ou Copilot instalado pelo usuário;
-- **MCP** permite que outro cliente autorizado use as tools publicadas pela IDE.
+- a **provider** connects chat to a model through an API, local endpoint, or declared transport;
+- the **native agent** runs tools, consent, and checkpoints inside RadIA;
+- an **external CLI executor** delegates the objective to a user-installed Codex, Claude, Gemini,
+  or Copilot client;
+- **MCP** lets another authorized client use tools published by the IDE.
 
-O OpenAI API via API Key usa transporte HTTP e cobrança da plataforma API. O ChatGPT Pro usa a
-sessão e a cota do Codex CLI. Nesse segundo caso, **RadIA native** mantém a orquestração dentro do
-RadIA, enquanto **Codex CLI direto** entrega a execução completa ao CLI. Veja a
-[matriz completa de executores](docs/guides/cli_executors.md).
+OpenAI API via API Key uses HTTP transport and API Platform billing. ChatGPT Pro uses the Codex CLI
+session and quota. In the latter route, **RadIA native** keeps orchestration inside RadIA, while
+**Codex CLI direct** delegates the complete execution to the CLI. See the
+[executor matrix](docs/guides/cli_executors.md).
 
-## Ferramentas e comandos
+## Tools and commands
 
-- `/tools` mostra as ferramentas disponíveis na instalação e no contexto atuais.
-- `/help` resume o produto e aponta para a documentação aplicável.
-- `/journey` lista jornadas que coletam dados ausentes sem perder o contexto da conversa.
-- `/scope` mostra valores efetivos e permite sobrescrever ou restaurar herança sem reiniciar a IDE.
-- [Catálogo das 213 ferramentas](docs/reference/runtime_tool_catalog.md) lista o catálogo interno gerado.
-- [Refatoração semântica segura](docs/guides/semantic_refactoring.md) explica referências, Rename Symbol,
-  preview, consentimento e rollback.
-- [Referência operacional](docs/reference/internal_tools_reference.md) explica o que cada ferramenta faz e
-  quando pode ser acionada.
-- [Comandos de barra](docs/reference/slash_commands.md) documenta comandos, argumentos e exemplos.
-- [Modelo de segurança](docs/reference/tool_security_model.md) explica riscos, consentimento e auditoria.
-- [Extensões declarativas](docs/guides/declarative_extensions.md) ensina a compartilhar comandos, skills,
-  conhecimento, referências, templates, aliases e workflows em pacotes `.radiaext`.
-- [Portabilidade de skills](docs/guides/skill_portability.md) publica uma definição nos quatro CLIs com
-  preview, consentimento, rollback e preservação de conflitos.
+- `/tools` shows tools available in the current installation and context.
+- `/help` summarizes the product and links to the applicable documentation.
+- `/journey` lists journeys that collect missing input without losing conversational context.
+- `/scope` shows effective values and overrides or restores inheritance without an IDE restart.
+- The [213-tool runtime catalog](docs/reference/runtime_tool_catalog.md) lists built-in registrations.
+- [Safe semantic refactoring](docs/guides/semantic_refactoring.md) explains references, Rename Symbol,
+  preview, consent, and rollback.
+- The [operational reference](docs/reference/internal_tools_reference.md) explains purpose and activation.
+- The [slash command guide](docs/reference/slash_commands.md) documents commands and examples.
+- The [security model](docs/reference/tool_security_model.md) explains risk, consent, and auditing.
+- [Declarative extensions](docs/guides/declarative_extensions.md) explains how to share commands, skills,
+  knowledge, references, templates, aliases, and workflows in `.radiaext` packages.
+- [Skill portability](docs/guides/skill_portability.md) publishes one definition to four CLIs with
+  preview, consent, rollback, and conflict preservation.
 
-O catálogo retornado por `/tools` é a fonte mais precisa em runtime. Documentos de roadmap e
-catálogos arquiteturais podem incluir propostas ainda não disponíveis.
+The runtime `/tools` response is authoritative. Roadmaps and architectural catalogs may include
+proposals that are not yet available.
 
-## Instalação
+## Installation
 
-Para usar o Rad IA, baixe somente `RadIA-v<versão>-Setup.exe` na
-[release mais recente](https://github.com/regyssilveira/RadIA-Plugin/releases/latest). Feche o
-Delphi, execute o instalador e selecione as IDEs desejadas. Não é necessário baixar ZIP, instalar
-PowerShell/npm ou compilar o projeto.
+To use RadIA, download only `RadIA-v<version>-Setup.exe` from the
+[latest release](https://github.com/regyssilveira/RadIA-Plugin/releases/latest). Close Delphi, run
+the installer, and select the intended IDEs. A release installation does not require a ZIP,
+PowerShell/npm, or a local build.
 
-O instalador verifica os binários, o registro do pacote, o loader e todos os recursos Web do
-manifesto. O reparo reaplica esses componentes preservando configurações, e a desinstalação mantém
-os dados do usuário por padrão.
+The installer verifies binaries, package registration, the loader, and every Web resource in the
+manifest. Repair reapplies those components while preserving settings, and uninstall preserves user
+data by default.
 
-## Compilar e instalar do código-fonte
+To find and understand any settings field or button, see the
+[complete settings reference](docs/reference/settings_reference.md).
 
-Para instalar sem usar o instalador visual, clone o repositório, abra o PowerShell na raiz, feche
-todas as instâncias do Delphi e execute o comando correspondente. Use uma sessão elevada caso o
-Windows precise autorizar a cópia do `WebView2Loader.dll`:
+## Build and install from source
+
+To install without the visual installer, clone the repository, open PowerShell at its root, close
+every Delphi instance, and run the matching command. Use an elevated session if Windows needs to
+authorize copying `WebView2Loader.dll`:
 
 ```powershell
 # Delphi 12 Win32
@@ -155,39 +152,35 @@ powershell.exe -ExecutionPolicy Bypass -File build.ps1 `
   -DelphiVersion "37.0" -IDE64 -Release -Install
 ```
 
-`-Test` compila e executa os testes, mas não instala sem `-Install`. Depois da instalação, abra a IDE
-e execute `/doctor`. O procedimento completo, incluindo build, teste, instalação por pacote e
-solução de problemas, está no
-[guia de instalação e configuração](docs/getting-started/install_config.md).
+`-Test` builds and runs the tests, but does not install without `-Install`. After installation, open
+the IDE and run `/doctor`. See the [installation guide](docs/getting-started/install_config.md) for build, test,
+package installation, and troubleshooting instructions.
 
-Para localizar e entender qualquer campo ou botão de configuração, consulte a
-[referência completa das configurações](docs/reference/settings_reference.md).
+## Security and privacy
 
-## Segurança e privacidade
+- Compatible credentials are protected locally with Windows DPAPI.
+- Tools are classified by risk, and mutations require consent.
+- Paths remain confined to the authorized workspace.
+- Patches use preview, base hashes, and preconditions to avoid overwriting newer content.
+- MCP reuses the same policies as chat.
+- RadIA does not send code to a provider without a user-initiated action.
 
-- Credenciais compatíveis são protegidas localmente com Windows DPAPI.
-- Tools são classificadas por risco e mutações exigem consentimento.
-- Paths são confinados ao workspace autorizado.
-- Patches usam preview, hash-base e precondições para evitar sobrescrever conteúdo alterado.
-- MCP reutiliza as mesmas políticas do chat.
-- O RadIA não envia código a um provider sem uma ação iniciada pelo usuário.
+See the [tool security model](docs/reference/tool_security_model.md) and the
+[privacy and compliance guide](docs/development/compliance.md).
 
-Consulte [segurança das ferramentas](docs/reference/tool_security_model.md) e
-[privacidade e compliance](docs/development/compliance.md).
+## Development and contribution
 
-## Desenvolvimento e contribuição
-
-- [Arquitetura](docs/development/architecture_guide.md)
-- [Mapa do código-fonte](docs/development/source_code_guide.md)
-- [Matriz de compatibilidade](docs/reference/delphi_compatibility_matrix.md)
-- [Convenção de branches](docs/development/branch_convention.md)
-- [Convenção de commits](docs/development/commit_convention.md)
-- [Processo de release](docs/development/release_process.md)
+- [Architecture](docs/development/architecture_guide.md)
+- [Source code map](docs/development/source_code_guide.md)
+- [Compatibility matrix](docs/reference/delphi_compatibility_matrix.md)
+- [Branch convention](docs/development/branch_convention.md)
+- [Commit convention](docs/development/commit_convention.md)
+- [Release process](docs/development/release_process.md)
 - [Backlog](docs/project/backlog.md)
 
-O código, identificadores, comentários e commits são escritos em inglês. Discussões e documentação
-principal são mantidas em português do Brasil, com versões em inglês quando disponíveis.
+Source code, identifiers, comments, and commits are written in English. The primary user
+documentation is maintained in Brazilian Portuguese, with English versions where available.
 
-## Licença
+## License
 
-Consulte o arquivo [LICENSE](LICENSE) e o [guia de compliance](docs/development/compliance.md).
+See [LICENSE](LICENSE) and the [compliance guide](docs/development/compliance.md).

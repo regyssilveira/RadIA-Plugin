@@ -1,59 +1,59 @@
-# Contrato de refatoração Move Type
+# Move Type refactoring contract
 
-Este contrato define quando o RadIA pode mover um tipo Delphi entre units sem alterar silenciosamente
-seu significado. A operação é preparada por `PrepareMoveType` e nunca grava arquivos durante a análise.
+This contract defines when RadIA can move a Delphi type between units without silently changing its
+meaning. `PrepareMoveType` prepares the operation and never writes files during analysis.
 
-## Escopo suportado
+## Supported scope
 
-- classe, interface, record ou helper declarado no nível superior de uma unit do projeto;
-- identidade única comprovada pelo índice semântico;
-- unit de origem e unit de destino existentes e pertencentes ao projeto ativo;
-- declaração completa do tipo e implementações de seus métodos no mesmo arquivo de origem;
-- atualização das cláusulas `uses` comprovadamente necessárias na origem, no destino e nos consumidores;
-- preview multiarquivo, fingerprint por arquivo, consentimento central, compensação e rollback.
+- a top-level class, interface, record, or helper declared in an active-project unit;
+- a unique identity proven by the semantic index;
+- existing source and destination units owned by the active project;
+- the complete type declaration and its method implementations in the same source file;
+- proven `uses` updates in the source, destination, and consumers;
+- multi-file preview, per-file fingerprint, central consent, compensation, and rollback.
 
-O nome do tipo e sua identidade permanecem iguais. Renomear e mover são operações distintas; quando as
-duas forem necessárias, conclua e valide uma antes de preparar a outra.
+The type name and identity remain unchanged. Rename and move are separate operations; when both are
+needed, complete and validate one before preparing the other.
 
-## Precondições obrigatórias
+## Mandatory preconditions
 
-1. Os buffers envolvidos precisam estar completos e corresponder à revisão indexada.
-2. A declaração deve possuir início e fim estruturais inequívocos.
-3. Cada implementação movida deve pertencer à mesma identidade canônica do tipo.
-4. Dependências usadas pela declaração devem estar disponíveis na `interface` do destino.
-5. Dependências usadas somente pelas implementações devem permanecer na `implementation` do destino.
-6. A remoção do tipo não pode deixar referências privadas da origem inacessíveis.
-7. A alteração das cláusulas `uses` não pode introduzir ciclo entre interfaces.
-8. Nenhuma referência confirmada pode ficar dependente apenas da unit de origem depois da mudança.
+1. Every involved buffer must be complete and match the indexed revision.
+2. The declaration must have unambiguous structural boundaries.
+3. Every moved implementation must belong to the same canonical type identity.
+4. Declaration dependencies must be available in the destination `interface`.
+5. Implementation-only dependencies must remain in the destination `implementation`.
+6. Removing the type must not leave inaccessible source-unit private references.
+7. Updating `uses` clauses must not create an interface cycle.
+8. No confirmed reference may depend only on the source unit after the move.
 
-Se uma dessas provas estiver ausente ou ambígua, a preparação falha sem produzir alteração parcial.
+Preparation fails without a partial change when any proof is missing or ambiguous.
 
-## Casos bloqueados
+## Blocked cases
 
-- forms, frames ou data modules associados a DFM;
-- tipos aninhados, anônimos ou condicionais cuja extensão não possa ser delimitada;
-- tipos ligados a `{$R}`, `{$RESOURCE}` ou outro artefato que precise migrar junto;
-- implementações espalhadas por include files ou arquivos que não possam ser lidos integralmente;
-- acesso a símbolos privados da unit de origem;
-- helpers cujo tipo-alvo deixaria de estar visível no destino;
-- destino com tipo homônimo ou ciclo de interface;
-- referência candidata, identidade duplicada ou índice desatualizado.
+- forms, frames, or data modules associated with a DFM;
+- nested, anonymous, or conditional types whose extent cannot be proven;
+- types tied to `{$R}`, `{$RESOURCE}`, or another artifact that must move with them;
+- implementations spread across include files or files that cannot be read completely;
+- access to private symbols from the source unit;
+- helpers whose target type would not remain visible in the destination;
+- a destination homonym or interface cycle;
+- candidate references, duplicate identities, or stale indexes.
 
-O retorno deve explicar o bloqueio, os arquivos envolvidos e a ação necessária para tornar a operação
-segura. O usuário nunca precisa descobrir a causa consultando o código-fonte do plugin.
+The result must explain the block, involved files, and required recovery action. Users never need to
+inspect plugin source code to discover the cause.
 
-## Transação e consentimento
+## Transaction and consent
 
-`PrepareMoveType` retorna somente um `previewId`, o resumo de dependências e a lista de arquivos. O
-usuário revisa o diff e autoriza `ApplyMultiFilePatch`. A aplicação revalida todas as revisões antes da
-primeira escrita; uma falha compensa arquivos já alterados. `RevertMultiFilePatch` restaura o conteúdo
-anterior enquanto o preview permanecer válido.
+`PrepareMoveType` returns only a `previewId`, dependency summary, and file list. The user reviews the
+diff and authorizes `ApplyMultiFilePatch`. Application revalidates every revision before the first
+write and compensates already changed files on failure. `RevertMultiFilePatch` restores previous
+content while the preview remains valid.
 
-## Evidência mínima
+## Minimum evidence
 
-- testes do delimitador estrutural para classe, interface, record e helper;
-- teste multiarquivo com origem, destino e consumidor;
-- rejeição comprovada de DFM, dependência privada, ciclo e revisão obsoleta;
-- aplicação e rollback com igualdade exata dos arquivos originais;
-- build e testes no Delphi 12 e 13;
-- cenário de integração registrado no gate direcionado e na regressão completa.
+- structural-boundary tests for classes, interfaces, records, and helpers;
+- a multi-file source, destination, and consumer test;
+- proven rejection of DFM, private dependency, cycle, and stale revision;
+- application and rollback with exact equality to the original files;
+- Delphi 12 and 13 builds and tests;
+- an integration scenario registered in the targeted gate and full regression.

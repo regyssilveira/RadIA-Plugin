@@ -1,91 +1,91 @@
-# Instalador visual e canal de release
+# Visual installer and release channel
 
-O RadIA possui um instalador visual único para Delphi 12 Win32, Delphi 13 Win32 e Delphi 13
-IDE64. O assistente detecta as IDEs instaladas, pré-seleciona os targets encontrados e permite
-personalizar a seleção.
+RadIA has one visual installer for Delphi 12 Win32, Delphi 13 Win32, and Delphi 13 IDE64.
+The wizard detects installed IDEs, preselects matching targets, and lets users customize the
+selection.
 
-Cada componente contém o pacote específico daquela combinação e reutiliza
-`Install-RadIA.Package.ps1`. O fluxo preserva validação do manifesto, hashes, instalação, reparo e
-desinstalação com preservação de dados por padrão.
+Each component contains the package for that combination and reuses `Install-RadIA.Package.ps1`.
+The flow preserves manifest validation, hashes, installation, repair, and removal with user data
+preserved by default.
 
-O instalador visual recusa instalação, reparo e desinstalação enquanto qualquer processo `bds.exe`
-estiver aberto. O script interno repete a mesma barreira antes de copiar BPL, DCP, bridge, assets
-Web, `WebView2Loader.dll` ou alterar o Registro.
+The visual installer refuses installation, repair, and uninstall while any `bds.exe` process is
+open. The internal script repeats the same barrier before copying the BPL, DCP, bridge, Web assets,
+`WebView2Loader.dll`, or changing the Registry.
 
-Antes de copiar uma versão, o instalador remove somente a pasta interna do target selecionado,
-evitando arquivos residuais de releases anteriores. Uma falha do instalador interno interrompe a
-instalação visual e devolve um exit code diferente de zero.
+Before copying a version, the installer removes only the internal folder for the selected target,
+preventing files left by earlier releases. An internal installer failure aborts the visual setup
+and returns a nonzero exit code.
 
-O script do pacote descobre o diretório da IDE nos registros do usuário ou da máquina, valida todos
-os assets Web presentes no manifesto, verifica a atualização do `WebView2Loader.dll` e confirma o
-registro da BPL após instalar ou reparar. O modo de desinstalação não depende de a IDE continuar
-presente no disco e mantém `%APPDATA%\RadIA` salvo, salvo quando a remoção explícita de dados for
-solicitada.
+The package script discovers the IDE directory from user or machine registry locations, validates
+every Web asset in the manifest, checks whether `WebView2Loader.dll` must be updated, and confirms
+the BPL registration after install or repair. Uninstall does not require the IDE to remain on disk
+and preserves `%APPDATA%\RadIA` unless explicit user-data removal is requested.
 
-## Gerar o instalador
+## Build the installer
 
-Instale o Inno Setup 6 e gere os três ZIPs Release do mesmo commit. Depois execute:
+Install Inno Setup 6 and generate the three Release ZIP files from the same commit. Then run:
 
 ```powershell
 powershell.exe -ExecutionPolicy Bypass `
   -File scripts\New-RadIA.VisualInstaller.ps1
 ```
 
-O nome do resultado usa a versão de `package.json`. Para obter o caminho atual:
+The result uses the version from `package.json`. To obtain its current path:
 
 ```powershell
 $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
 $installer = "Output\Installer\RadIA-v$version-Setup.exe"
 ```
-`VisualInstallerEvidence.json` registra versão, tamanho, SHA-256 e o estado Authenticode
-informativo.
+`VisualInstallerEvidence.json` records version, size, SHA-256, and informational Authenticode
+status.
 
-A evidência de cada release fica em `visual_installer_evidence_<versão>.json`. O estado
-`NotSigned` é intencional: o RadIA é aberto, pode ser compilado pelo usuário e não exige
-certificado para publicação.
+Each release records `visual_installer_evidence_<version>.json`. Its `NotSigned`
+status is intentional: RadIA is open source, can be built by users, and does not require a
+certificate for publication.
 
-## Validar
+## Validate
 
-O gate valida identidade, versão, tamanho, hash e correspondência do estado Authenticode:
+The gate validates identity, version, size, hash, and Authenticode state consistency:
 
 ```powershell
 powershell.exe -ExecutionPolicy Bypass `
   -File scripts\Test-RadIA.VisualInstaller.ps1
 ```
 
-## Atualizações do RadIA
+## RadIA updates
 
-O RadIA não verifica, baixa ou instala novas versões automaticamente. O usuário deve baixar o
-instalador da release, fechar todas as instâncias do Delphi e executá-lo manualmente. O script
-`New-RadIA.ReleaseChannel.ps1` permanece apenas como preparação técnica para um atualizador futuro;
-seu `stable.json` não é consumido pelo produto nem anexado à GitHub Release.
+RadIA does not automatically check for, download, or install new versions. Users must download
+the release installer, close every Delphi instance, and run it manually. The
+`New-RadIA.ReleaseChannel.ps1` script remains only as technical preparation for a future updater;
+its `stable.json` is neither consumed by the product nor attached to the GitHub Release.
 
-## Pipeline de release
+## Release pipeline
 
-O processo oficial é executado localmente em uma máquina Windows com Delphi:
+The official process runs locally on a Windows machine with Delphi:
 
-1. confirma que a tag é exatamente `v` mais a versão do `package.json`;
-2. executa lint, testes Web e auditoria da documentação;
-3. recompila os três pacotes Release a partir do commit da tag;
-4. confirma que os pacotes compartilham versão, commit limpo e hashes válidos;
-5. gera e valida o instalador sem depender de certificado;
-6. preserva as evidências somente em `Output/`, fora da documentação e da release;
-7. publica somente o instalador para o usuário.
+1. verifies that the tag is exactly `v` plus the `package.json` version;
+2. runs lint, Web tests, and the documentation audit;
+3. rebuilds the three Release packages from the tag commit;
+4. verifies that all packages share the version, clean commit, and valid hashes;
+5. builds and validates the installer without a certificate dependency;
+6. preserves evidence only under `Output/`, outside documentation and the release;
+7. publishes only the installer to users.
 
-Os três ZIPs continuam sendo gerados temporariamente como entradas verificáveis do instalador.
-Eles não são anexados à GitHub Release: o instalador visual é o único artefato de instalação
-oferecido ao usuário. Quem preferir compilar ou empacotar manualmente pode usar `build.ps1`. Essa separação evita
-downloads técnicos redundantes sem remover a validação individual de versão, arquitetura,
-manifesto e SHA-256 feita antes de montar o instalador.
+The three ZIP files are still generated temporarily as verified installer inputs. They are not
+attached to the GitHub Release: the visual installer is the only installation artifact offered to
+users. Contributors who prefer manual builds or packaging can use `build.ps1`. This avoids redundant technical downloads while
+preserving per-target version, architecture, manifest, and SHA-256 validation before the installer
+is assembled.
 
-O workflow `.github/workflows/release.yml` é uma repetição manual opcional. Ele não é disparado por
-push, pull request ou tag, não gera o artefato oficial e não substitui o gate local. A tag e a release
-são publicadas somente depois que o instalador local foi validado. O contrato pode ser auditado com:
+The `.github/workflows/release.yml` workflow is an optional manual repetition. It is not triggered
+by a push, pull request, or tag, does not generate the official artifact, and does not replace the
+local gate. The tag and release are published only after validating the local installer. Audit the
+contract with:
 
 ```powershell
 powershell.exe -ExecutionPolicy Bypass `
   -File scripts\Test-RadIA.ReleasePipeline.ps1
 ```
 
-Certificado e marketplace não são gates do canal atual. O hash SHA-256 e a origem da release
-continuam obrigatórios para verificar os artefatos.
+Certificate and marketplace are not gates for the current channel. SHA-256 and release origin
+remain mandatory for artifact verification.

@@ -1,52 +1,52 @@
-# ADR 0002: Fachada de workspace com serviços segregados
+# ADR 0002: Workspace facade with segregated services
 
-- Status: Aceito
-- Data: 2026-08-02
+- Status: Accepted
+- Date: 2026-08-02
 
-## Contexto
+## Context
 
-O contrato atual `IRadIAIDEAdapter` atende operações editoriais existentes, mas a evolução agentiva
-precisa cobrir projeto, editor, build, debugger e Form Designer. Expandir indefinidamente uma única
-interface produziria uma abstração monolítica e difícil de testar.
+The current contract `IRadIAIDEAdapter` serves existing editorial operations, but the agentive evolution
+needs to cover project, editor, build, debugger and Form Designer. Indefinitely expand a single
+interface would produce a monolithic and difficult-to-test abstraction.
 
-## Decisão
+## Decision
 
-Será criada uma fachada de workspace que coordena serviços segregados por responsabilidade:
+A workspace facade will be created that coordinates services segregated by responsibility:
 
-- Estado da IDE.
-- Leitura e escrita do editor.
-- Leitura e escrita do projeto.
-- Build e execução.
+- Status of FDI.
+- Editor's reading and writing.
+- Reading and writing the project.
+- Build and execution.
 - Debugger.
-- Form Designer vivo.
+- Form Designer alive.
 
-As implementações OTA ficarão em `Source/Integration`. O Core dependerá apenas das interfaces.
+OTA implementations will be at `Source/Integration`. Core will only depend on interfaces.
 
-O contrato atual será preservado durante a migração e adaptado gradualmente. Não haverá uma
-substituição ampla em uma única entrega.
+The current contract will be preserved during the migration and adapted gradually. There will not be a
+comprehensive replacement in a single delivery.
 
-## Consequências
+## Consequences
 
-### Positivas
+### Positive
 
-- Reduz acoplamento com OTA.
-- Permite fakes pequenos e determinísticos.
-- Facilita detectar capacidades por versão.
-- Evita uma interface com responsabilidades excessivas.
-- Permite migração incremental.
+- Reduces coupling with OTA.
+- Allows small and deterministic fakes.
+- Makes it easier to detect capabilities by version.
+- Avoid an interface with excessive responsibilities.
+- Allows incremental migration.
 
-### Negativas
+### Negatives
 
-- Mais contratos e wiring no container.
-- Algumas operações exigirão coordenação entre serviços.
-- Haverá período de convivência com o adaptador atual.
+- More contracts and wiring in the container.
+- Some operations will require coordination between services.
+- There will be a period of coexistence with the current adapter.
 
-## Alternativas rejeitadas
+## Rejected alternatives
 
-### Expandir `IRadIAIDEAdapter`
+### Expand `IRadIAIDEAdapter`
 
-Rejeitada por violar segregação de interfaces e concentrar responsabilidades.
+Rejected for violating interface segregation and concentrating responsibilities.
 
-### Expor interfaces OTA diretamente às ferramentas
+### Expose OTA interfaces directly to tools
 
-Rejeitada por contaminar o Core, dificultar testes e espalhar diferenças entre versões da IDE.
+Rejected for contaminating the Core, making testing difficult and spreading differences between IDE versions.

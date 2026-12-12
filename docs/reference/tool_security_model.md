@@ -1,156 +1,156 @@
-# Modelo de Segurança das Ferramentas Agentivas
+# Agentive Tools Security Model
 
-## 1. Objetivo
+## 1. Objective
 
-Este modelo protege o usuário, o workspace e o processo `bds.exe` contra ações indevidas,
-ambíguas ou executadas com estado desatualizado.
+This model protects the user, the workspace and the `bds.exe` process against inappropriate actions,
+ambiguous or executed with an outdated state.
 
-Consentimento não substitui validação técnica. Mesmo uma ação aprovada deve continuar limitada
-ao escopo declarado e falhar se suas precondições não forem satisfeitas.
+Consent does not replace technical validation. Even an approved action must remain limited
+to the stated scope and fails if its preconditions are not met.
 
-## 2. Níveis de risco
+## 2. Risk levels
 
-| Nível | Exemplos | Política padrão |
+|Level|Examples|Default policy|
 |---|---|---|
-| Somente leitura | Ler editor, projeto ou mensagens | Permitir |
-| Escrita reversível | Aplicar patch ou inserir texto | Mostrar diff e confirmar |
-| Escrita estrutural | Alterar projeto, unit ou form | Confirmar sempre |
-| Execução | Build, teste ou processo externo | Confirmar por categoria |
-| Destrutiva | Remover unit ou componente | Confirmar sempre e destacar efeito |
-| Sensível | Credenciais, configuração global | Negar por padrão |
+|Read only|Read editor, project or messages|Allow|
+|Reversible writing|Apply patch or insert text|Show diff and confirm|
+|Structural writing|Change project, unit or form|Always confirm|
+|Execution|Build, test or external process|Confirm by category|
+|Destructive|Remove unit or component|Always confirm and highlight effect|
+|Sensitive|Credentials, global configuration|Deny by default|
 
-Uma tool sensível só pode substituir a negação padrão quando seu descritor declara
-`ConsentEveryTime`. Nesse caso, cada chamada abre o diálogo e `AllowSession` nunca é reutilizado.
+A sensitive tool can override the default denial only when its descriptor declares
+`ConsentEveryTime`. In that case every call opens the dialog and `AllowSession` is never reused.
 
-Ferramentas federadas por servidores MCP externos (nome iniciado por `mcp.`) não recebem a
-liberação automática de somente leitura. Como o nível de risco delas é declarado pela concessão
-configurada, e não pelo próprio RadIA, a primeira chamada sempre abre o diálogo de consentimento.
-Escolher `AllowSession` mantém a aprovação válida pelo restante da sessão.
+Tools federated by external MCP servers (names starting with `mcp.`) do not receive the automatic
+read-only clearance. Because their risk level is declared by the configured grant rather than by
+RadIA itself, the first call always opens the consent dialog. Choosing `AllowSession` keeps the
+approval valid for the rest of the session.
 
-## 3. Decisões de consentimento
+## 3. Consent Decisions
 
-- `AllowOnce`: permite apenas a requisição atual.
-- `AllowSession`: permite a mesma ferramenta e escopo durante a sessão atual.
-- `Deny`: recusa a requisição.
-- `Cancel`: encerra o fluxo que originou a requisição.
+- `AllowOnce`: only allows the current request.
+- `AllowSession`: Allows the same tool and scope during the current session.
+- `Deny`: refuses the request.
+- `Cancel`: closes the flow that originated the request.
 
-Permissões de sessão:
+Session permissions:
 
-- Não sobrevivem ao restart da IDE.
-- Não são válidas para outro projeto.
-- Não ampliam paths ou efeitos.
-- Podem ser revogadas pela UI.
-- Não se aplicam automaticamente a ações destrutivas ou sensíveis.
+- They do not survive restarting the IDE.
+- They are not valid for another project.
+- They do not expand paths or effects.
+- They can be revoked by the UI.
+- They do not automatically apply to destructive or sensitive actions.
 
-Ferramentas compatíveis compartilham a aprovação somente quando origem, sessão, projeto, escopo e
-nível de risco permanecem iguais. Por isso, uma jornada pode pedir uma aprovação para criar o
-projeto, outra para abri-lo ou executá-lo e reutilizar cada decisão nas chamadas seguintes da mesma
-categoria. Quando o projeto ativo muda, o RadIA solicita uma nova aprovação em vez de transferir
-silenciosamente a permissão para o novo workspace.
+Compatible tools share approval only while origin, session, project, scope, and risk level remain
+the same. A journey may therefore request one approval to create a project and another to open or
+execute it, then reuse each decision for later calls in the same category. When the active project
+changes, RadIA requests fresh approval instead of silently transferring permission to the new
+workspace.
 
-### Diálogo central e superfícies
+### Central dialog and surfaces
 
-Chat, agente nativo, MCP e terminal usam o mesmo provider de consentimento e o mesmo diálogo nativo,
-independente do painel que originou a chamada. O diálogo mostra a origem em linguagem humana,
-projeto, escopo, risco e argumentos já sanitizados. Fechar ou desacoplar chat ou terminal não fecha
-uma solicitação pendente.
+Chat, native agent, MCP, and terminal use the same consent provider and native dialog, independently
+of the panel that originated the call. The dialog shows a human-readable source, project, scope,
+risk, and already-redacted arguments. Closing or undocking chat or terminal does not close a pending
+request.
 
-Somente um diálogo fica ativo por vez. Solicitações simultâneas aguardam em uma fila limitada pelo
-timeout configurado; se a IDE estiver encerrando ou a espera expirar, a decisão é `Cancel`. Nenhuma
-solicitação é aprovada automaticamente. Todos os botões e a área de argumentos possuem hints.
+Only one dialog is active at a time. Concurrent requests wait in a queue bounded by the configured
+timeout; IDE shutdown or an expired wait produces `Cancel`. No request is approved automatically.
+Every button and the arguments area provide contextual hints.
 
 ## 4. Workspace boundary
 
-Toda operação de arquivo deve:
+Every file operation must:
 
-1. Resolver o caminho absoluto.
-2. Determinar a raiz autorizada.
-3. Rejeitar parent traversal.
-4. Inspecionar symlinks, junctions e reparse points.
-5. Revalidar imediatamente antes da mutação.
-6. Recusar paths fora do projeto sem consentimento específico.
-7. Nunca usar `%USERPROFILE%`, raiz de volume ou diretório amplo como escopo implícito.
+1. Resolve the absolute path.
+2. Determine the authorized root.
+3. Reject parent traversal.
+4. Inspect symlinks, junctions and reparse points.
+5. Revalidate immediately before mutation.
+6. Refuse paths outside the project without specific consent.
+7. Never use `%USERPROFILE%`, volume root, or wide directory as an implicit scope.
 
-Arquivos da IDE e configurações globais são um escopo separado do projeto.
+IDE files and global settings are a separate scope of the project.
 
-## 5. Precondições de mutação
+## 5. Mutation preconditions
 
-Uma mutação de editor deve carregar:
+An editor mutation must carry:
 
-- Arquivo alvo.
-- Revisão ou hash lido.
-- Intervalo esperado.
-- Conteúdo original esperado.
-- Conteúdo proposto.
+- Target file.
+- Revision or read hash.
+- Expected range.
+- Original content expected.
+- Proposed content.
 - Encoding.
 - Line ending.
 
-A aplicação deve ser recusada quando:
+The application must be refused when:
 
-- O buffer mudou.
-- O trecho original não existe.
-- O trecho aparece de forma ambígua.
-- O arquivo ativo não corresponde ao alvo.
-- O projeto foi fechado.
-- A IDE está encerrando.
+- The buffer has changed.
+- The original excerpt does not exist.
+- The excerpt appears ambiguous.
+- The active file does not match the target.
+- The project was closed.
+- The IDE is closing.
 
-## 6. Processos externos
+## 6. External processes
 
-Antes de iniciar um processo, o RadIA deve mostrar:
+Before starting a process, RadIA must show:
 
-- Executável resolvido.
-- Argumentos.
-- Diretório de trabalho.
-- Categoria da operação.
-- Variáveis de ambiente adicionais, com secrets ocultos.
+- Executable resolved.
+- Arguments.
+- Working directory.
+- Operation category.
+- Additional environment variables, with hidden secrets.
 
-Controles obrigatórios:
+Mandatory controls:
 
-- Processo filho associado à sessão.
-- Captura separada de stdout e stderr.
+- Child process associated with the session.
+- Separate capture of stdout and stderr.
 - Timeout.
-- Cancelamento da árvore de processos quando seguro.
-- Diretório de trabalho limitado.
-- Ambiente filtrado.
-- Nenhum comando por shell quando execução direta for possível.
+- Process tree cancellation when safe.
+- Limited work directory.
+- Filtered environment.
+- No shell commands when direct execution is possible.
 
-## 7. Proteção de dados
+## 7. Data protection
 
-O redator deve remover ou mascarar:
+The writer must remove or mask:
 
 - API keys.
-- OAuth access e refresh tokens.
-- AWS access keys e session tokens.
+- OAuth access and refresh tokens.
+- AWS access keys and session tokens.
 - Authorization headers.
 - Cookies.
-- Connection strings com senha.
-- Valores conhecidos pelo credential store.
+- Connection strings with password.
+- Values ​​known by the credential store.
 
-Sanitização deve ocorrer antes de:
+Sanitization must occur before:
 
-- Auditoria.
-- Exibição de erro.
-- Resposta MCP.
-- Logs de debug.
+- Audit.
+- Error display.
+- MCP response.
+- Debug logs.
 
-## 8. Auditoria
+## 8. Audit
 
-Cada evento deve conter:
+Each event must contain:
 
-- ID do evento.
-- ID de correlação.
-- Sessão.
-- Data e duração.
-- Ferramenta e versão.
-- Projeto e escopo.
-- Risco.
-- Argumentos sanitizados.
-- Decisão de consentimento.
-- Estado final.
-- Arquivos ou recursos afetados.
-- Mensagem de erro sanitizada.
+- Event ID.
+- Correlation ID.
+- Session.
+- Date and duration.
+- Tool and version.
+- Project and scope.
+- Risk.
+- Sanitized arguments.
+- Consent decision.
+- End state.
+- Affected files or resources.
+- Sanitized error message.
 
-Estados finais:
+End states:
 
 - `Succeeded`
 - `Denied`
@@ -159,57 +159,57 @@ Estados finais:
 - `PreconditionFailed`
 - `Unsupported`
 
-## 9. MCP local
+## 9. Local MCP
 
-O servidor MCP deve:
+The MCP server must:
 
-- Escutar somente localmente.
-- Preferir named pipe.
-- Usar token efêmero quando HTTP for necessário.
-- Limitar payload e concorrência.
-- Rejeitar requests durante shutdown.
-- Não expor configurações ou credenciais de providers.
-- Passar todas as chamadas pela mesma policy pipeline.
-- Registrar origem e identidade lógica do cliente.
-- Propagar `notifications/cancelled` para tokens cooperativos das tools.
-- Limitar cada conexão a uma chamada em voo.
-- Expor telemetria apenas como contadores sanitizados, sem argumentos, código ou credenciais.
+- Listen only locally.
+- Prefer named pipe.
+- Use ephemeral token when HTTP is required.
+- Limit payload and competition.
+- Reject requests during shutdown.
+- Do not expose provider settings or credentials.
+- Pass all calls through the same policy pipeline.
+- Record the origin and logical identity of the client.
+- Propagate `notifications/cancelled` to tools co-op tokens.
+- Limit each connection to one in-flight call.
+- Expose telemetry only as sanitized counters, without arguments, code, or credentials.
 
-## 10. Form Designer e debugger
+## 10. Form Designer and debugger
 
-Mutações do Designer são estruturais e exigem confirmação.
+Designer mutations are structural and require confirmation.
 
-Controle do debugger e execução da aplicação são classificados como execução. Leituras de locals
-podem conter secrets e devem ser sanitizadas antes de chegar a logs ou clientes externos.
+Debugger control and application execution are classified as execution. Locals readings
+may contain secrets and must be sanitized before reaching logs or external clients.
 
-### 10.1. Banco SQLite local
+### 10.1. Local SQLite database
 
-A inspeção aceita somente arquivos dentro do workspace. Consultas usam conexão somente leitura,
-limites de linhas e colunas, consentimento em toda execução e sanitização antes do grid e do CSV.
-DDL, DML, múltiplas instruções, BLOBs e runtimes SQLite fora da instalação confiável do Delphi são
-recusados.
+Inspection accepts only files inside the workspace. Queries use a read-only connection, row and
+column bounds, consent on every execution, and redaction before grid and CSV rendering. DDL, DML,
+compound statements, BLOB materialization, and SQLite runtimes outside the trusted Delphi
+installation are rejected.
 
-## 11. Falha segura
+## 11. Fail safe
 
-Na dúvida, a operação deve:
+When in doubt, the operation must:
 
-- Não alterar estado.
-- Retornar erro estruturado.
-- Preservar o buffer atual.
-- Liberar objetos locais.
-- Registrar somente dados sanitizados.
-- Não tentar caminhos alternativos mais permissivos.
+- Do not change status.
+- Return structured error.
+- Preserve current buffer.
+- Release local objects.
+- Only record sanitized data.
+- Do not try alternative, more permissive paths.
 
-## 12. Testes obrigatórios
+## 12. Mandatory tests
 
-- Negação sem efeitos.
-- Timeout do diálogo.
-- Revogação da permissão de sessão.
+- Denial without effect.
+- Dialogue timeout.
+- Session permission revocation.
 - Path traversal.
 - Junction/reparse point.
-- Buffer modificado após preview.
-- Projeto fechado durante operação.
-- Shutdown durante requisição.
-- Sanitização de cada tipo de secret.
-- Processo externo cancelado.
-- Auditoria de sucesso, falha e negação.
+- Buffer modified after preview.
+- Project closed during operation.
+- Shutdown during request.
+- Sanitization of each type of secret.
+- External process cancelled.
+- Success, failure and denial audit.

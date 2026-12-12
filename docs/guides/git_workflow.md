@@ -1,31 +1,15 @@
-# Commit Git revisável
+# Reviewable Git commits
 
-O RadIA cria somente commits locais e nunca executa push automaticamente. O fluxo separa leitura,
-preview e mutação:
+RadIA creates local commits only and never pushes automatically. `GetGitStatus` and `GetGitDiff`
+inspect the active project; `PreviewGitCommit` freezes explicitly selected paths, their diff,
+message, and content fingerprint without touching the index; `CommitChanges` accepts only the
+resulting `previewId`, requires consent, and creates the local commit.
 
-1. `GetGitStatus` mostra alterações limitadas ao projeto ativo.
-2. `GetGitDiff` mostra o diff dos paths escolhidos.
-3. `PreviewGitCommit` recebe paths explícitos e uma mensagem, sem alterar o index.
-4. `CommitChanges` recebe apenas o `previewId`, exige consentimento e cria o commit local.
+An active Delphi project inside a Git work tree is required. Every path must remain inside its
+workspace, the message must be a single line, and no previously staged changes may exist anywhere
+in the repository. Tracked, untracked, and deleted files participate in the fingerprint. Concurrent
+changes invalidate the preview.
 
-## Precondições
-
-- É obrigatório existir um projeto Delphi ativo dentro de um work tree Git.
-- Todos os paths precisam permanecer dentro da raiz do projeto.
-- Não pode haver alterações previamente staged, inclusive fora da subpasta do projeto.
-- A mensagem deve ter uma linha e entre 1 e 500 caracteres.
-- O preview aceita no máximo 100 paths.
-- Alterações tracked, untracked e removidas participam do fingerprint.
-
-O preview contém paths normalizados, mensagem, diff e fingerprint. Arquivos untracked também
-aparecem como diff de arquivo novo. Antes do commit, o RadIA recalcula o fingerprint; qualquer
-mudança concorrente retorna `precondition_failed`.
-
-## Segurança do index
-
-O RadIA não oferece reset destrutivo, descarte de arquivos, force push ou push. Durante o commit,
-somente os paths revisados são adicionados. Se o `git commit` falhar, o RadIA remove do index apenas
-esses paths, que não estavam staged antes do fluxo. O conteúdo do working tree não é descartado.
-
-`CommitChanges` possui risco de escrita estrutural e passa pelo mesmo consentimento e audit log das
-demais tools agentivas.
+RadIA exposes no destructive reset, file discard, force push, or push operation. If `git commit`
+fails, only the paths staged by that transaction are removed from the index; working-tree content
+is preserved. `CommitChanges` is a structural-write tool covered by consent and audit policies.

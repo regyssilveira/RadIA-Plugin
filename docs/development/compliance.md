@@ -1,58 +1,58 @@
-# Termos de Uso, Compliance Corporativo e Segurança de Dados
+# Terms of Use, Corporate Compliance, and Data Security
 
-Este documento estabelece as diretrizes de compliance, termos de uso e políticas de privacidade de dados para o plugin **Rad IA**.
-
----
-
-## 1. Aviso de Marcas Registradas (Trademark Disclaimer)
-Todas as marcas mencionadas, incluindo *Embarcadero Delphi*, *Microsoft Windows*,
-*Microsoft Edge*, *WebView2*, *Google Gemini*, *OpenAI ChatGPT*, *Anthropic Claude*, *DeepSeek*,
-*Groq* e *Ollama*, pertencem aos seus respectivos proprietários. A menção serve apenas para
-descrever compatibilidade, configuração e integração tecnológica.
-
-O **Rad IA** é um projeto independente, open-source e não possui qualquer afiliação oficial, patrocínio ou associação comercial com os detentores dessas marcas.
+This document establishes the compliance guidelines, terms of use, and data privacy policies for the **Rad IA** plugin.
 
 ---
 
-## 2. Revisão Obrigatória de Código e Isenção de Responsabilidade
-*   **Revisão por Humano:** O Rad IA é um assistente de produtividade que gera sugestões baseando-se em modelos de Inteligência Artificial de terceiros. Qualquer sugestão gerada (incluindo refatorações, correções de bugs, documentação e testes unitários) pode conter imprecisões, erros de lógica ou vulnerabilidades. O usuário é o **único responsável** por revisar, validar, testar e aprovar qualquer código gerado antes de utilizá-lo em ambientes de produção.
-*   **Limitação de Responsabilidade:** Os criadores e contribuidores do Rad IA não serão responsabilizados por quaisquer danos, perdas de dados, lucros cessantes, falhas de segurança ou interrupções de serviço resultantes do uso do código sugerido ou do próprio funcionamento do plugin na IDE.
+## 1. Trademark Disclaimer
+All trademarks, logos, service marks, and trade names mentioned in this project, including
+*Embarcadero Delphi*, *Microsoft Windows*, *Microsoft Edge*, *WebView2*, *Google Gemini*,
+*OpenAI ChatGPT*, *Anthropic Claude*, *DeepSeek*, *Groq*, and *Ollama*, are the property of their
+respective owners.
+
+The use of these names and trademarks is solely for compatibility, configuration, and technology integration description purposes. **Rad IA** is an independent, open-source project and has no official affiliation, sponsorship, endorsement, or association with the owners of these trademarks.
 
 ---
 
-## 3. Segurança de Credenciais (BYOK)
-O Rad IA adota a política de "Traga Sua Própria Chave" (BYOK - Bring Your Own Key):
-*   As chaves de API fornecidas pelo usuário são armazenadas de forma segura e local na máquina do usuário, utilizando a API nativa de criptografia do Windows (**DPAPI - Data Protection API**).
-*   Esses segredos são gravados diretamente no Registro do Windows do usuário logado e nunca são compartilhados ou enviados a servidores de telemetria ou terceiros.
-*   Ao realizar requisições, as chaves são enviadas diretamente de forma segura aos endpoints oficiais de cada provedor correspondente.
+## 2. Mandatory Code Review & Limitation of Liabilities
+*   **Human Review Required:** Rad IA is a productivity assistant that generates code suggestions leveraging third-party AI models. Any generated suggestions (including refactorings, bug fixes, documentation, and unit tests) may contain inaccuracies, logic errors, or vulnerabilities. The user is **solely responsible** for reviewing, validating, testing, and approving any code suggested by the AI before integrating it into production environments.
+*   **Limitation of Liabilities:** The creators and contributors of Rad IA shall not be held liable for any damages, data loss, loss of profits, security breaches, or service interruptions resulting from the use of AI-suggested code or the execution of this plugin within the IDE.
 
 ---
 
-## 4. Privacidade de Dados e Compliance Corporativo (LGPD / GDPR)
-Ao utilizar provedores baseados em nuvem (Google Gemini, OpenAI, Anthropic, DeepSeek ou Groq), trechos do código-fonte selecionado no editor e informações de contexto do projeto são enviados para os servidores externos destas respectivas empresas para processamento.
+## 3. API Key Security (BYOK)
+Rad IA operates under a "Bring Your Own Key" (BYOK) policy:
+*   API keys entered in the settings panel are encrypted and stored locally on the user's machine using the Windows Data Protection API (**DPAPI**).
+*   These keys are stored directly inside the Windows Registry for the current user and are never sent to external telemetry servers or third parties.
+*   When executing requests, the keys are transmitted securely and directly to the official endpoints of the respective AI providers.
 
-*   **Uso Corporativo Restrito:** Para empresas e desenvolvedores trabalhando com código proprietário confidencial ou sob regras de conformidade corporativa rígidas (como LGPD ou GDPR), **recomendamos fortemente o uso do Ollama configurado localmente**.
-*   **Privacidade Total:** Com modelos offline (como Llama 3, Phi-3 ou Mistral rodando no Ollama), todo o processamento das mensagens e códigos ocorre localmente na máquina ou servidor da rede interna, garantindo que nenhum dado confidencial saia da infraestrutura da empresa.
+---
 
-### Dados locais da plataforma agentiva
+## 4. Data Privacy & Corporate Compliance (GDPR / LGPD)
+When using cloud-based providers (Google Gemini, OpenAI, Anthropic, DeepSeek, or Groq), snippets of your selected source code and project context will be transmitted to their respective remote servers for processing.
 
-O RadIA mantém auditoria sanitizada em `%APPDATA%\RadIA\audit\tools.jsonl` e índices reconstruíveis
-em `%APPDATA%\RadIA\Knowledge`. Esses dados permanecem locais, salvo quando uma ação autorizada
-inclui conteúdo do projeto no contexto enviado ao provider selecionado.
+*   **Confidential Corporate Use:** If you work on projects with restricted proprietary code or under strict corporate compliance regulations (such as GDPR or LGPD), **we strongly recommend using Ollama** configured locally.
+*   **Total Offline Privacy:** By running local models offline (such as Llama 3, Phi-3, or Mistral via Ollama), all prompt and code processing is performed entirely within your machine or internal network, ensuring that no proprietary source code ever leaves your company's secure environment.
 
-Preserve a auditoria quando necessária para rastreabilidade. Remova índices somente com todas as
-IDEs fechadas e conforme a política de retenção da organização.
+### Local agentic platform data
 
-### Proteções da superfície de chat e das exportações
+RadIA stores a sanitized audit trail at `%APPDATA%\RadIA\audit\tools.jsonl` and rebuildable indexes
+at `%APPDATA%\RadIA\Knowledge`. This data remains local unless an authorized operation includes
+project content in context sent to the selected provider.
 
-*   **Renderização segura e Política de Segurança de Conteúdo (CSP):** o Markdown vindo do modelo
-    escapa HTML bruto, remove imagens e rejeita links com esquemas executáveis. Como defesa adicional,
-    chat e diff bloqueiam conexões, imagens remotas, frames e objetos pela CSP.
-*   **Redação de segredos na exportação:** ao exportar a conversa para Markdown ou HTML, o conteúdo
-    passa pelo redator de segredos, que substitui tokens `Bearer`, chaves de acesso AWS e campos
-    JSON sensíveis (`api_key`, `password`, `authorization`, entre outros) por `[REDACTED]`.
-*   **Redação nos logs de diagnóstico:** o resumo de payload gravado em `%APPDATA%\RadIA\Logs`
-    aplica a mesma redação antes de truncar a amostra.
-*   **Login de CLI sem interpretador de comandos:** a autenticação guiada executa o binário do CLI
-    diretamente, sem passar por `cmd.exe`, de modo que caracteres especiais no caminho configurado
-    não são interpretados como comandos.
+Preserve audit data when required for traceability. Remove indexes only after closing every IDE
+and according to the organization's retention policy.
+
+### Chat surface and export protections
+
+*   **Safe rendering and Content Security Policy (CSP):** model Markdown escapes raw HTML, removes
+    images, and rejects links with executable schemes. As defense in depth, chat and diff also block
+    remote connections, images, frames, and objects through CSP.
+*   **Secret redaction on export:** exporting the conversation to Markdown or HTML runs the content
+    through the secret redactor, which replaces `Bearer` tokens, AWS access keys, and sensitive
+    JSON fields (`api_key`, `password`, `authorization`, among others) with `[REDACTED]`.
+*   **Redaction in diagnostic logs:** the payload summary written to `%APPDATA%\RadIA\Logs` applies
+    the same redaction before truncating the sample.
+*   **CLI login without a shell interpreter:** guided authentication runs the CLI binary directly
+    instead of going through `cmd.exe`, so special characters in the configured path are never
+    interpreted as commands.
