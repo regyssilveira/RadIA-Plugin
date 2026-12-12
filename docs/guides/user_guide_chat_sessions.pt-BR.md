@@ -13,9 +13,13 @@ Este guia detalha o funcionamento da interface de chat do **Rad IA**, os atalhos
 No rodapé do chat, o botão com ícone de cérebro reúne **Provider**, **Model** e **Thinking**
 em um único menu. O resumo mostra a seleção atual e é truncado em janelas estreitas; o hint
 mantém o texto completo. Abra o menu para trocar o provedor, buscar um modelo ou escolher o
-esforço de raciocínio. Escolher modelo ou esforço fecha o menu; **Escape** também fecha e devolve
-o foco ao botão. Essas escolhas não enviam uma mensagem. Durante uma resposta, o menu fica
-bloqueado. Executores CLI externos continuam administrando seu próprio modelo.
+esforço de raciocínio. **Thinking** usa uma barra horizontal com quatro posições: **Low**,
+**Medium** (padrão), **High** e **Extra high**. Arraste o marcador ou use as setas; **Home** escolhe
+Low e **End** escolhe Extra high. O nível e a descrição de profundidade/latência acompanham o ajuste;
+soltar o marcador ou concluir um ajuste pelo teclado confirma a preferência sem enviar mensagem.
+O menu continua aberto ao ajustar Thinking. Escolher modelo fecha o menu; **Escape** também fecha
+e devolve o foco ao botão. O menu e a barra ficam bloqueados durante uma resposta.
+Executores CLI externos continuam administrando seu próprio modelo.
 
 
 ## Acoplar e desacoplar o chat

@@ -17,6 +17,10 @@ O menu com ícone de cérebro no rodapé reúne **Provider**, **Model** e **Thin
 [como escolher o modelo](../guides/user_guide_chat_sessions.pt-BR.md#escolher-provedor-modelo-e-raciocínio).
 
 
+A barra **Thinking** possui quatro posições: **Low**, **Medium** (padrão), **High** e **Extra high**.
+As setas mudam um nível; Home/End escolhem os extremos. A mudança afeta a próxima mensagem, sem
+enviá-la. O suporte de esforço pelo provedor/modelo continua seguindo o executor efetivo.
+
 ## Como usar esta referência
 
 - **Quando alterar** explica a situação prática que justifica a opção.
