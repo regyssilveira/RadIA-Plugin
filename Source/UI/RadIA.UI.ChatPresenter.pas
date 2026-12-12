@@ -16,6 +16,7 @@ uses
   RadIA.Core.VisualRuntimeSession,
   RadIA.Core.HierarchicalSettings,
   RadIA.Core.HierarchicalSettingsStore,
+  RadIA.Core.SettingsStorage,
   RadIA.Core.ProblemProjection;
 
 type
@@ -124,6 +125,9 @@ type
 
     procedure HandleUpdateModelsComboResult(AModels: TArray<string>; AProvider: IRadIAProvider);
     function BuildProvidersJsonArray: TJSONArray;
+    function BuildProviderModelCatalog(const AProvider: string;
+      const ADefaults: TArray<string>): TJSONArray;
+    procedure ChangeProviderModel(const AProvider, AModel: string);
     function BuildModelsJsonArray(
   const AActiveProvider: string;
    LIsWebLogin: Boolean;
@@ -222,6 +226,7 @@ type
     );
     procedure SetAgentModeEnabled(const AEnabled: Boolean);
     procedure SetAgentExecutor(const AExecutorId: string);
+    function CanAdjustThinkingEffort: Boolean;
     procedure SetReasoningEffort(const AEffort: string);
     procedure PostAgentModeToWeb;
     procedure PostExecutionRouteToWeb;
@@ -457,7 +462,8 @@ type
       const AService: IRadIAService;
       const ADataDir: string;
       const AToolRegistry: IRadIAToolRegistry;
-      const AToolExecutor: IRadIAToolExecutor
+      const AToolExecutor: IRadIAToolExecutor;
+      const AExecutorSettingsStorage: IRadIASettingsStorage = nil
     ); overload;
     destructor Destroy; override;
 
@@ -575,7 +581,8 @@ constructor TRadIAChatPresenter.Create(
   const AService: IRadIAService;
   const ADataDir: string;
   const AToolRegistry: IRadIAToolRegistry;
-  const AToolExecutor: IRadIAToolExecutor
+  const AToolExecutor: IRadIAToolExecutor;
+  const AExecutorSettingsStorage: IRadIASettingsStorage
 );
 begin
   inherited Create;
@@ -592,7 +599,7 @@ begin
   FPendingPrompt := '';
   FLoginPopupOpen := False;
   FAgentModeEnabled := True;
-  FAgentExecutorSettings := TRadIAAgentExecutorSettingsStore.Create;
+  FAgentExecutorSettings := TRadIAAgentExecutorSettingsStore.Create(AExecutorSettingsStorage);
   ResetPendingRequestSettings;
   ResetPendingJourney;
 
@@ -860,6 +867,30 @@ begin
   end;
 end;
 
+function TRadIAChatPresenter.BuildProviderModelCatalog(
+  const AProvider: string;
+  const ADefaults: TArray<string>
+): TJSONArray;
+var
+  LModels: TArray<string>;
+  LModel: string;
+begin
+  LModels := ADefaults;
+  if SameText(AProvider, ResolveEffectiveExecutionSettings.Values.ProviderId) and
+    (Length(FActiveModels) > 0) then
+    LModels := FActiveModels;
+  if FConfig.IsWebLoginProvider(AProvider) then
+    LModels := ['Web-Browser'];
+  Result := TJSONArray.Create;
+  try
+    for LModel in LModels do
+      Result.Add(LModel);
+  except
+    Result.Free;
+    raise;
+  end;
+end;
+
 function TRadIAChatPresenter.BuildProvidersJsonArray: TJSONArray;
 var
   LProviders: TArray<TProviderMetadata>;
@@ -875,6 +906,9 @@ begin
       LProvObj := TJSONObject.Create;
       LProvObj.AddPair('name', LProviders[I].DisplayName);
       LProvObj.AddPair('value', LProviders[I].Id);
+      LProvObj.AddPair('models', BuildProviderModelCatalog(
+        LProviders[I].Id, LProviders[I].DefaultModels
+      ));
       Result.AddElement(LProvObj);
     end;
   end;
@@ -1412,6 +1446,22 @@ begin
   PostExecutionRouteToWeb;
 end;
 
+procedure TRadIAChatPresenter.ChangeProviderModel(const AProvider, AModel: string);
+begin
+  if FLoadingConfig or FRequestInProgress or not GetModelSelectionState.Enabled then
+    Exit;
+  if not TProviderRegistry.HasProvider(AProvider) or not IsProviderConfigured(AProvider) or
+    AModel.Trim.IsEmpty then
+    Exit;
+  FActiveModels := [];
+  FConfig.SetActiveProvider(AProvider);
+  FConfig.SetActiveModel(AProvider, AModel);
+  FConfig.Save;
+  UpdateModelsCombo;
+  PostExecutionRouteToWeb;
+  SendInitialConfigToWeb;
+end;
+
 procedure TRadIAChatPresenter.ChangeModel(const AModelName: string);
 var
   LSelectedProvider: string;
@@ -1422,6 +1472,7 @@ begin
   LSelectedProvider := FConfig.GetActiveProvider;
   FConfig.SetActiveModel(LSelectedProvider, AModelName);
   FConfig.Save;
+  PostExecutionRouteToWeb;
 end;
 
 procedure TRadIAChatPresenter.ClearChat;
@@ -2581,6 +2632,8 @@ begin
     FView.OpenTerminal
   else if AAction = 'change_provider' then
     HandleChangeProviderMessage(AJson.GetValue<string>('provider', ''))
+  else if AAction = 'change_provider_model' then
+    ChangeProviderModel(AJson.GetValue<string>('provider', ''), AJson.GetValue<string>('model', ''))
   else if AAction = 'change_model' then
     HandleChangeModelMessage(AJson.GetValue<string>('model', ''))
   else if AAction = 'error' then
@@ -4272,11 +4325,20 @@ begin
   UpdateModelsCombo;
 end;
 
+function TRadIAChatPresenter.CanAdjustThinkingEffort: Boolean;
+var
+  LEffective: TRadIAResolvedExecutionSettings;
+begin
+  LEffective := ResolveEffectiveExecutionSettings;
+  Result := not FNativeOrchestrationOverride and
+    SameText(LEffective.Values.ExecutorId, 'codex');
+end;
+
 procedure TRadIAChatPresenter.SetReasoningEffort(const AEffort: string);
 var
   LCurrent: TRadIAAgentExecutorSettings;
 begin
-  if FRequestInProgress then
+  if FRequestInProgress or not CanAdjustThinkingEffort then
     Exit;
   LCurrent := FAgentExecutorSettings.Load;
   try
@@ -5462,12 +5524,25 @@ begin
   Result.AddPair('orchestrator', LOrchestrator);
   Result.AddPair('transport', LTransport);
   Result.AddPair('provider', LProvider);
+  Result.AddPair('model', LEffective.Values.ModelId);
+  Result.AddPair('providerOrigin', TRadIAExecutionSettingsResolver.OriginName(LEffective.ProviderOrigin));
+  Result.AddPair('modelOrigin', TRadIAExecutionSettingsResolver.OriginName(LEffective.ModelOrigin));
+  Result.AddPair('executorOrigin', TRadIAExecutionSettingsResolver.OriginName(LEffective.ExecutorOrigin));
   Result.AddPair('cliClientId', LCliClientId);
   Result.AddPair('cliSessionState', LSessionState);
   Result.AddPair('journeyState', LJourneyState);
   Result.AddPair('journeyId', LJourneyId);
   Result.AddPair('journeyActivity', LActivityState);
   Result.AddPair('mcpRole', 'external-bridge');
+  Result.AddPair('thinkingEnabled', TJSONBool.Create(CanAdjustThinkingEffort));
+  if CanAdjustThinkingEffort then
+    Result.AddPair('thinkingSupport',
+      'Sent to Codex CLI; model support is determined by the executor. ' +
+      'Conversational requests use Low.')
+  else
+    Result.AddPair('thinkingSupport',
+      'This route does not accept the saved thinking preference. ' +
+      'The provider or executor manages reasoning internally.');
 end;
 
 procedure TRadIAChatPresenter.PostExecutionRouteToWeb;
@@ -6029,14 +6104,20 @@ var
   LActiveModel: string;
   LIsWebLogin: Boolean;
   LModelState: TRadIAModelSelectionState;
+  LEffective: TRadIAResolvedExecutionSettings;
 begin
   if not FWebViewReady then Exit;
 
-  LActiveProvider := FConfig.GetActiveProvider;
+  LEffective := ResolveEffectiveExecutionSettings;
+  LActiveProvider := LEffective.Values.ProviderId;
   LIsWebLogin := FConfig.IsWebLoginProvider(LActiveProvider);
   LModelState := GetModelSelectionState;
   if LModelState.Enabled then
-    LModels := BuildModelsJsonArray(LActiveProvider, LIsWebLogin, LActiveModel)
+  begin
+    LModels := BuildModelsJsonArray(LActiveProvider, LIsWebLogin, LActiveModel);
+    if not LIsWebLogin then
+      LActiveModel := LEffective.Values.ModelId;
+  end
   else
   begin
     LModels := TJSONArray.Create;
@@ -6077,6 +6158,7 @@ var
   LJson: TJSONObject;
   LModels: TJSONArray;
   LModel: string;
+  LEffective: TRadIAResolvedExecutionSettings;
 begin
   if not FWebViewReady then Exit;
 
@@ -6088,6 +6170,8 @@ begin
       LModels.Add(LModel);
     end;
 
+    LEffective := ResolveEffectiveExecutionSettings;
+    LJson.AddPair('provider', LEffective.Values.ProviderId);
     LJson.AddPair('action', 'update_models');
     LJson.AddPair('models', LModels);
     LJson.AddPair('activeModel', AActiveModel);

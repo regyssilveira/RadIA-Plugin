@@ -22,6 +22,42 @@ e devolve o foco ao botão. O menu e a barra ficam bloqueados durante uma respos
 Executores CLI externos continuam administrando seu próprio modelo.
 
 
+### Seletor em janelas estreitas
+
+Até **620 px** de largura, o rodapé mostra o modelo ao lado do cérebro. Até **360 px**, mostra
+somente o cérebro. O hint mantém provedor/modelo/esforço completos ao passar o mouse ou focar
+o botão; o nome acessível sempre preserva a seleção completa.
+
+### Modelos agrupados por provedor
+
+A lista agrupa provedores configurados em ordem alfabética. A busca aceita provedor e modelo.
+Escolher um modelo seleciona o par provedor/modelo; navegar ou filtrar não muda a configuração.
+Provedores inativos usam seus catálogos fallback registrados; o provedor selecionado atualiza
+os modelos de forma assíncrona. Um catálogo vazio orienta a configuração em Settings.
+
+Somente a lista de modelos tem rolagem dentro do menu. A busca e o rodapé Thinking permanecem visíveis,
+permitindo ajustar o raciocínio sem retornar ao fim de um catálogo longo.
+
+
+O botão de resposta resume a próxima mensagem efetiva, incluindo substituições de projeto, sessão e
+solicitação. O tooltip informa a origem de cada configuração. Escolhas de modelo atualizam o padrão
+global; substituições em Scope mantêm precedência até restaurar a herança. Rotas CLI exibem
+Model managed by CLI para indicar que o modelo é definido pelo executor externo.
+
+
+A disponibilidade de Thinking acompanha o executor efetivo. Atualmente apenas Codex CLI recebe
+essa preferência; provedores nativos e outros adaptadores CLI deixam a barra desabilitada com
+explicação. O resumo exibe Thinking managed by route. O nível salvo é preservado ao trocar de rota.
+O suporte do modelo Codex é definido pelo executor; solicitações conversacionais usam Low em vez
+do nível salvo. Habilitar um provedor não implica suporte ao esforço de raciocínio.
+
+
+O rodapé compacto mantém Mode, o seletor de resposta e More em uma linha. As configurações avançadas
+iniciam recolhidas; More abre e Less recolhe. Abaixo de 420 px, o ícone de reticências preserva
+o tooltip e o nome acessível. O espaçamento menor deixa mais área para o prompt e a conversa.
+Em janelas baixas, o menu de resposta também reduz os espaços, mantendo busca e Thinking fora
+da lista de modelos com rolagem.
+
 ## Acoplar e desacoplar o chat
 
 Mover, redimensionar ou alternar a visibilidade do chat atualiza a posição e a visibilidade

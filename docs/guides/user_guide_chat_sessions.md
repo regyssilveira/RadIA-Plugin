@@ -22,6 +22,42 @@ and returns focus to the button. The menu and thinking bar are disabled during a
 External CLI executors continue to manage their own model.
 
 
+### Narrow response picker
+
+At widths up to **620 px**, the footer shows the model beside the brain icon. Up to **360 px**,
+it shows only the brain icon. Hover or focus the button to inspect the full provider/model/effort
+summary; its accessible name always retains the complete selection.
+
+### Models grouped by provider
+
+The model list groups configured providers alphabetically. Search matches provider and model names.
+Choosing a model selects its provider and model together; browsing or filtering does not change
+configuration. Inactive providers use their registered fallback catalogs; the selected provider
+refreshes its models asynchronously. An empty catalog directs you to Settings.
+
+Only the model list scrolls inside the menu. Search and the Thinking footer stay visible,
+so you can adjust reasoning without returning to the end of a long catalog.
+
+
+The response button summarizes the effective next message, including project, session, and request
+overrides. Its tooltip names each setting source. Model choices update global defaults; Scope
+overrides keep precedence until inherited again. External CLI routes show Model managed by CLI
+instead of suggesting that the native provider model controls the executor.
+
+
+Thinking availability follows the effective executor. Currently only Codex CLI receives this
+preference; native providers and other CLI adapters leave the bar disabled with an explanation.
+The summary then shows Thinking managed by route. The saved level is preserved when switching
+routes. Codex model support is determined by the executor; conversational requests use Low
+instead of the saved level. Enabling a provider does not imply reasoning-effort support.
+
+
+The compact footer keeps Mode, the response picker, and More on one row. Advanced execution
+settings start collapsed; More opens them and Less collapses them. Below 420 px, the ellipsis
+icon retains the same tooltip and accessible name. Reduced footer padding leaves more room for
+the prompt and conversation. In short windows, the response menu also reduces its spacing while
+keeping search and Thinking outside the scrolling model list.
+
 ## Docking and undocking chat
 
 Moving, resizing, or changing chat visibility updates the WebView2 position and visibility

@@ -246,6 +246,16 @@ type
     [Test]
     procedure TestChangeProviderUpdatesModels;
     [Test]
+    procedure TestThinkingAvailabilityFollowsEffectiveExecutor;
+    [Test]
+    procedure TestResponseRouteIncludesEffectiveModelAndOrigins;
+    [Test]
+    procedure TestGroupedProviderCatalogUsesKnownModels;
+    [Test]
+    procedure TestProviderModelSelectionUpdatesBothValues;
+    [Test]
+    procedure TestProviderModelSelectionRejectsUnknownProvider;
+    [Test]
     procedure TestWebMessageOpenSettings;
     [Test]
     procedure TestWebMessageOpenTerminal;
@@ -381,7 +391,7 @@ implementation
 
 uses
   RadIA.Core.AgentRuntime, RadIA.Core.Config, RadIA.Core.SettingsStorage,
-  System.IOUtils, RadIA.Core.Mediator, RadIA.Core.Container,
+  System.IOUtils, System.JSON, RadIA.Core.Mediator, RadIA.Core.Container,
   RadIA.Core.TokenUsage, RadIA.Core.ToolRegistry;
 
 { TMockWorkspace }
@@ -837,7 +847,8 @@ begin
     nil,
     FTempDir,
     FToolRegistry,
-    FToolExecutor
+    FToolExecutor,
+    TRadIAMemorySettingsStorage.Create
   );
 end;
 
@@ -1917,6 +1928,94 @@ begin
 
   Assert.IsFalse(FMockView.PromptInputText.IsEmpty);
   Assert.IsTrue(FMockView.PromptFocused);
+end;
+
+procedure TTestChatPresenter.TestThinkingAvailabilityFollowsEffectiveExecutor;
+begin
+  FPresenter.Initialize('C:\mock\web');
+  FPresenter.WebViewReady := True;
+  FPresenter.OnWebViewReady;
+  Assert.Contains(FMockView.LastPostedJson, '"thinkingEnabled":false');
+  FPresenter.ProcessWebMessage('{"action":"set_reasoning_effort","effort":"high"}');
+  FPresenter.OnWebViewReady;
+  Assert.Contains(FMockView.LastPostedJson, '"reasoningEffort":"medium"');
+  FPresenter.SendPromptText('/scope session executor codex');
+  FPresenter.OnWebViewReady;
+  Assert.Contains(FMockView.LastPostedJson, '"thinkingEnabled":true');
+  FPresenter.ProcessWebMessage('{"action":"set_reasoning_effort","effort":"high"}');
+  Assert.Contains(FMockView.LastPostedJson, '"reasoningEffort":"high"');
+  FPresenter.SendPromptText('/scope request executor claude');
+  FPresenter.OnWebViewReady;
+  Assert.Contains(FMockView.LastPostedJson, '"thinkingEnabled":false');
+  Assert.Contains(FMockView.LastPostedJson, '"reasoningEffort":"high"');
+  FPresenter.ProcessWebMessage('{"action":"set_reasoning_effort","effort":"low"}');
+  FPresenter.OnWebViewReady;
+  Assert.Contains(FMockView.LastPostedJson, '"reasoningEffort":"high"');
+end;
+
+procedure TTestChatPresenter.TestResponseRouteIncludesEffectiveModelAndOrigins;
+begin
+  FPresenter.Initialize('C:\mock\web');
+  FPresenter.WebViewReady := True;
+  FPresenter.SendPromptText('/scope project provider OpenAI');
+  FPresenter.SendPromptText('/scope session model session-model');
+  FPresenter.SendPromptText('/scope request model request-model');
+  FPresenter.OnWebViewReady;
+  Assert.Contains(FMockView.LastPostedJson, '"provider":"OpenAI"');
+  Assert.Contains(FMockView.LastPostedJson, '"model":"request-model"');
+  Assert.Contains(FMockView.LastPostedJson, '"activeProvider":"OpenAI"');
+  Assert.Contains(FMockView.LastPostedJson, '"activeModel":"request-model"');
+  Assert.Contains(FMockView.LastPostedJson, '"providerOrigin":"project"');
+  Assert.Contains(FMockView.LastPostedJson, '"modelOrigin":"request"');
+  FPresenter.SendPromptText('/scope request inherit model');
+  FPresenter.OnWebViewReady;
+  Assert.Contains(FMockView.LastPostedJson, '"model":"session-model"');
+  Assert.Contains(FMockView.LastPostedJson, '"modelOrigin":"session"');
+end;
+
+procedure TTestChatPresenter.TestGroupedProviderCatalogUsesKnownModels;
+var
+  LJson: TJSONObject;
+  LProviders: TJSONArray;
+  LProvider: TJSONValue;
+  LFound: Boolean;
+begin
+  FPresenter.Initialize('C:\mock\web');
+  FPresenter.WebViewReady := True;
+  FPresenter.OnWebViewReady;
+  LJson := TJSONObject.ParseJSONValue(FMockView.LastPostedJson) as TJSONObject;
+  try
+    LProviders := LJson.GetValue<TJSONArray>('providers');
+    LFound := False;
+    for LProvider in LProviders do
+      if TJSONObject(LProvider).GetValue<string>('value') = 'OpenAI' then
+      begin
+        Assert.AreEqual('gpt-4o-mini', TJSONObject(LProvider).GetValue<TJSONArray>('models').Items[0].Value);
+        LFound := True;
+      end;
+    Assert.IsTrue(LFound);
+  finally
+    LJson.Free;
+  end;
+end;
+
+procedure TTestChatPresenter.TestProviderModelSelectionUpdatesBothValues;
+begin
+  FPresenter.Initialize('C:\mock\web');
+  FPresenter.ProcessWebMessage(
+    '{"action":"change_provider_model","provider":"OpenAI","model":"gpt-4o"}'
+  );
+  Assert.AreEqual('OpenAI', FConfig.GetActiveProvider);
+  Assert.AreEqual('gpt-4o', FConfig.GetActiveModel('OpenAI'));
+end;
+
+procedure TTestChatPresenter.TestProviderModelSelectionRejectsUnknownProvider;
+begin
+  FPresenter.Initialize('C:\mock\web');
+  FPresenter.ProcessWebMessage(
+    '{"action":"change_provider_model","provider":"Unknown","model":"model"}'
+  );
+  Assert.AreEqual('Gemini', FConfig.GetActiveProvider);
 end;
 
 procedure TTestChatPresenter.TestChangeProviderUpdatesModels;

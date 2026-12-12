@@ -212,10 +212,11 @@
                       M12 5a4 4 0 0 1 7-2 4 4 0 0 1 3 7 4 4 0 0 1-2 7 4 4 0 0 1-8 2M6 8l3 2m6 4 3-2"/>
                   </svg>
                   <span id="response-picker-summary">Provider / Model / Medium</span>
+                  <span id="response-picker-compact-model" aria-hidden="true">Model</span>
                 </button>
-                <div class="response-picker-panel" id="response-picker-panel" role="dialog"
+                <dialog class="response-picker-panel" id="response-picker-panel"
                   aria-label="Provider, model, and thinking options" hidden>
-                  <div class="selector-wrapper">
+                  <div class="selector-wrapper" hidden>
                     <span class="response-picker-label">Provider</span>
                     <select id="select-provider" aria-label="AI provider" style="display: none;">
                       <option value="">Provider...</option>
@@ -233,7 +234,7 @@
                     </div>
                   </div>
                   <div class="selector-wrapper">
-                    <span class="response-picker-label">Model</span>
+                    <span class="response-picker-label">Models by provider</span>
                     <select id="select-model" aria-label="AI model" style="display: none;">
                       <option value="">Model...</option>
                     </select>
@@ -246,8 +247,9 @@
                       </button>
                       <div class="custom-dropdown-content" id="model-dropdown-content">
                         <div class="custom-dropdown-search">
-                          <input type="text" id="model-search-input" aria-label="Search AI models"
-                            placeholder="Search model..." autocomplete="off">
+                          <input type="text" id="model-search-input" aria-label="Search providers and AI models"
+                            placeholder="Search provider or model..." autocomplete="off"
+                            title="Search stays visible; scroll the model list below">
                         </div>
                         <ul class="custom-dropdown-options" id="model-options-list"></ul>
                       </div>
@@ -258,7 +260,8 @@
                       <label id="thinking-effort-label" for="thinking-effort-slider">Thinking</label>
                       <output id="thinking-effort-value" for="thinking-effort-slider">Medium</output>
                     </div>
-                    <select id="select-reasoning-effort" aria-label="Reasoning effort for the next message" hidden>
+                    <select id="select-reasoning-effort"
+                      aria-label="Saved reasoning preference for supported executors" hidden>
                       <option value="low">Low</option>
                       <option value="medium" selected>Medium</option>
                       <option value="high">High</option>
@@ -266,18 +269,24 @@
                     </select>
                     <input type="range" id="thinking-effort-slider" min="0" max="3" step="1" value="1"
                       aria-valuetext="Medium" aria-describedby="thinking-effort-description"
-                      title="Adjust thinking effort with arrow keys; Home selects Low and End selects Extra high">
+                      title="Adjust thinking effort with arrow keys; Home selects Low and End selects Extra high"
+                      disabled>
                     <div class="thinking-effort-stops" aria-hidden="true">
                       <span>Low</span><span>Medium</span><span>High</span><span>Extra high</span>
                     </div>
                     <p id="thinking-effort-description">Balance response depth and latency.</p>
                   </section>
-                </div>
+                </dialog>
               </div>
               <button type="button" class="composer-mode-toggle composer-advanced-toggle"
                 id="btn-composer-advanced" title="Show executor, session, journey, and scope settings"
                 aria-label="Show advanced execution settings" aria-expanded="false"
                 aria-controls="composer-advanced-options">
+                <svg class="composer-advanced-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="5" cy="12" r="2"></circle>
+                  <circle cx="12" cy="12" r="2"></circle>
+                  <circle cx="19" cy="12" r="2"></circle>
+                </svg>
                 <span class="btn-label">More</span>
               </button>
             </div>

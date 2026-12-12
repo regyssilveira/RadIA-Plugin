@@ -187,6 +187,8 @@ type
     [Test]
     procedure TestPreferredResponseLanguageIsIndependentOfDelphiVersion;
     [Test]
+    procedure TestOpenAICodexPromptHonorsLanguageWithoutVersion;
+    [Test]
     procedure TestCuratedDelphiGuidanceInjection;
     [Test]
     procedure TestGetEffectiveSystemPrompt;
@@ -244,6 +246,8 @@ type
 implementation
 
 uses
+  System.Rtti,
+  RadIA.Provider.OpenAI,
   RadIA.Core.DelphiEnvironment,
   RadIA.Core.DelphiGuidance,
   RadIA.Core.HierarchicalSettings,
@@ -1317,6 +1321,51 @@ begin
       Assert.DoesNotContain(LPrompt, 'Please reply in');
     finally
       LService.Free;
+    end;
+  finally
+    TRadIAContainer.Clear;
+  end;
+end;
+
+procedure TTestRadIAService.TestOpenAICodexPromptHonorsLanguageWithoutVersion;
+var
+  LConfig: IRadIAConfig;
+  LContext: TRttiContext;
+  LMethod: TRttiMethod;
+  LPrompt: string;
+  LProvider: TRadIAOpenAIProvider;
+begin
+  TRadIAContainer.Clear;
+  TRadIAContainer.Register<IRadIAIDEAdapter>(TMockIDEAdapter.Create);
+  try
+    LConfig := TMockConfig.Create(5, 'Base Prompt');
+    LConfig.InjectDelphiVersion := False;
+    LConfig.PreferredResponseLanguage := 'French';
+    LProvider := TRadIAOpenAIProvider.Create(LConfig);
+    try
+      LContext := TRttiContext.Create;
+      try
+        LMethod := LContext.GetType(LProvider.ClassType).GetMethod('GetEffectiveSystemPrompt');
+        Assert.IsNotNull(LMethod);
+        LPrompt := LMethod.Invoke(LProvider, []).AsString;
+        Assert.Contains(LPrompt, 'Base Prompt');
+        Assert.Contains(LPrompt, 'Please reply in French.');
+        Assert.DoesNotContain(LPrompt, 'Delphi 99');
+        LConfig.SystemPrompt := '';
+        LPrompt := LMethod.Invoke(LProvider, []).AsString;
+        Assert.AreEqual('Please reply in French.', LPrompt);
+        LConfig.PreferredResponseLanguage := CPreferredLanguageNone;
+        Assert.IsEmpty(LMethod.Invoke(LProvider, []).AsString);
+        LConfig.InjectDelphiVersion := True;
+        LConfig.PreferredResponseLanguage := CPreferredLanguageAutomatic;
+        LPrompt := LMethod.Invoke(LProvider, []).AsString;
+        Assert.Contains(LPrompt, 'Delphi 99 Special');
+        Assert.Contains(LPrompt, 'Please reply in Klingon.');
+      finally
+        LContext.Free;
+      end;
+    finally
+      LProvider.Free;
     end;
   finally
     TRadIAContainer.Clear;

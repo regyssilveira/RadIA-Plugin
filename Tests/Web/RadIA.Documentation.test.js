@@ -1388,3 +1388,75 @@ test('thinking bar guidance documents levels keyboard interaction and commit beh
     }
   }
 });
+
+
+test('narrow picker guidance preserves complete selection information in both languages', () => {
+  for (const suffix of ['', '.pt-BR']) {
+    for (const name of ['guides/user_guide_chat_sessions', 'reference/settings_reference']) {
+      const content = fs.readFileSync(`docs/${name}${suffix}.md`, 'utf8');
+      assert.match(content, /620 px/u);
+      assert.match(content, /360 px/u);
+      assert.match(content, /accessible|acessível/u);
+    }
+  }
+});
+
+
+test('grouped model catalogs document search and fallback boundaries in both languages', () => {
+  for (const suffix of ['', '.pt-BR']) {
+    for (const name of ['guides/user_guide_chat_sessions', 'reference/settings_reference']) {
+      const content = fs.readFileSync(`docs/${name}${suffix}.md`, 'utf8');
+      assert.match(content, /fallback/u);
+      assert.match(content, /provider|provedor/u);
+    }
+  }
+});
+
+
+test('picker scrolling boundaries are documented in both languages', () => {
+  for (const suffix of ['', '.pt-BR']) {
+    for (const name of ['guides/user_guide_chat_sessions', 'reference/settings_reference']) {
+      const content = fs.readFileSync(`docs/${name}${suffix}.md`, 'utf8');
+      assert.match(content, /Only the model list scrolls|Somente a lista de modelos tem rolagem/u);
+      assert.match(content, /Thinking footer stay visible|rodapé Thinking permanecem visíveis/u);
+    }
+  }
+});
+
+
+test('effective picker guidance explains scope precedence and CLI model ownership', () => {
+  for (const suffix of ['', '.pt-BR']) {
+    for (const name of ['guides/user_guide_chat_sessions', 'reference/settings_reference']) {
+      const content = fs.readFileSync(`docs/${name}${suffix}.md`, 'utf8');
+      assert.match(content, /Model managed by CLI/u);
+      assert.match(content, /Scope/u);
+      assert.match(content, /source|origem/u);
+    }
+  }
+});
+
+
+test('thinking guidance discloses adapter support and conversational override', () => {
+  for (const suffix of ['', '.pt-BR']) {
+    for (const name of ['guides/user_guide_chat_sessions', 'reference/settings_reference']) {
+      const content = fs.readFileSync(`docs/${name}${suffix}.md`, 'utf8');
+      assert.match(content, /only Codex CLI|apenas Codex CLI/u);
+      assert.match(content, /Thinking managed by route/u);
+      assert.match(content, /conversational requests use Low|conversacionais usam Low/u);
+    }
+  }
+});
+
+
+test('compact footer documentation covers default state and narrow advanced entry point', () => {
+  for (const suffix of ['', '.pt-BR']) {
+    for (const name of ['guides/user_guide_chat_sessions', 'reference/settings_reference']) {
+      const content = fs.readFileSync(`docs/${name}${suffix}.md`, 'utf8');
+      assert.match(content, /start collapsed|iniciam recolhidas/u);
+      assert.match(content, /420 px/u);
+      assert.match(content, /ellipsis|reticências/u);
+      assert.match(content, /More/u);
+      assert.match(content, /Less/u);
+    }
+  }
+});

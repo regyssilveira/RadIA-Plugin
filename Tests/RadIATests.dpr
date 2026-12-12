@@ -502,8 +502,11 @@ begin
     Runner := TDUnitX.CreateRunner;
     Runner.UseRTTI := True;
 
-    Logger := TDUnitXConsoleLogger.Create(True);
-    Runner.AddLogger(Logger);
+    if TDUnitX.Options.ConsoleMode <> TDUnitXConsoleMode.Off then
+    begin
+      Logger := TDUnitXConsoleLogger.Create(True);
+      Runner.AddLogger(Logger);
+    end;
 
     XmlLogger := TDUnitXXMLNUnitFileLogger.Create(
       TDUnitX.Options.XMLOutputFile

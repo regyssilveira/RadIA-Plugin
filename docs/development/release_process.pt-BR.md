@@ -64,6 +64,10 @@ corretamente construções novas da RTL do Delphi 13 e pode produzir falsos posi
 Essa escolha limita somente o parser estático: o gate continua compilando e testando os dois Delphis e
 executando o smoke de compatibilidade no Delphi 12 Win32, Delphi 13 Win32 e Delphi 13 IDE64.
 
+O coletor de cobertura precisa estar disponível localmente. O build prefere `CodeCoverage_x32.exe`,
+ignora arquivos de nuvem offline e rejeita sucesso sem um novo relatório de cobertura. Nunca reutilize
+um relatório antigo como evidência da release.
+
 O workflow `SonarQube release gate` do GitHub Actions é uma repetição manual opcional, dependente de um
 runner Windows `self-hosted` registrado e disponível. Ele não é disparado por push, pull request ou tag,
 não substitui o gate local e nunca deve bloquear uma release enquanto aguarda infraestrutura externa.

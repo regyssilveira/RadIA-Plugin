@@ -1065,10 +1065,10 @@ body.light-theme .apply-btn:hover {
 #chat-footer {
   background-color: var(--bg-base);
   border-top: none;
-  padding: 12px 16px 12px;
+  padding: 8px 12px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   flex-shrink: 0;
   min-width: 0;
   width: 100%;
@@ -1115,7 +1115,7 @@ body.light-theme .apply-btn:hover {
   border: none;
   border-radius: 0;
   width: 100%;
-  padding: 8px 8px 4px 16px;
+  padding: 6px 8px 2px 12px;
   gap: 8px;
 }
 
@@ -1188,8 +1188,8 @@ body.light-theme .apply-btn:hover {
   display: flex;
   flex-direction: column;
   border-top: none;
-  gap: 6px;
-  padding: 0 14px 9px 14px;
+  gap: 4px;
+  padding: 0 10px 6px;
 }
 
 .composer-control-row {
@@ -2145,17 +2145,13 @@ body.light-theme .message-avatar.provider-avatar-badge {
   }
 
   #model-selectors {
-    gap: 6px;
-    padding: 0 8px 8px;
+    gap: 4px;
+    padding: 0 8px 6px;
   }
 
   .composer-execution-row {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .composer-advanced-toggle {
-    grid-column: span 1;
+    display: flex;
+    flex-wrap: nowrap;
   }
 
   .composer-context-row {
@@ -3684,6 +3680,8 @@ body.light-theme .agent-step-git-diff .is-removal {
   gap: 7px;
   width: 100%;
   min-width: 0;
+  min-height: 28px;
+  padding: 4px 24px 4px 6px;
 }
 
 #response-picker-summary {
@@ -3703,13 +3701,20 @@ body.light-theme .agent-step-git-diff .is-removal {
 
 .response-picker-panel {
   position: absolute;
+  top: auto;
+  right: auto;
+  margin: 0;
+  color: var(--fg-primary);
+  font: inherit;
   bottom: calc(100% + 10px);
   left: 0;
   z-index: 200;
   box-sizing: border-box;
   width: min(360px, calc(100vw - 32px));
   max-height: min(65vh, 460px);
-  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   padding: 12px;
   border: 1px solid var(--border);
   border-radius: 14px;
@@ -3806,8 +3811,8 @@ body.light-theme .agent-step-git-diff .is-removal {
 }
 
 .thinking-effort-section {
-  position: sticky;
-  bottom: 0;
+  position: static;
+  flex: 0 0 auto;
   margin-top: 12px;
   padding-top: 12px;
   border-top: 1px solid var(--border);
@@ -3890,4 +3895,127 @@ body.light-theme .agent-step-git-diff .is-removal {
   color: var(--fg-secondary);
   font-size: 11px;
   line-height: 1.4;
+}
+
+
+#response-picker-compact-model {
+  display: none;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 620px) {
+  #response-picker-summary {
+    display: none;
+  }
+
+  #response-picker-compact-model {
+    display: block;
+  }
+}
+
+@media (max-width: 360px) {
+  #response-picker-compact-model {
+    display: none;
+  }
+
+  #response-picker-trigger {
+    justify-content: center;
+    width: 32px;
+    padding: 4px;
+  }
+
+  #response-picker-trigger::after {
+    display: none;
+  }
+}
+
+
+.provider-model-group {
+  list-style: none;
+}
+
+.provider-model-group ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.provider-model-heading {
+  display: block;
+  margin: 10px 8px 4px;
+  color: var(--fg-secondary);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+/* Keep search and thinking visible while only model groups scroll. */
+.response-picker-panel > .selector-wrapper:not([hidden]),
+.response-picker-panel #model-dropdown-wrapper,
+.response-picker-panel #model-dropdown-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.response-picker-panel .response-picker-label,
+.response-picker-panel .custom-dropdown-search {
+  flex: 0 0 auto;
+}
+
+.response-picker-panel #model-options-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
+}
+
+/* Reserve height for the prompt while keeping primary choices on one row. */
+.composer-execution-row {
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+
+.composer-execution-row > .composer-mode-toggle {
+  flex: 0 0 auto;
+  width: auto;
+  min-height: 28px;
+  white-space: nowrap;
+}
+
+.composer-advanced-icon {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 14px;
+  fill: currentColor;
+}
+
+@media (max-width: 420px) {
+  #btn-composer-advanced .btn-label {
+    display: none;
+  }
+}
+
+@media (max-height: 520px) {
+  .response-picker-panel {
+    max-height: calc(100vh - 120px);
+    padding: 6px;
+  }
+
+  .thinking-effort-section {
+    margin-top: 6px;
+    padding-top: 6px;
+  }
+
+  .thinking-effort-heading {
+    margin-bottom: 4px;
+  }
+
+  #thinking-effort-description {
+    min-height: 0;
+    margin-top: 4px;
+  }
 }

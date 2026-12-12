@@ -1624,6 +1624,7 @@ begin
     FConversationSmokeStarted or not Assigned(FEdgeBrowser) then
     Exit;
   FConversationSmokeStarted := True;
+  FPresenter.ProcessWebMessage('{"action":"set_agent_mode","enabled":false}');
   LPromptJson := TJSONString.Create(FConversationSmokePrompt);
   try
     FEdgeBrowser.ExecuteScript(
@@ -1712,6 +1713,7 @@ begin
     FCancellationSmokeStarted or not Assigned(FEdgeBrowser) then
     Exit;
   FCancellationSmokeStarted := True;
+  FPresenter.ProcessWebMessage('{"action":"set_agent_mode","enabled":false}');
   FEdgeBrowser.ExecuteScript('beginCancellationSmoke(30000);');
 end;
 
@@ -1802,6 +1804,7 @@ begin
     FProviderRecoverySmokeStarted or not Assigned(FEdgeBrowser) then
     Exit;
   FProviderRecoverySmokeStarted := True;
+  FPresenter.ProcessWebMessage('{"action":"set_agent_mode","enabled":false}');
   FEdgeBrowser.ExecuteScript('beginProviderRecoverySmoke(60000);');
 end;
 

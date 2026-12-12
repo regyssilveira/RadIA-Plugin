@@ -21,6 +21,12 @@ A barra **Thinking** possui quatro posições: **Low**, **Medium** (padrão), **
 As setas mudam um nível; Home/End escolhem os extremos. A mudança afeta a próxima mensagem, sem
 enviá-la. O suporte de esforço pelo provedor/modelo continua seguindo o executor efetivo.
 
+O seletor mostra modelo + cérebro até **620 px** e somente o cérebro até **360 px**.
+O hint e o nome acessível preservam a seleção completa de provedor/modelo/esforço.
+
+Os modelos são agrupados por provedor configurado; a busca considera ambos os nomes. A seleção
+muda o par provedor/modelo. Grupos inativos usam catálogos fallback registrados, sem varredura de rede.
+
 ## Como usar esta referência
 
 - **Quando alterar** explica a situação prática que justifica a opção.
@@ -334,3 +340,27 @@ temporárias; para tarefas pontuais, use a mensagem do chat ou um template.
 | Comandos do chat | [Comandos de barra](slash_commands.pt-BR.md) |
 | Configurações por projeto, sessão ou solicitação | [Configurações por escopo](../guides/hierarchical_settings.pt-BR.md) |
 | Erros e recuperação | [Solução de problemas](../guides/troubleshooting_agentic_platform.pt-BR.md) |
+
+
+Somente a lista de modelos tem rolagem dentro do menu. A busca e o rodapé Thinking permanecem visíveis,
+permitindo ajustar o raciocínio sem retornar ao fim de um catálogo longo.
+
+
+O botão de resposta resume a próxima mensagem efetiva, incluindo substituições de projeto, sessão e
+solicitação. O tooltip informa a origem de cada configuração. Escolhas de modelo atualizam o padrão
+global; substituições em Scope mantêm precedência até restaurar a herança. Rotas CLI exibem
+Model managed by CLI para indicar que o modelo é definido pelo executor externo.
+
+
+A disponibilidade de Thinking acompanha o executor efetivo. Atualmente apenas Codex CLI recebe
+essa preferência; provedores nativos e outros adaptadores CLI deixam a barra desabilitada com
+explicação. O resumo exibe Thinking managed by route. O nível salvo é preservado ao trocar de rota.
+O suporte do modelo Codex é definido pelo executor; solicitações conversacionais usam Low em vez
+do nível salvo. Habilitar um provedor não implica suporte ao esforço de raciocínio.
+
+
+O rodapé compacto mantém Mode, o seletor de resposta e More em uma linha. As configurações avançadas
+iniciam recolhidas; More abre e Less recolhe. Abaixo de 420 px, o ícone de reticências preserva
+o tooltip e o nome acessível. O espaçamento menor deixa mais área para o prompt e a conversa.
+Em janelas baixas, o menu de resposta também reduz os espaços, mantendo busca e Thinking fora
+da lista de modelos com rolagem.

@@ -259,6 +259,9 @@ const reasoningEffortSelector = document.getElementById('select-reasoning-effort
 const thinkingEffortSlider = document.getElementById('thinking-effort-slider');
 const thinkingEffortValue = document.getElementById('thinking-effort-value');
 const thinkingEffortDescription = document.getElementById('thinking-effort-description');
+let thinkingEffortAvailable = false;
+let thinkingEffortSupportDescription = 'Waiting for execution route capabilities.';
+
 const THINKING_EFFORTS = [
   { value: 'low', label: 'Low', description: 'Favor faster responses for straightforward tasks.' },
   { value: 'medium', label: 'Medium', description: 'Balance response depth and latency.' },
@@ -1344,6 +1347,9 @@ function updateExecutionRoute(route) {
       : 'Link chat, terminal, and editor to a journey for the active project';
   }
   updateComposerRoute();
+  updateThinkingAvailability(route);
+  updateResponsePickerSummary();
+  renderProviderModelGroups(modelSearchInput.value);
 }
 
 function createIntentRecommendationButton(label, action, primary = false) {
@@ -1463,7 +1469,9 @@ function decorateAssistantRoute(wrapper, avatar, header) {
 function updateComposerRoute() {
   if (!composerRoute) return;
   const routeName = activeExecutionRoute.displayName || 'Native';
-  const selectedModel = modelSelectionEnabled ? selectModel?.value : '';
+  const selectedModel = activeExecutionRoute.orchestrator === 'external-cli'
+    ? 'Model managed by CLI'
+    : (activeExecutionRoute.model || selectModel?.value || '');
   let cliSessionState = 'New';
   if (activeExecutionRoute.cliSessionState === 'resume') cliSessionState = 'Resume';
   const cliSession = activeExecutionRoute.orchestrator === 'external-cli'
@@ -3866,6 +3874,7 @@ executionRouteSelector.addEventListener('change', () => {
   });
 });
 reasoningEffortSelector.addEventListener('change', () => {
+  if (requestInProgress || !thinkingEffortAvailable) return;
   postMessageToDelphi({
     action: 'set_reasoning_effort',
     effort: reasoningEffortSelector.value
@@ -3982,18 +3991,34 @@ executionScopeKind?.addEventListener('change', () => {
 const responsePickerTrigger = document.getElementById('response-picker-trigger');
 const responsePickerPanel = document.getElementById('response-picker-panel');
 const responsePickerSummary = document.getElementById('response-picker-summary');
+const responsePickerCompactModel = document.getElementById('response-picker-compact-model');
+let responseProviderCatalog = [];
 
 function updateResponsePickerSummary() {
-  const provider = selectProvider.selectedOptions[0]?.textContent || 'Provider';
-  const model = selectModel.selectedOptions[0]?.textContent || 'Model';
-  const effort = reasoningEffortSelector.selectedOptions[0]?.textContent || 'Medium';
+  const externalCli = activeExecutionRoute.orchestrator === 'external-cli';
+  const provider = externalCli
+    ? (activeExecutionRoute.displayName || activeExecutionRoute.cliClientId || 'CLI')
+    : (activeExecutionRoute.provider || selectProvider.selectedOptions[0]?.textContent || 'Provider');
+  const model = externalCli
+    ? 'Model managed by CLI'
+    : (activeExecutionRoute.model || selectModel.selectedOptions[0]?.textContent || 'Model');
+  const effort = thinkingEffortAvailable
+    ? (reasoningEffortSelector.selectedOptions[0]?.textContent || 'Medium')
+    : 'Thinking managed by route';
   const summary = `${provider} / ${model} / ${effort}`;
   responsePickerSummary.textContent = summary;
-  responsePickerTrigger.title = `Choose provider, model, and thinking effort: ${summary}`;
+  responsePickerCompactModel.textContent = model;
+  const sources = externalCli
+    ? `Executor source: ${activeExecutionRoute.executorOrigin || 'global'}`
+    : `Provider source: ${activeExecutionRoute.providerOrigin || 'global'}; `
+      + `Model source: ${activeExecutionRoute.modelOrigin || 'global'}`;
+  responsePickerTrigger.title = `Next message: ${summary}. ${sources}. `
+    + 'Model choices change global defaults; Scope overrides take precedence.';
   responsePickerTrigger.setAttribute('aria-label', responsePickerTrigger.title);
 }
 
 function setResponsePickerOpen(open, restoreFocus = false) {
+  responsePickerPanel.open = open;
   responsePickerPanel.hidden = !open;
   responsePickerTrigger.setAttribute('aria-expanded', String(open));
   if (open) {
@@ -4027,6 +4052,16 @@ function closeDropdowns() {
   setDropdownOpen(providerDropdownWrapper, providerDropdownTrigger, false);
 }
 
+function updateThinkingAvailability(route) {
+  thinkingEffortAvailable = route.thinkingEnabled === true;
+  thinkingEffortSupportDescription = route.thinkingSupport
+    || 'This route does not accept the saved thinking preference.';
+  thinkingEffortSlider.disabled = requestInProgress || !thinkingEffortAvailable;
+  thinkingEffortSlider.title = thinkingEffortSupportDescription;
+  reasoningEffortSelector.disabled = thinkingEffortSlider.disabled;
+  updateEffortSelection(reasoningEffortSelector.value || 'medium');
+}
+
 function updateEffortSelection(effort = 'medium') {
   const matchedIndex = THINKING_EFFORTS.findIndex(option => option.value === effort);
   const index = matchedIndex < 0 ? 1 : matchedIndex;
@@ -4036,11 +4071,14 @@ function updateEffortSelection(effort = 'medium') {
   thinkingEffortSlider.setAttribute('aria-valuetext', selected.label);
   thinkingEffortSlider.style.setProperty('--thinking-progress', `${index / 3 * 100}%`);
   thinkingEffortValue.textContent = selected.label;
-  thinkingEffortDescription.textContent = selected.description;
+  thinkingEffortDescription.textContent = thinkingEffortAvailable
+    ? `${selected.description} ${thinkingEffortSupportDescription}`.trim()
+    : thinkingEffortSupportDescription;
   updateResponsePickerSummary();
 }
 
 function applyThinkingSliderValue(commit) {
+  if (requestInProgress || !thinkingEffortAvailable) return;
   const selected = THINKING_EFFORTS[Number(thinkingEffortSlider.value)];
   updateEffortSelection(selected?.value || 'medium');
   if (commit) reasoningEffortSelector.dispatchEvent(new Event('change'));
@@ -4081,16 +4119,64 @@ modelSearchInput.addEventListener('input', () => {
   filterModels(modelSearchInput.value.trim().toLowerCase());
 });
 
-function filterModels(query) {
-  const options = modelOptionsList.getElementsByClassName('custom-dropdown-option');
-  for (let opt of options) {
-    const text = opt.textContent.toLowerCase();
-    if (text.includes(query)) {
-      opt.style.display = '';
-    } else {
-      opt.style.display = 'none';
+function getProviderModelGroups(catalog, query = '') {
+  const normalized = String(query).trim().toLowerCase();
+  return catalog.map(provider => ({
+    ...provider,
+    models: [...new Set(provider.models)].filter(model => typeof model === 'string' &&
+      `${provider.name} ${model}`.toLowerCase().includes(normalized))
+  })).filter(provider => provider.models.length > 0)
+    .sort((left, right) => left.name.localeCompare(right.name));
+}
+
+function selectProviderModel(provider, model) {
+  if (requestInProgress || !modelSelectionEnabled) return;
+  postMessageToDelphi({ action: 'change_provider_model', provider, model });
+  setResponsePickerOpen(false, true);
+}
+
+function renderProviderModelGroups(query = '') {
+  modelOptionsList.replaceChildren();
+  const groups = getProviderModelGroups(responseProviderCatalog, query);
+  for (const provider of groups) {
+    const group = document.createElement('li');
+    group.className = 'provider-model-group';
+    const heading = document.createElement('span');
+    heading.className = 'provider-model-heading';
+    heading.textContent = provider.name;
+    const models = document.createElement('ul');
+    models.setAttribute('aria-label', `${provider.name} models`);
+    for (const model of provider.models) {
+      const item = document.createElement('li');
+      const option = document.createElement('button');
+      option.type = 'button';
+      option.className = 'custom-dropdown-option';
+      const selected = provider.value === (activeExecutionRoute.provider || selectProvider.value)
+        && model === (activeExecutionRoute.model || selectModel.value);
+      option.classList.toggle('selected', selected);
+      option.setAttribute('aria-pressed', String(selected));
+      option.disabled = requestInProgress || !modelSelectionEnabled;
+      option.textContent = model;
+      option.addEventListener('click', event => {
+        event.stopPropagation();
+        selectProviderModel(provider.value, model);
+      });
+      item.appendChild(option);
+      models.appendChild(item);
     }
+    group.append(heading, models);
+    modelOptionsList.appendChild(group);
   }
+  if (groups.length === 0) {
+    const empty = document.createElement('li');
+    empty.className = 'no-sessions';
+    empty.textContent = 'No matching models. Configure a provider in Settings or refresh its models.';
+    modelOptionsList.appendChild(empty);
+  }
+}
+
+function filterModels(query) {
+  renderProviderModelGroups(query);
 }
 
 function toggleProviderDropdown() {
@@ -4720,6 +4806,9 @@ function scrollToBlock(blockId) {
 }
 
 function initializeConfig(data) {
+  responseProviderCatalog = (data.providers || []).map(provider => ({
+    ...provider, models: Array.isArray(provider.models) ? [...provider.models] : []
+  }));
   selectProvider.innerHTML = '';
   providerOptionsList.innerHTML = '';
 
@@ -4829,7 +4918,8 @@ function renderProviderDropdownValue(iconHtml, providerName) {
 function applyModelSelectionState() {
   updateResponsePickerSummary();
   responsePickerTrigger.disabled = requestInProgress;
-  thinkingEffortSlider.disabled = requestInProgress;
+  thinkingEffortSlider.disabled = requestInProgress || !thinkingEffortAvailable;
+  reasoningEffortSelector.disabled = thinkingEffortSlider.disabled;
   if (requestInProgress) setResponsePickerOpen(false);
   const enabled = modelSelectionEnabled && !requestInProgress;
   selectModel.disabled = !enabled;
@@ -4840,76 +4930,22 @@ function applyModelSelectionState() {
     : modelDropdownValue.textContent;
 }
 
-function updateModelsList(models, activeModel, enabled = true) {
+function updateModelsList(models, activeModel, enabled = true, providerId = selectProvider.value) {
   modelSelectionEnabled = enabled;
-  selectModel.innerHTML = '';
-
-  if (!models || models.length === 0) {
-    const opt = document.createElement('option');
-    opt.value = '';
-    opt.textContent = 'No models available';
-    selectModel.appendChild(opt);
-
-    modelDropdownValue.textContent = 'No models available';
-    modelOptionsList.innerHTML = '<li class="no-sessions">No models available</li>';
-    applyModelSelectionState();
-    updateComposerRoute();
-    return;
+  const available = Array.isArray(models) ? [...models] : [];
+  if (enabled && activeModel && !available.includes(activeModel)) available.push(activeModel);
+  const provider = responseProviderCatalog.find(item => item.value === providerId);
+  if (provider && enabled) provider.models = [...available];
+  selectModel.replaceChildren();
+  for (const model of available) {
+    const option = document.createElement('option');
+    option.value = model;
+    option.textContent = model;
+    option.selected = model === activeModel;
+    selectModel.appendChild(option);
   }
-
-  modelOptionsList.innerHTML = '';
-
-  models.forEach(m => {
-    const opt = document.createElement('option');
-    opt.value = m;
-    opt.textContent = m;
-    if (m === activeModel) {
-      opt.selected = true;
-    }
-    selectModel.appendChild(opt);
-
-    const div = document.createElement('button');
-    div.type = 'button';
-    div.classList.add('custom-dropdown-option');
-    div.setAttribute('aria-pressed', String(m === activeModel));
-    if (m === activeModel) {
-      div.classList.add('selected');
-      modelDropdownValue.textContent = m;
-    }
-    div.textContent = m;
-
-    div.addEventListener('click', (e) => {
-      e.stopPropagation();
-
-      const selectedOpt = modelOptionsList.querySelector('.custom-dropdown-option.selected');
-      if (selectedOpt) selectedOpt.classList.remove('selected');
-      if (selectedOpt) selectedOpt.setAttribute('aria-pressed', 'false');
-      div.classList.add('selected');
-      div.setAttribute('aria-pressed', 'true');
-
-      modelDropdownValue.textContent = m;
-      selectModel.value = m;
-      setDropdownOpen(modelDropdownWrapper, modelDropdownTrigger, false);
-
-      selectModel.dispatchEvent(new Event('change'));
-      updateResponsePickerSummary();
-      setResponsePickerOpen(false, true);
-    });
-    div.addEventListener('keydown', (e) => {
-      if (e.key !== 'Enter' && e.key !== ' ') return;
-      e.preventDefault();
-      div.click();
-      responsePickerTrigger.focus();
-    });
-
-    const listItem = document.createElement('li');
-    listItem.appendChild(div);
-    modelOptionsList.appendChild(listItem);
-  });
-
-  if (!activeModel && models.length > 0) {
-    modelDropdownValue.textContent = 'Select model...';
-  }
+  modelDropdownValue.textContent = activeModel || 'No models available';
+  renderProviderModelGroups(modelSearchInput.value);
   applyModelSelectionState();
   updateComposerRoute();
 }
@@ -5282,7 +5318,7 @@ if (globalThis.chrome?.webview) {
       case 'append_message':        appendMessage(data.text, data.isDone, data.provider, data.model); break;
       case 'initialize_config':     initializeConfig(data);                                      break;
       case 'update_models':
-        updateModelsList(data.models, data.activeModel, data.enabled !== false);
+        updateModelsList(data.models, data.activeModel, data.enabled !== false, data.provider);
         break;
       case 'set_request_state':     setRequestState(data.inProgress);                            break;
       case 'set_context':           setContextText(data.text);                                   break;
