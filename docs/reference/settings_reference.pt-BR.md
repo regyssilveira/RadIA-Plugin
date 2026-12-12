@@ -357,3 +357,10 @@ essa preferência; provedores nativos e outros adaptadores CLI deixam a barra de
 explicação. O resumo exibe Thinking managed by route. O nível salvo é preservado ao trocar de rota.
 O suporte do modelo Codex é definido pelo executor; solicitações conversacionais usam Low em vez
 do nível salvo. Habilitar um provedor não implica suporte ao esforço de raciocínio.
+
+
+O rodapé compacto mantém Mode, o seletor de resposta e More em uma linha. As configurações avançadas
+iniciam recolhidas; More abre e Less recolhe. Abaixo de 420 px, o ícone de reticências preserva
+o tooltip e o nome acessível. O espaçamento menor deixa mais área para o prompt e a conversa.
+Em janelas baixas, o menu de resposta também reduz os espaços, mantendo busca e Thinking fora
+da lista de modelos com rolagem.

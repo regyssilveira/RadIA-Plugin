@@ -16,6 +16,7 @@ uses
   RadIA.Core.VisualRuntimeSession,
   RadIA.Core.HierarchicalSettings,
   RadIA.Core.HierarchicalSettingsStore,
+  RadIA.Core.SettingsStorage,
   RadIA.Core.ProblemProjection;
 
 type
@@ -461,7 +462,8 @@ type
       const AService: IRadIAService;
       const ADataDir: string;
       const AToolRegistry: IRadIAToolRegistry;
-      const AToolExecutor: IRadIAToolExecutor
+      const AToolExecutor: IRadIAToolExecutor;
+      const AExecutorSettingsStorage: IRadIASettingsStorage = nil
     ); overload;
     destructor Destroy; override;
 
@@ -579,7 +581,8 @@ constructor TRadIAChatPresenter.Create(
   const AService: IRadIAService;
   const ADataDir: string;
   const AToolRegistry: IRadIAToolRegistry;
-  const AToolExecutor: IRadIAToolExecutor
+  const AToolExecutor: IRadIAToolExecutor;
+  const AExecutorSettingsStorage: IRadIASettingsStorage
 );
 begin
   inherited Create;
@@ -596,7 +599,7 @@ begin
   FPendingPrompt := '';
   FLoginPopupOpen := False;
   FAgentModeEnabled := True;
-  FAgentExecutorSettings := TRadIAAgentExecutorSettingsStore.Create;
+  FAgentExecutorSettings := TRadIAAgentExecutorSettingsStore.Create(AExecutorSettingsStorage);
   ResetPendingRequestSettings;
   ResetPendingJourney;
 
@@ -6101,14 +6104,20 @@ var
   LActiveModel: string;
   LIsWebLogin: Boolean;
   LModelState: TRadIAModelSelectionState;
+  LEffective: TRadIAResolvedExecutionSettings;
 begin
   if not FWebViewReady then Exit;
 
-  LActiveProvider := FConfig.GetActiveProvider;
+  LEffective := ResolveEffectiveExecutionSettings;
+  LActiveProvider := LEffective.Values.ProviderId;
   LIsWebLogin := FConfig.IsWebLoginProvider(LActiveProvider);
   LModelState := GetModelSelectionState;
   if LModelState.Enabled then
-    LModels := BuildModelsJsonArray(LActiveProvider, LIsWebLogin, LActiveModel)
+  begin
+    LModels := BuildModelsJsonArray(LActiveProvider, LIsWebLogin, LActiveModel);
+    if not LIsWebLogin then
+      LActiveModel := LEffective.Values.ModelId;
+  end
   else
   begin
     LModels := TJSONArray.Create;

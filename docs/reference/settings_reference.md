@@ -286,3 +286,10 @@ preference; native providers and other CLI adapters leave the bar disabled with 
 The summary then shows Thinking managed by route. The saved level is preserved when switching
 routes. Codex model support is determined by the executor; conversational requests use Low
 instead of the saved level. Enabling a provider does not imply reasoning-effort support.
+
+
+The compact footer keeps Mode, the response picker, and More on one row. Advanced execution
+settings start collapsed; More opens them and Less collapses them. Below 420 px, the ellipsis
+icon retains the same tooltip and accessible name. Reduced footer padding leaves more room for
+the prompt and conversation. In short windows, the response menu also reduces its spacing while
+keeping search and Thinking outside the scrolling model list.

@@ -1446,3 +1446,17 @@ test('thinking guidance discloses adapter support and conversational override', 
     }
   }
 });
+
+
+test('compact footer documentation covers default state and narrow advanced entry point', () => {
+  for (const suffix of ['', '.pt-BR']) {
+    for (const name of ['guides/user_guide_chat_sessions', 'reference/settings_reference']) {
+      const content = fs.readFileSync(`docs/${name}${suffix}.md`, 'utf8');
+      assert.match(content, /start collapsed|iniciam recolhidas/u);
+      assert.match(content, /420 px/u);
+      assert.match(content, /ellipsis|reticências/u);
+      assert.match(content, /More/u);
+      assert.match(content, /Less/u);
+    }
+  }
+});

@@ -847,7 +847,8 @@ begin
     nil,
     FTempDir,
     FToolRegistry,
-    FToolExecutor
+    FToolExecutor,
+    TRadIAMemorySettingsStorage.Create
   );
 end;
 
@@ -1962,6 +1963,8 @@ begin
   FPresenter.OnWebViewReady;
   Assert.Contains(FMockView.LastPostedJson, '"provider":"OpenAI"');
   Assert.Contains(FMockView.LastPostedJson, '"model":"request-model"');
+  Assert.Contains(FMockView.LastPostedJson, '"activeProvider":"OpenAI"');
+  Assert.Contains(FMockView.LastPostedJson, '"activeModel":"request-model"');
   Assert.Contains(FMockView.LastPostedJson, '"providerOrigin":"project"');
   Assert.Contains(FMockView.LastPostedJson, '"modelOrigin":"request"');
   FPresenter.SendPromptText('/scope request inherit model');

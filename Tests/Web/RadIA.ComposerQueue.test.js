@@ -51,7 +51,7 @@ test('composer separates execution and context into responsive rows', () => {
   assert.match(chatHtml, /composer-control-row composer-context-row/u);
   assert.match(
     chatCss,
-    /\.composer-execution-row[\s\S]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/u
+    /\.composer-execution-row\s*\{\s*display: flex;\s*flex-wrap: nowrap/u
   );
   assert.match(
     chatCss,
@@ -310,4 +310,59 @@ test('model catalog owns scrolling while search and thinking remain in the panel
   assert.match(list, /min-height: 0/u);
   assert.match(list, /overflow-y: auto/u);
   assert.match(list, /max-height: none/u);
+});
+
+
+test('compact composer preserves accessible advanced controls through repeated toggles', () => {
+  const attributes = {};
+  const label = { textContent: 'More' };
+  let hidden = true;
+  const context = {
+    composerAdvancedOptions: { classList: { toggle: (name, value) => {
+      assert.equal(name, 'hidden'); hidden = value;
+    } } },
+    btnComposerAdvanced: {
+      setAttribute: (name, value) => { attributes[name] = value; },
+      querySelector: () => label
+    }
+  };
+  const helper = chatJs.slice(chatJs.indexOf('function setComposerAdvancedVisible(visible)'),
+    chatJs.indexOf('let activeExecutionRoute ='));
+  vm.runInNewContext(helper, context);
+  for (const visible of [false, true, false]) {
+    context.setComposerAdvancedVisible(visible);
+    assert.equal(hidden, !visible);
+    assert.equal(attributes['aria-expanded'], String(visible));
+    assert.equal(label.textContent, visible ? 'Less' : 'More');
+    assert.match(attributes['aria-label'], visible ? /Hide/u : /Show/u);
+  }
+  assert.match(chatHtml, /composer-advanced-icon[^>]*aria-hidden="true"/u);
+  const primary = chatCss.slice(chatCss.indexOf('.composer-execution-row > .composer-mode-toggle {'));
+  assert.match(primary, /width: auto/u);
+  assert.match(primary, /flex: 0 0 auto/u);
+  assert.match(primary, /min-height: 28px/u);
+});
+
+
+test('model refresh targets its provider and retains a custom effective model', () => {
+  const options = [];
+  const context = {
+    modelSelectionEnabled: true,
+    responseProviderCatalog: [
+      { value: 'global', models: ['global-model'] }, { value: 'scoped', models: ['old'] }
+    ],
+    selectProvider: { value: 'global' },
+    selectModel: { replaceChildren: () => { options.length = 0; }, appendChild: item => options.push(item) },
+    document: { createElement: () => ({}) },
+    modelDropdownValue: { textContent: '' }, modelSearchInput: { value: '' },
+    renderProviderModelGroups: () => {}, applyModelSelectionState: () => {}, updateComposerRoute: () => {}
+  };
+  const helper = chatJs.slice(chatJs.indexOf('function updateModelsList('),
+    chatJs.indexOf('function continueNaturalVclSmokeAfterRequest()'));
+  vm.runInNewContext(helper, context);
+  context.updateModelsList(['known-model'], 'request-model', true, 'scoped');
+  assert.deepEqual(context.responseProviderCatalog[0].models, ['global-model']);
+  assert.equal(context.responseProviderCatalog[1].models.join(','), 'known-model,request-model');
+  assert.equal(options.find(option => option.selected).value, 'request-model');
+  assert.equal(context.modelDropdownValue.textContent, 'request-model');
 });

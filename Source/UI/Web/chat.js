@@ -4931,7 +4931,8 @@ function applyModelSelectionState() {
 
 function updateModelsList(models, activeModel, enabled = true, providerId = selectProvider.value) {
   modelSelectionEnabled = enabled;
-  const available = Array.isArray(models) ? models : [];
+  const available = Array.isArray(models) ? [...models] : [];
+  if (enabled && activeModel && !available.includes(activeModel)) available.push(activeModel);
   const provider = responseProviderCatalog.find(item => item.value === providerId);
   if (provider && enabled) provider.models = [...available];
   selectModel.replaceChildren();
