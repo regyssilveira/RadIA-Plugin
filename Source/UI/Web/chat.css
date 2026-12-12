@@ -3701,6 +3701,11 @@ body.light-theme .agent-step-git-diff .is-removal {
 
 .response-picker-panel {
   position: absolute;
+  top: auto;
+  right: auto;
+  margin: 0;
+  color: var(--fg-primary);
+  font: inherit;
   bottom: calc(100% + 10px);
   left: 0;
   z-index: 200;

@@ -33,6 +33,8 @@ type
     [Test]
     procedure TestPreferredResponseLanguagePersistence;
     [Test]
+    procedure TestPreferredResponseLanguageBlankRestoresAutomatic;
+    [Test]
     procedure TestConsentPreferencesPersistenceAndSafeDefaults;
     [Test]
     procedure TestLegacyConsentDefaultsMigrateOnce;
@@ -161,6 +163,20 @@ begin
 
   FConfig.Load;
   Assert.IsFalse(FConfig.ConciseResponses);
+end;
+
+procedure TTestRadIAConfig.TestPreferredResponseLanguageBlankRestoresAutomatic;
+begin
+  FConfig.PreferredResponseLanguage := ' French ';
+  Assert.AreEqual('French', FConfig.PreferredResponseLanguage);
+  FConfig.PreferredResponseLanguage := CPreferredLanguageNone;
+  FConfig.Save;
+  FConfig.Load;
+  Assert.AreEqual(CPreferredLanguageNone, FConfig.PreferredResponseLanguage);
+  FConfig.PreferredResponseLanguage := ' ' + #9 + #13#10;
+  FConfig.Save;
+  FConfig.Load;
+  Assert.AreEqual(CPreferredLanguageAutomatic, FConfig.PreferredResponseLanguage);
 end;
 
 procedure TTestRadIAConfig.TestPreferredResponseLanguagePersistence;

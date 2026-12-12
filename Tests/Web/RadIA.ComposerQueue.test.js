@@ -144,11 +144,13 @@ test('combined response picker summarizes choices and restores keyboard focus', 
   assert.equal(context.responsePickerCompactModel.textContent, 'Model managed by CLI');
   assert.match(attributes['aria-label'], /Executor source: session/u);
   context.setResponsePickerOpen(true);
+  assert.equal(context.responsePickerPanel.open, true);
   assert.equal(context.responsePickerPanel.hidden, false);
   assert.equal(attributes['aria-expanded'], 'true');
   assert.equal(filtered, '');
   assert.equal(focused, 'search');
   context.setResponsePickerOpen(false, true);
+  assert.equal(context.responsePickerPanel.open, false);
   assert.equal(context.responsePickerPanel.hidden, true);
   assert.equal(attributes['aria-expanded'], 'false');
   assert.equal(focused, 'trigger');
@@ -160,6 +162,7 @@ test('combined response picker contains all choices and constrains narrow layout
     assert.ok(picker.includes(`id="${id}"`));
   }
   assert.match(picker, /aria-haspopup="dialog"/u);
+  assert.match(picker, /<dialog class="response-picker-panel"/u);
   assert.match(picker, /response-picker-brain/u);
   assert.match(chatCss, /width: min\(360px, calc\(100vw - 32px\)\)/u);
   assert.match(chatCss, /max-height: min\(65vh, 460px\)/u);

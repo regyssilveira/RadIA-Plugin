@@ -4018,6 +4018,7 @@ function updateResponsePickerSummary() {
 }
 
 function setResponsePickerOpen(open, restoreFocus = false) {
+  responsePickerPanel.open = open;
   responsePickerPanel.hidden = !open;
   responsePickerTrigger.setAttribute('aria-expanded', String(open));
   if (open) {
