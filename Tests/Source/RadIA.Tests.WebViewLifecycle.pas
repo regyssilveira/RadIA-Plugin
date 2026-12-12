@@ -17,6 +17,8 @@ type
     procedure StopsRecoveryDuringShutdown;
     [Test]
     procedure ResetBudgetRequiresReadyState;
+    [Test]
+    procedure RejectsStaleCreationAfterHostRecreation;
   end;
 
 implementation
@@ -87,6 +89,31 @@ begin
     LLifecycle.MarkReady;
     Assert.AreEqual(0, LLifecycle.Snapshot.RecoveryAttempts);
     Assert.AreEqual(1, LLifecycle.Snapshot.RecoveryCount);
+  finally
+    LLifecycle.Free;
+  end;
+end;
+
+procedure TRadIAWebViewLifecycleTests.RejectsStaleCreationAfterHostRecreation;
+var
+  LLifecycle: TRadIAWebViewLifecycle;
+  LGeneration: Integer;
+begin
+  LLifecycle := TRadIAWebViewLifecycle.Create;
+  try
+    LLifecycle.BeginCreate;
+    LGeneration := LLifecycle.Snapshot.Generation;
+    Assert.IsTrue(LLifecycle.IsCreatingGeneration(LGeneration));
+    LLifecycle.BeginCreate;
+    Assert.IsFalse(LLifecycle.IsCreatingGeneration(LGeneration));
+    LGeneration := LLifecycle.Snapshot.Generation;
+    Assert.IsTrue(LLifecycle.IsCreatingGeneration(LGeneration));
+    LLifecycle.MarkReady;
+    Assert.IsFalse(LLifecycle.IsCreatingGeneration(LGeneration));
+    LLifecycle.BeginCreate;
+    LGeneration := LLifecycle.Snapshot.Generation;
+    LLifecycle.Stop;
+    Assert.IsFalse(LLifecycle.IsCreatingGeneration(LGeneration));
   finally
     LLifecycle.Free;
   end;

@@ -139,6 +139,7 @@ type
   protected
     procedure CreateWnd; override;
     procedure DestroyWnd; override;
+    procedure Resize; override;
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
@@ -769,9 +770,22 @@ end;
 { TRadIAFrameAIChat }
 
 procedure TRadIAFrameAIChat.RefreshEdgeBrowserBounds;
+var
+  LController: ICoreWebView2Controller;
 begin
-  if Assigned(FEdgeBrowser) then
-    TRadIAEdgeBrowserAccess(FEdgeBrowser).Resize;
+  if GIsShuttingDown or not Assigned(FEdgeBrowser) then
+    Exit;
+  TRadIAEdgeBrowserAccess(FEdgeBrowser).Resize;
+  LController := FEdgeBrowser.ControllerInterface;
+  if not Assigned(LController) then
+    Exit;
+  if Failed(LController.Set_IsVisible(Ord(Showing and FEdgeBrowser.Showing))) then
+  begin
+    ScheduleWebViewRecovery('host visibility update failed');
+    Exit;
+  end;
+  if Failed(LController.NotifyParentWindowPositionChanged) then
+    ScheduleWebViewRecovery('host position update failed');
 end;
 
 constructor TRadIAFrameAIChat.Create(AOwner: TComponent);
@@ -967,6 +981,8 @@ begin
   begin
     FEdgeBrowser := TEdgeBrowser.Create(nil);
     FEdgeBrowser.Parent := pnlBrowser;
+    pnlBrowser.Hint := 'Docking preserves initialized chat content; reopen chat if WebView2 recovery fails';
+    pnlBrowser.ShowHint := True;
     FEdgeBrowser.Align := alClient;
     FEdgeBrowser.AlignWithMargins := True;
     FEdgeBrowser.OnCreateWebViewCompleted := EdgeBrowserCreateWebViewCompleted;
@@ -985,24 +1001,38 @@ begin
 end;
 
 procedure TRadIAFrameAIChat.EnsureMainWebView;
+var
+  LGuard: IRadIALifecycleGuard;
+  LGeneration: Integer;
 begin
+  if GIsShuttingDown then
+    Exit;
   CreateEdgeBrowser;
-  pnlBrowser.Caption := 'Loading Rad IA Chat...';
+  if FWebViewInitialized then
+    Exit;
 
-  if not FWebViewInitialized then
-  begin
-    FWebViewInitialized := True;
-    FWebViewLifecycle.BeginCreate;
-    TThread.ForceQueue(nil,
-      TThreadProcedure(
+  pnlBrowser.Caption := 'Loading Rad IA Chat...';
+  FWebViewInitialized := True;
+  FWebViewLifecycle.BeginCreate;
+  LGeneration := FWebViewLifecycle.Snapshot.Generation;
+  LGuard := FLifecycleGuard as IRadIALifecycleGuard;
+  TThread.ForceQueue(nil,
+    TThreadProcedure(
       procedure
       begin
-        if Assigned(FEdgeBrowser) then
+        if not LGuard.IsAlive or GIsShuttingDown then
+          Exit;
+        if HandleAllocated and Assigned(FEdgeBrowser) and
+          FWebViewLifecycle.IsCreatingGeneration(LGeneration) then
           InitializeWebView;
       end));
-  end
-  else if FBrowserInitialized then
-    UpdateWebViewNavigation;
+end;
+
+procedure TRadIAFrameAIChat.Resize;
+begin
+  inherited Resize;
+  if Assigned(FLifecycleGuard) and Assigned(FEdgeBrowser) then
+    RefreshBrowserLayout;
 end;
 
 procedure TRadIAFrameAIChat.EnsureVisibleContent;
@@ -1304,6 +1334,7 @@ begin
       InjectWebViewScrollbarStyle(FEdgeBrowser, 'main chat WebView');
     end;
     UpdateWebViewNavigation;
+    RefreshBrowserLayout;
   end;
   if Failed(AResult) then
   begin
@@ -1327,6 +1358,7 @@ begin
   begin
     FWebViewLifecycle.MarkReady;
     pnlBrowser.Caption := '';
+    RefreshBrowserLayout;
     Exit;
   end;
   ScheduleWebViewRecovery(

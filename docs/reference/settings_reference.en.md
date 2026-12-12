@@ -7,6 +7,11 @@ templates, logs, or screenshots. Saving provider settings refreshes models witho
 The terminal follows the IDE theme without additional configuration. Default text and background
 change together; explicit ANSI colors remain unchanged. See [terminal appearance](../guides/terminal.en.md#appearance-and-readability).
 
+Chat keeps its page when moving or resizing the window. See
+[chat docking](../guides/user_guide_chat_sessions.en.md#docking-and-undocking-chat)
+for blank-content recovery and in-memory state limits.
+
+
 ## Providers
 
 | Option | When to use | Effect and care |

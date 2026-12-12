@@ -8,6 +8,11 @@ consulte o [manual do usuário](../guides/user_manual.md); para problemas, consu
 O terminal acompanha o tema da IDE sem configuração adicional. Texto e fundo padrão mudam juntos;
 cores ANSI explícitas são preservadas. Veja [aparência do terminal](../guides/terminal.md#aparência-e-legibilidade).
 
+O chat mantém a página ao mover ou redimensionar a janela. Consulte
+[acoplamento do chat](../guides/user_guide_chat_sessions.md#acoplar-e-desacoplar-o-chat)
+para recuperação de conteúdo vazio e limites do estado em memória.
+
+
 ## Como usar esta referência
 
 - **Quando alterar** explica a situação prática que justifica a opção.
