@@ -110,10 +110,16 @@ endpoint e permissão; não reinicie a IDE como primeira tentativa.
 
 ## General / Logs
 
+O padrão é **Automatic**. Para remover a instrução de idioma, selecione **None**.
+A preferência agora é independente da versão do Delphi: usuários que desativaram a injeção da
+versão também recebem a instrução de idioma enquanto **Automatic** estiver selecionado.
+
+
 | Opção | Quando alterar | Efeito e cuidados |
 |---|---|---|
 | Auto (Smart Parameters) | Recomendado para a maioria dos usuários | Permite ao RadIA escolher parâmetros não definidos explicitamente conforme provider e tarefa. |
 | Inject Delphi version in prompt | Recomendado em projetos dependentes da versão | Inclui a versão ativa para reduzir sugestões incompatíveis com Delphi 12 ou 13. |
+| Preferred response language | Quando quiser escolher o idioma das respostas | Automatic segue o idioma de exibição do Windows; None não adiciona instrução de idioma; opções nomeadas solicitam esse idioma. |
 | Prefer concise AI responses | Quando deseja respostas menores | Solicita concisão por padrão; um pedido explícito ainda pode exigir detalhes. |
 | Enable logging | Ao investigar problemas | Registra diagnósticos locais sanitizados. Desative quando não precisar de investigação prolongada. |
 | Métricas do agente nativo no log | Ao investigar demora ou consumo de tokens | Com **Enable logging** ativo, eventos `AgentMetrics` registram contagens de caracteres, tokens informados pelo provider, duração, latência até a primeira decisão, resultado e tipo de decisão. Não incluem prompt, código, argumentos ou resultados. |
