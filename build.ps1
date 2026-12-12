@@ -656,12 +656,23 @@ if ($runTests) {
                 "-xmlgenerics",
                 "-html",
                 "-tec",
-                "-a", "^--exclude:ExternalProcess"
+                "-a", "^--exclude:ExternalProcess", "^--exit:Continue", "^--consolemode:Off"
             )
 
-            & $codeCoverageExe $ccArgs
+            $coverageLog = Join-Path $coverageOutputDir "collector.log"
+            $coverageErrorLog = Join-Path $coverageOutputDir "collector-errors.log"
+            $coverageProcess = Start-Process `
+                -FilePath $codeCoverageExe `
+                -ArgumentList $ccArgs `
+                -WindowStyle Hidden `
+                -RedirectStandardOutput $coverageLog `
+                -RedirectStandardError $coverageErrorLog `
+                -Wait `
+                -PassThru
+            Get-Content -LiteralPath $coverageLog
+            Get-Content -LiteralPath $coverageErrorLog | Write-Host
 
-            if ($LASTEXITCODE -eq 0) {
+            if ($coverageProcess.ExitCode -eq 0) {
                 if (-not (Test-Path -LiteralPath $coverageReport -PathType Leaf)) {
                     throw "Code coverage returned success without generating its report."
                 }
@@ -707,7 +718,7 @@ if ($runTests) {
                 Write-Host " Reports saved to: $coverageOutputDir" -ForegroundColor Green
                 Write-Host "=============================================" -ForegroundColor Green
             } else {
-                throw "Code coverage or the instrumented test suite failed with exit code $LASTEXITCODE."
+                throw "Code coverage or the instrumented test suite failed with exit code $($coverageProcess.ExitCode)."
             }
         } else {
             if (-not $coverageSupported) {
