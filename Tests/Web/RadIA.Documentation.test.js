@@ -1411,3 +1411,14 @@ test('grouped model catalogs document search and fallback boundaries in both lan
     }
   }
 });
+
+
+test('picker scrolling boundaries are documented in both languages', () => {
+  for (const suffix of ['', '.pt-BR']) {
+    for (const name of ['guides/user_guide_chat_sessions', 'reference/settings_reference']) {
+      const content = fs.readFileSync(`docs/${name}${suffix}.md`, 'utf8');
+      assert.match(content, /Only the model list scrolls|Somente a lista de modelos tem rolagem/u);
+      assert.match(content, /Thinking footer stay visible|rodapé Thinking permanecem visíveis/u);
+    }
+  }
+});

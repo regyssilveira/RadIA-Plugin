@@ -168,3 +168,7 @@ conversa atual. A origem `session` confirma que a sessão está sobrescrevendo o
 global. Use **Inherit** para restaurar um campo ou **Restore all inheritance** para limpar a sessão.
 `/scope session ...` oferece o mesmo fluxo pelo teclado. Consulte
 [Configurações por projeto, sessão e solicitação](hierarchical_settings.pt-BR.md).
+
+
+Somente a lista de modelos tem rolagem dentro do menu. A busca e o rodapé Thinking permanecem visíveis,
+permitindo ajustar o raciocínio sem retornar ao fim de um catálogo longo.

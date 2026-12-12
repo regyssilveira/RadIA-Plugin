@@ -269,3 +269,7 @@ architecture, or lasting constraints. Keep secrets and temporary task details ou
 For guided usage, return to the [user manual](../guides/user_manual.md). For scoped overrides, see
 [project, session, and request settings](../guides/hierarchical_settings.md). For failures, use
 [troubleshooting](../guides/troubleshooting_agentic_platform.md).
+
+
+Only the model list scrolls inside the menu. Search and the Thinking footer stay visible,
+so you can adjust reasoning without returning to the end of a long catalog.

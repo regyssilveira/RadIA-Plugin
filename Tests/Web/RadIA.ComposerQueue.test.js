@@ -271,3 +271,19 @@ test('choosing a grouped model submits its provider as one guarded action', () =
   context.selectProviderModel('beta', 'fast');
   assert.equal(sent.length, 1);
 });
+
+
+test('model catalog owns scrolling while search and thinking remain in the panel layout', () => {
+  const panel = chatCss.slice(chatCss.indexOf('.response-picker-panel {'),
+    chatCss.indexOf('.response-picker-panel[hidden]'));
+  assert.match(panel, /flex-direction: column/u);
+  assert.match(panel, /overflow: hidden/u);
+  const footer = chatCss.slice(chatCss.indexOf('.thinking-effort-section {'),
+    chatCss.indexOf('.thinking-effort-heading {'));
+  assert.match(footer, /position: static/u);
+  assert.match(footer, /flex: 0 0 auto/u);
+  const list = chatCss.slice(chatCss.lastIndexOf('.response-picker-panel #model-options-list {'));
+  assert.match(list, /min-height: 0/u);
+  assert.match(list, /overflow-y: auto/u);
+  assert.match(list, /max-height: none/u);
+});

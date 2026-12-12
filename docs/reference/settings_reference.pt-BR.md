@@ -340,3 +340,7 @@ temporárias; para tarefas pontuais, use a mensagem do chat ou um template.
 | Comandos do chat | [Comandos de barra](slash_commands.pt-BR.md) |
 | Configurações por projeto, sessão ou solicitação | [Configurações por escopo](../guides/hierarchical_settings.pt-BR.md) |
 | Erros e recuperação | [Solução de problemas](../guides/troubleshooting_agentic_platform.pt-BR.md) |
+
+
+Somente a lista de modelos tem rolagem dentro do menu. A busca e o rodapé Thinking permanecem visíveis,
+permitindo ajustar o raciocínio sem retornar ao fim de um catálogo longo.

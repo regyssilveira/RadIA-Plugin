@@ -3709,7 +3709,9 @@ body.light-theme .agent-step-git-diff .is-removal {
   box-sizing: border-box;
   width: min(360px, calc(100vw - 32px));
   max-height: min(65vh, 460px);
-  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   padding: 12px;
   border: 1px solid var(--border);
   border-radius: 14px;
@@ -3806,8 +3808,8 @@ body.light-theme .agent-step-git-diff .is-removal {
 }
 
 .thinking-effort-section {
-  position: sticky;
-  bottom: 0;
+  position: static;
+  flex: 0 0 auto;
   margin-top: 12px;
   padding-top: 12px;
   border-top: 1px solid var(--border);
@@ -3944,4 +3946,26 @@ body.light-theme .agent-step-git-diff .is-removal {
   color: var(--fg-secondary);
   font-size: 10px;
   font-weight: 600;
+}
+
+/* Keep search and thinking visible while only model groups scroll. */
+.response-picker-panel > .selector-wrapper:not([hidden]),
+.response-picker-panel #model-dropdown-wrapper,
+.response-picker-panel #model-dropdown-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.response-picker-panel .response-picker-label,
+.response-picker-panel .custom-dropdown-search {
+  flex: 0 0 auto;
+}
+
+.response-picker-panel #model-options-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
 }

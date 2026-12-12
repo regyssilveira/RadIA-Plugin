@@ -165,3 +165,7 @@ current conversation. The `session` source confirms that the session overrides p
 defaults. Use **Inherit** to restore one field or **Restore all inheritance** to clear the session.
 `/scope session ...` provides the same keyboard flow. See
 [Project, session, and request settings](hierarchical_settings.md).
+
+
+Only the model list scrolls inside the menu. Search and the Thinking footer stay visible,
+so you can adjust reasoning without returning to the end of a long catalog.
