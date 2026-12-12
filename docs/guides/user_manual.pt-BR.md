@@ -20,7 +20,7 @@ Este é o ponto de entrada recomendado para usuários. Os guias especializados v
 do documento detalham contratos, segurança, desenvolvimento e integração.
 
 Para navegar por documentação de uso, arquitetura, qualidade e release, consulte o
-[Centro de Documentação](../README.md).
+[Centro de Documentação](../README.pt-BR.md).
 
 ## 2. Primeiros passos
 
@@ -52,7 +52,7 @@ Se o painel ou package não aparecer:
 1. confirme o registro do RadIA em `Component > Install Packages`;
 2. confirme que a arquitetura da BPL corresponde à IDE;
 3. feche todas as IDEs e reinstale o pacote correto;
-4. consulte a [solução de problemas](troubleshooting_agentic_platform.md).
+4. consulte a [solução de problemas](troubleshooting_agentic_platform.pt-BR.md).
 
 ### 2.2 Configurar um provider
 
@@ -60,7 +60,7 @@ Abra `Tools > Options > Rad IA`, selecione um provider e informe suas credenciai
 Chaves suportadas são protegidas localmente com Windows DPAPI.
 
 Também é possível usar Ollama ou LM Studio localmente. Consulte o
-[guia de instalação e configuração](../getting-started/install_config.md).
+[guia de instalação e configuração](../getting-started/install_config.pt-BR.md).
 
 ### 2.3 Iniciar uma conversa
 
@@ -133,10 +133,10 @@ Uma criação de projeto com testes ou cobertura pedidos não termina automatica
 Essas economias não alteram o catálogo exibido por `/tools`.
 
 Cada campo e botão possui hint contextual. Para decisões de segurança, consulte o
-[modelo de segurança](../reference/tool_security_model.md); para dependências entre modo nativo, CLI e MCP,
-consulte a [matriz de executores](cli_executors.md). A finalidade, o momento de uso, as dependências
+[modelo de segurança](../reference/tool_security_model.pt-BR.md); para dependências entre modo nativo, CLI e MCP,
+consulte a [matriz de executores](cli_executors.pt-BR.md). A finalidade, o momento de uso, as dependências
 e os cuidados de cada opção estão na
-[referência completa das configurações](../reference/settings_reference.md).
+[referência completa das configurações](../reference/settings_reference.pt-BR.md).
 
 ## 3. Como ativar o modo agente
 
@@ -174,7 +174,7 @@ já tenham começado a ser produzidas.
 
 O caminho de um CLI portátil pode ser selecionado com **Browse...**. O mesmo caminho é usado por
 **Diagnose**, pelo executor externo e pelo transporte ChatGPT Pro, sem exigir uma instalação npm.
-Consulte [Orquestração nativa e executores por CLI](cli_executors.md) para a matriz completa.
+Consulte [Orquestração nativa e executores por CLI](cli_executors.pt-BR.md) para a matriz completa.
 
 O cabeçalho do chat mostra a rota efetiva da conversa. Exemplos incluem **Chat | OpenAI native**,
 **Chat | RadIA native | ChatGPT Pro via Codex CLI**, **Agent | RadIA native | OpenAI** e
@@ -194,7 +194,7 @@ linha mostra a origem efetiva; **Inherit** remove somente aquele override e **Re
 inheritance** limpa o nível selecionado. `/scope` e `/status settings` oferecem a mesma informação
 pelo teclado. A rota e os modelos são atualizados sem reiniciar o Delphi.
 
-Consulte [Configurações por projeto, sessão e solicitação](hierarchical_settings.md) para a ordem de
+Consulte [Configurações por projeto, sessão e solicitação](hierarchical_settings.pt-BR.md) para a ordem de
 precedência, comandos, formatos, persistência e segurança.
 
 Antes do envio, a linha inferior do compositor permite escolher a rota e mostra a credencial e, quando aplicável, o
@@ -207,7 +207,7 @@ estão presentes, em caracteres e percentual; o RadIA não estima nem inventa es
 Enquanto o turno está ativo, escreva outra instrução e use **+1** ou `Ctrl + Enter` para enfileirá-la.
 A fila visual comporta cinco mensagens, permite editar a próxima ou limpar todas e envia uma por vez
 após a conclusão. Ela é local ao painel e ainda não faz parte do histórico. Veja
-[Chat e sessões](user_guide_chat_sessions.md).
+[Chat e sessões](user_guide_chat_sessions.pt-BR.md).
 
 Respostas do assistente, resultados de ferramentas, argumentos JSON e erros textuais possuem uma
 ação de cópia. A ação usa o conteúdo original do retorno, preservando indentação e quebras de linha
@@ -256,7 +256,7 @@ build e testes. Cada etapa da timeline pode ser expandida para inspecionar argum
 erro, correlação, duração e se a operação foi uma mutação. Seus botões ou os comandos
 `/agent pause`, `/agent resume` e `/agent cancel` controlam a execução. Cada mudança de estado é
 persistida em `RadIA\agent-checkpoints`, permitindo retomar a sessão depois de uma pausa.
-O [contrato de execução autônoma](autonomous_execution_contract.md) preserva no mesmo checkpoint os
+O [contrato de execução autônoma](autonomous_execution_contract.pt-BR.md) preserva no mesmo checkpoint os
 limites de arquivos e operações, critérios de conclusão, gates de build/testes e resumos periódicos.
 Enquanto o plano aguarda aprovação, use **Edit plan** para revisar títulos e descrições antes de
 qualquer tool. O equivalente digitável é `/agent plan [{"title":"Inspecionar","description":"..."}]`.
@@ -269,7 +269,7 @@ Use o botão **Runs** ou `/agent history [filtro]` para localizar execuções po
 ID da sessão. O índice mostra somente metadados; argumentos e resultados das tools não são expostos
 pela pesquisa.
 Para habilitar a estimativa e o limite monetário, configure o
-[catálogo local de custos](../reference/agent_pricing.md).
+[catálogo local de custos](../reference/agent_pricing.pt-BR.md).
 
 Na criação de projetos, a central apresenta primeiro uma visão operacional estável: preparação,
 revisão da estrutura, criação dos arquivos, abertura no Delphi, build e conclusão. A etapa atual
@@ -293,7 +293,7 @@ Deixe a entrada vazia para abrir diretamente qualquer shell ou CLI detectada, ou
 ou prompt inicial. A sessão ativa recebe teclado diretamente no painel. Saída Unicode fragmentada,
 caracteres CJK, emoji, marcas combinantes, gráficos textuais com blocos ou Braille, resize com reflow
 e operações comuns de aplicações TUI são tratados pelo modelo de tela. Protocolos de imagem como
-Sixel ainda podem exigir um terminal externo. Veja a referência completa em [Terminal](terminal.md).
+Sixel ainda podem exigir um terminal externo. Veja a referência completa em [Terminal](terminal.pt-BR.md).
 
 O modo **Direct input** envia teclas somente quando o campo do terminal está focado. Drag and drop e
 `Ctrl+V` inserem caminhos entre aspas sem executar comandos; imagens exigem confirmação e usam um
@@ -303,7 +303,7 @@ O chat, o terminal e o contexto enviado às ações do editor podem compartilhar
 jornada sem duplicar o histórico da conversa nem a saída do terminal. O botão **Journey** permite
 vincular ou desvincular visualmente; `/context`, `/context new`, `/context detach` e
 `/context switch <id>` oferecem as mesmas operações pelo teclado. A troca é limitada ao projeto
-ativo. Veja o [guia de contexto compartilhado](shared_journey_context.md).
+ativo. Veja o [guia de contexto compartilhado](shared_journey_context.pt-BR.md).
 
 O botão **Agent On/Off** no cabeçalho e os comandos `/agent`, `/agent on` e `/agent off` controlam o
 mesmo estado. Com o modo desligado, o catálogo continua disponível, mas chamadas de tools pelo chat
@@ -311,7 +311,7 @@ são recusadas até a reativação.
 
 Prompts comuns continuam sendo enviados ao provider como conversa. O loop autônomo exige
 `/agent run`, evitando que uma pergunta comum execute tools por acidente. Para automação externa e
-descoberta programática, use também o [MCP](mcp_integration_guide.md).
+descoberta programática, use também o [MCP](mcp_integration_guide.pt-BR.md).
 
 O cartão da execução mostra a timeline expansível de cada tool, incluindo risco formal, duração,
 correlação, argumentos, resultados, erros e arquivos afetados. Os arquivos são extraídos somente
@@ -324,7 +324,7 @@ percentual, as linhas cobertas e totais, a quantidade de arquivos-fonte e o cami
 Esses dados permanecem no checkpoint e voltam a aparecer ao abrir o histórico.
 Para criar servidores HTTP, use `/journey dext-minimal` ou `/journey dext-controllers`. As jornadas
 transformam a lista de endpoints em uma especificação revisável, geram um projeto DEXT, abrem e
-compilam o resultado. Consulte o [guia das jornadas DEXT](user_guide_dext_journeys.md).
+compilam o resultado. Consulte o [guia das jornadas DEXT](user_guide_dext_journeys.pt-BR.md).
 Etapas de patch bem-sucedidas apresentam **Reviewed changes** dentro de seus detalhes. Cada arquivo
 mostra apenas o bloco alterado, três linhas de contexto e os totais removidos/adicionados. Essa
 visualização é somente para revisão; aplicar ou reverter continua sendo uma tool auditada e sujeita
@@ -394,7 +394,7 @@ secrets e confinamento ao workspace não podem ser desativados.
 - Limite mensal local de tokens.
 - Respostas concisas configuráveis.
 
-Consulte o [guia de chat e sessões](user_guide_chat_sessions.md).
+Consulte o [guia de chat e sessões](user_guide_chat_sessions.pt-BR.md).
 
 ### 4.2 Providers
 
@@ -446,14 +446,14 @@ uma solicitação FIM dedicada; outros providers usam fallback tradicional ident
 **Show Inline Completion Route Status** no submenu Rad IA do editor para ver provider, modelo,
 latência e motivo do fallback. Aceite, aceite parcial, alternativa e rejeição continuam disponíveis
 por atalhos configuráveis. O observador automático espera o cursor ficar estável e cancela trabalho
-obsoleto antes de reler a unit. Consulte a [referência completa de FIM](inline_completion.md).
+obsoleto antes de reler a unit. Consulte a [referência completa de FIM](inline_completion.pt-BR.md).
 
 Alterações preparadas pelo agente também podem ser revisadas bloco a bloco diretamente no gutter.
 Cada marcador permite aceitar, rejeitar, editar ou explicar a mudança; a navegação e a aplicação
 possuem atalhos configuráveis e mudanças multiarquivo só são gravadas depois que todos os blocos
-forem resolvidos. Consulte o [guia completo de revisão por bloco](block_reviews.md).
+forem resolvidos. Consulte o [guia completo de revisão por bloco](block_reviews.pt-BR.md).
 
-Consulte o [guia de editor e geração](user_guide_editor_generation.md).
+Consulte o [guia de editor e geração](user_guide_editor_generation.pt-BR.md).
 
 ### 4.4 Geração
 
@@ -465,7 +465,7 @@ Consulte o [guia de editor e geração](user_guide_editor_generation.md).
 - Preparar código sugerido em Smart Diff antes da aplicação.
 
 Código gerado deve sempre passar por revisão humana, compilação e testes.
-Consulte [documentação de API e mocks seguros](safe_productivity_tools.md) para geração, aplicação e
+Consulte [documentação de API e mocks seguros](safe_productivity_tools.pt-BR.md) para geração, aplicação e
 reversão desses artefatos.
 
 ### 4.5 Leitura da IDE, projeto e workspace
@@ -502,7 +502,7 @@ O ciclo seguro de edição usa:
 O RadIA compara arquivo, conteúdo original e hash-base. Uma edição concorrente invalida o preview
 em vez de ser sobrescrita.
 
-Consulte o [guia de ferramentas agentivas](user_guide_agentic_tools.md).
+Consulte o [guia de ferramentas agentivas](user_guide_agentic_tools.pt-BR.md).
 
 ### 4.7 Build
 
@@ -550,7 +550,7 @@ do RadIA já incluem essa configuração.
 `GetGitStatus` e `GetGitDiff` inspecionam o projeto ativo. `PreviewGitCommit` congela mensagem,
 paths, diff e fingerprint sem alterar o index. Depois da revisão, `CommitChanges` exige
 consentimento e cria somente um commit local. Push, reset destrutivo e descarte de arquivos não são
-expostos. Consulte o [guia do fluxo Git](git_workflow.md).
+expostos. Consulte o [guia do fluxo Git](git_workflow.pt-BR.md).
 
 ### 4.10 Form Designer
 
@@ -565,7 +565,7 @@ No formulário ativo, o RadIA pode:
 
 Propriedades sensíveis, referências de objetos e tipos não suportados são recusados.
 
-Consulte o [guia do Designer e debugger](user_guide_designer_debugger.md).
+Consulte o [guia do Designer e debugger](user_guide_designer_debugger.pt-BR.md).
 
 ### 4.11 Debugger
 
@@ -608,7 +608,7 @@ listar são somente leitura. Salvar e reverter são escritas reversíveis, enqua
 cenário exige consentimento novo. Artefatos alterados sem atualizar o fingerprint são recusados.
 
 O ciclo completo — build, nova sessão, reprodução, evidência, correção, verificação, comparação e
-dez repetições — está em [Diagnóstico Runtime Autônomo](runtime_debug_automation.md). A comparação
+dez repetições — está em [Diagnóstico Runtime Autônomo](runtime_debug_automation.pt-BR.md). A comparação
 só aceita evidências do mesmo projeto obtidas em sessões e builds distintos.
 
 ### 4.12 Revisão inline
@@ -636,7 +636,7 @@ O índice local permite:
 Notificações de edit, save, rename e close atualizam o índice incrementalmente. Os snapshots ficam
 em `%APPDATA%\RadIA\Knowledge`.
 
-Consulte o [guia de conhecimento local](user_guide_project_knowledge.md).
+Consulte o [guia de conhecimento local](user_guide_project_knowledge.pt-BR.md).
 
 ### 4.14 MCP e clientes externos
 
@@ -647,7 +647,7 @@ abertas.
 Clientes MCP usam `initialize`, `tools/list` e `tools/call`. Consentimento e workspace boundary
 continuam obrigatórios.
 
-Consulte o [guia de integração MCP](mcp_integration_guide.md).
+Consulte o [guia de integração MCP](mcp_integration_guide.pt-BR.md).
 
 ### 4.15 Extensões
 
@@ -666,10 +666,10 @@ desabilitar, diagnosticar e remover manifesto e recursos sem reiniciar.
 Ao editar uma **Skill**, use **Publish skill to CLIs...** para selecionar os quatro destinos,
 revisar paths e conflitos e publicar com consentimento central. Atualizações usam hashes de
 propriedade e arquivos alterados manualmente são preservados. Consulte
-[Portabilidade de skills](skill_portability.md).
+[Portabilidade de skills](skill_portability.pt-BR.md).
 
-Consulte o [guia de extensões](../development/tool_extension_guide.md) e
-[extensões declarativas](declarative_extensions.md).
+Consulte o [guia de extensões](../development/tool_extension_guide.pt-BR.md) e
+[extensões declarativas](declarative_extensions.pt-BR.md).
 
 ## 5. Comandos de barra
 
@@ -682,7 +682,7 @@ Digite `/` no chat para abrir o menu. Os comandos principais incluem:
 - `/createproject`, `/createprojectarch`;
 - `/template` e comandos customizados.
 
-Consulte a [referência de slash commands](../reference/slash_commands.md).
+Consulte a [referência de slash commands](../reference/slash_commands.pt-BR.md).
 
 ## 6. Segurança, dados e privacidade
 
@@ -698,8 +698,8 @@ Consulte a [referência de slash commands](../reference/slash_commands.md).
 O conteúdo enviado ao provider segue a ação escolhida pelo usuário. Para código sensível, prefira
 provider local e siga a política da organização.
 
-Consulte o [modelo de segurança](../reference/tool_security_model.md) e o
-[guia de compliance](../development/compliance.md).
+Consulte o [modelo de segurança](../reference/tool_security_model.pt-BR.md) e o
+[guia de compliance](../development/compliance.pt-BR.md).
 
 ## 7. Compatibilidade
 
@@ -715,14 +715,14 @@ Use o instalador visual, que detecta e valida a versão e a arquitetura selecion
 
 - Prompt livre não inicia automaticamente um loop autônomo de tools.
 - `/tools` é a referência do catálogo disponível em runtime.
-- O [catálogo gerado do runtime](../reference/runtime_tool_catalog.md) lista as 213 tools internas registradas.
-- O [assistente de threads e PPL](threading_assistant.md) audita e prepara modernizações concorrentes seguras.
-- O [retrofit OpenAPI/Swagger](openapi_retrofit.md) integra documentação em APIs DEXT existentes.
-- A [modernização DEXT e de forms](dext_form_modernization.md) executa lotes reversíveis com gates.
-- O [FireDAC Advisor](firedac_advisor.md) audita, gera previews e executa correções ou migrações com gates.
+- O [catálogo gerado do runtime](../reference/runtime_tool_catalog.pt-BR.md) lista as 213 tools internas registradas.
+- O [assistente de threads e PPL](threading_assistant.pt-BR.md) audita e prepara modernizações concorrentes seguras.
+- O [retrofit OpenAPI/Swagger](openapi_retrofit.pt-BR.md) integra documentação em APIs DEXT existentes.
+- A [modernização DEXT e de forms](dext_form_modernization.pt-BR.md) executa lotes reversíveis com gates.
+- O [FireDAC Advisor](firedac_advisor.pt-BR.md) audita, gera previews e executa correções ou migrações com gates.
 - A automação runtime usa controles Win32 por padrão. Controles VCL sem `HWND` exigem o preview de
   instrumentação Debug, consentimento, recompilação e uma nova sessão; consulte o guia de
-  [diagnóstico runtime](runtime_debug_automation.md#controles-vcl-sem-hwnd).
+  [diagnóstico runtime](runtime_debug_automation.pt-BR.md#controles-vcl-sem-hwnd).
 - O RadIA reproduz e comprova a correção, mas a hipótese e o diff continuam sujeitos à revisão e ao
   consentimento do usuário.
 - Algumas ideias do catálogo arquitetural são roadmap e podem não aparecer em `/tools`.
@@ -737,15 +737,15 @@ Passe o mouse sobre campos e botões para ver a ajuda contextual. Nas Configura�
 explicam formato, efeito e dependências; no chat, os botões informam a ação equivalente e atalhos
 quando existirem. No terminal, os hints também documentam `Enter`, `Ctrl+R` e `Ctrl+P`.
 
-- [Tudo que o RadIA pode fazer](../reference/capabilities.md)
-- [Instalação e configuração](../getting-started/install_config.md)
-- [Ferramentas agentivas](user_guide_agentic_tools.md)
-- [O que faz e quando usar cada ferramenta](../reference/internal_tools_reference.md)
-- [Catálogo das ferramentas internas](../reference/runtime_tool_catalog.md)
-- [MCP](mcp_integration_guide.md)
-- [Conhecimento local](user_guide_project_knowledge.md)
-- [Designer e debugger](user_guide_designer_debugger.md)
-- [FireDAC Advisor](firedac_advisor.md)
-- [Solução de problemas](troubleshooting_agentic_platform.md)
-- [Arquitetura agentiva](../development/agentic_architecture.md)
-- [Segurança](../reference/tool_security_model.md)
+- [Tudo que o RadIA pode fazer](../reference/capabilities.pt-BR.md)
+- [Instalação e configuração](../getting-started/install_config.pt-BR.md)
+- [Ferramentas agentivas](user_guide_agentic_tools.pt-BR.md)
+- [O que faz e quando usar cada ferramenta](../reference/internal_tools_reference.pt-BR.md)
+- [Catálogo das ferramentas internas](../reference/runtime_tool_catalog.pt-BR.md)
+- [MCP](mcp_integration_guide.pt-BR.md)
+- [Conhecimento local](user_guide_project_knowledge.pt-BR.md)
+- [Designer e debugger](user_guide_designer_debugger.pt-BR.md)
+- [FireDAC Advisor](firedac_advisor.pt-BR.md)
+- [Solução de problemas](troubleshooting_agentic_platform.pt-BR.md)
+- [Arquitetura agentiva](../development/agentic_architecture.pt-BR.md)
+- [Segurança](../reference/tool_security_model.pt-BR.md)

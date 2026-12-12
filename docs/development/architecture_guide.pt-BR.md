@@ -2,12 +2,12 @@
 
 > Este guia descreve a base histórica do plugin. Para registry de tools, workspace OTA, segurança,
 > MCP, Designer, debugger e conhecimento local, leia também a
-> [Arquitetura Agentiva](agentic_architecture.md).
+> [Arquitetura Agentiva](agentic_architecture.pt-BR.md).
 
 > A evolução planejada para ferramentas internas, fachada de workspace, consentimento, MCP,
 > Designer vivo e conhecimento local está especificada na
-> [Arquitetura Agentiva do RadIA](agentic_architecture.md) e no
-> Consulte o [roadmap atual](../project/roadmap.md) para a direção de evolução do produto.
+> [Arquitetura Agentiva do RadIA](agentic_architecture.pt-BR.md) e no
+> Consulte o [roadmap atual](../project/roadmap.pt-BR.md) para a direção de evolução do produto.
 
 Este guia técnico destina-se a desenvolvedores e arquitetores de software que desejam compreender a engenharia interna, os padrões de design, os fluxos concorrentes e a infraestrutura do **Rad IA**. O plugin roda integrado ao processo principal da IDE do Delphi (`bds.exe`), o que impõe restrições severas de gerenciamento de memória, segurança concorrente (thread safety) e controle de ciclo de vida.
 

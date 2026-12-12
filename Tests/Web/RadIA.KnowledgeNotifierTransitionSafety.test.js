@@ -12,7 +12,7 @@ const transitionSmokeSource = fs.readFileSync(
   'utf8'
 );
 const releaseProcessSource = fs.readFileSync(
-  path.join('docs', 'development', 'release_process.md'),
+  path.join('docs', 'development', 'release_process.pt-BR.md'),
   'utf8'
 );
 

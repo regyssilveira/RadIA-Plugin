@@ -22,8 +22,8 @@ test('terminal exposes bounded Delphi diagnostic navigation and chat handoff', (
 
 test('terminal guides document error navigation and sanitized chat handoff', () => {
   for (const guide of [
-    'docs/guides/terminal.md',
-    'docs/guides/terminal.en.md'
+    'docs/guides/terminal.pt-BR.md',
+    'docs/guides/terminal.md'
   ]) {
     const content = read(guide);
     assert.match(content, /Open error/);

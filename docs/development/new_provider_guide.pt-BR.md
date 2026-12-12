@@ -1,6 +1,6 @@
 # Guia para Adição de Novos Provedores de IA no Rad IA
 
-Graças à nova **Arquitetura de Provedores Dinâmicos**, a inclusão de um novo backend de IA (como por exemplo DeepSeek, Claude, ou um serviço interno proprietário) tornou-se extremamente simplificada e desacoplada. 
+Graças à nova **Arquitetura de Provedores Dinâmicos**, a inclusão de um novo backend de IA (como por exemplo DeepSeek, Claude, ou um serviço interno proprietário) tornou-se extremamente simplificada e desacoplada.
 
 > [!NOTE]
 > O Rad IA adota uma arquitetura de registro dinâmica baseada inteiramente em strings. Não existem enums estáticos globais de provedores de IA no núcleo do plugin. A inclusão de um novo backend ocorre de forma puramente ad-hoc e autônoma através do bloco de auto-registro da própria unit do provedor.
@@ -52,7 +52,7 @@ begin
   inherited Create(AConfig);
   // ESSENCIAL: O FProviderId deve ser preenchido exatamente com a mesma string
   // identificadora que será usada no auto-registro global (passo 4).
-  FProviderId := 'AwesomeAI'; 
+  FProviderId := 'AwesomeAI';
 end;
 
 function TRadIAMyAwesomeAIProvider.GetBaseUrl: string;
@@ -96,7 +96,7 @@ end.
 
 > [!IMPORTANT]
 > **Nomenclatura do Provider ID:**
-> O primeiro argumento do `TProviderMetadata.Create` (neste exemplo, `'AwesomeAI'`) serve como a identificação física do provedor e será usado como o nome da subchave na persistência de chaves de API e configurações dentro do Registro do Windows (ex: `HKEY_CURRENT_USER\Software\RadIA\AwesomeAI`). 
+> O primeiro argumento do `TProviderMetadata.Create` (neste exemplo, `'AwesomeAI'`) serve como a identificação física do provedor e será usado como o nome da subchave na persistência de chaves de API e configurações dentro do Registro do Windows (ex: `HKEY_CURRENT_USER\Software\RadIA\AwesomeAI`).
 > * Ele **deve conter apenas caracteres alfanuméricos simples** (ex: `[A-Za-z0-9]`).
 > * **Nunca utilize espaços, acentos, barras ou caracteres especiais**, pois isso causará falhas de gravação e leitura no Registro do Windows.
 
@@ -120,7 +120,7 @@ Sem alterar mais nenhuma linha de código no plugin:
 
 ## 🔌 Adição de Provedores Dinâmicos via JSON (Plug-ins sem Recompilação)
 
-Caso o provedor de IA que você deseja adicionar seja **compatível com a API da OpenAI** (o que inclui a grande maioria dos serviços em nuvem como Together AI, DeepInfra, OpenRouter, e servidores locais como LM Studio, vLLM e LocalAI), você **não precisa codificar nada em Delphi nem recompilar o plugin**. 
+Caso o provedor de IA que você deseja adicionar seja **compatível com a API da OpenAI** (o que inclui a grande maioria dos serviços em nuvem como Together AI, DeepInfra, OpenRouter, e servidores locais como LM Studio, vLLM e LocalAI), você **não precisa codificar nada em Delphi nem recompilar o plugin**.
 
 Basta criar um arquivo de configuração JSON na pasta de provedores do usuário.
 

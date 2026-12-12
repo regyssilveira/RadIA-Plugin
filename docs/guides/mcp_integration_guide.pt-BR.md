@@ -175,7 +175,7 @@ O MCP publica o mesmo registry do chat, incluindo tools disponíveis para:
 - conhecimento local;
 - extensões carregadas na IDE.
 
-Execute `tools/list` em cada conexão. O [catálogo técnico](../development/tool_catalog.md) contém a visão de
+Execute `tools/list` em cada conexão. O [catálogo técnico](../development/tool_catalog.pt-BR.md) contém a visão de
 arquitetura, mas somente o resultado runtime confirma o que está registrado naquela IDE.
 
 ## Consentimento
@@ -194,8 +194,8 @@ negação ou shutdown da IDE encerram a solicitação com falha segura.
 - Secrets são removidos da auditoria e de mensagens de erro conhecidas.
 - O cliente deve suportar erro estruturado, timeout e cancelamento.
 
-Consulte o [modelo de segurança](../reference/tool_security_model.md) e o
-[catálogo de ferramentas](../development/tool_catalog.md).
+Consulte o [modelo de segurança](../reference/tool_security_model.pt-BR.md) e o
+[catálogo de ferramentas](../development/tool_catalog.pt-BR.md).
 
 ## Várias IDEs simultâneas
 
@@ -236,7 +236,7 @@ Para automação reproduzível, prefira sempre `mcp.<pid>.json`.
 - **Schema inválido:** descarte o cache local do catálogo e execute novamente `tools/list`.
 - **Projeto incorreto:** selecione explicitamente o discovery do PID correto.
 
-Consulte também o [Manual Completo do RadIA](user_manual.md).
+Consulte também o [Manual Completo do RadIA](user_manual.pt-BR.md).
 
 ## Diagnóstico runtime por MCP
 
@@ -253,7 +253,7 @@ Um cliente MCP pode conduzir o mesmo ciclo disponível no modo agente:
 
 O cliente nunca recebe autorização implícita. Builds, ações do depurador, execução visual e escritas
 continuam exibindo o consentimento na IDE. Para detalhes, consulte
-[Diagnóstico Runtime Autônomo](runtime_debug_automation.md).
+[Diagnóstico Runtime Autônomo](runtime_debug_automation.pt-BR.md).
 
 ## Provisionamento seguro dos clientes CLI
 

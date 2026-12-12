@@ -88,7 +88,7 @@ Basta digitar o caractere `/` na caixa de entrada do chat. Um menu flutuante sur
 
 Comece com `/doctor` quando algo não funciona. Use `/status` quando a pergunta for “o que está
 configurado agora?”. Caminhos de executáveis podem aparecer, mas credenciais nunca são incluídas.
-Consulte o [guia completo do RadIA Doctor](doctor.md) para interpretar cada verificação.
+Consulte o [guia completo do RadIA Doctor](doctor.pt-BR.md) para interpretar cada verificação.
 
 ## Customização e Backups de Comandos
 
@@ -98,14 +98,14 @@ Os comandos da família `/agent`, além de `/terminal`, `/settings`, `/extension
 `/doctor`, `/status`, `/scope`, `/tools`,
 `/tool`, `/revoke-tools` e
 `/extensions reload`, são
-internos e não podem ser substituídos por templates. Consulte o [Manual Completo do RadIA](../guides/user_manual.md) para
+internos e não podem ser substituídos por templates. Consulte o [Manual Completo do RadIA](../guides/user_manual.pt-BR.md) para
 exemplos.
 
-Consulte [Configurações por projeto, sessão e solicitação](../guides/hierarchical_settings.md) para a
+Consulte [Configurações por projeto, sessão e solicitação](../guides/hierarchical_settings.pt-BR.md) para a
 precedência completa, os campos aceitos, a persistência e os exemplos de recuperação.
 
 Extensões declarativas podem acrescentar comandos próprios sem recompilar ou reiniciar a IDE.
-Consulte [Extensões declarativas](../guides/declarative_extensions.md).
+Consulte [Extensões declarativas](../guides/declarative_extensions.pt-BR.md).
 
 Os demais comandos são fornecidos pelos templates instalados. Como esses templates podem ser
 editados, restaurados, importados ou removidos, digitar `/` no chat é a fonte de verdade para a

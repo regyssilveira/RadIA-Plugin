@@ -3,7 +3,7 @@
 Documentação é parte do produto e deve permanecer correta, encontrável e verificável.
 
 Todo documento Markdown mantido em `docs` deve possuir duas versões completas e equivalentes: o
-arquivo-base em português do Brasil e o arquivo correspondente com sufixo `.en.md` em inglês.
+arquivo-base em inglês e o arquivo correspondente com sufixo `.pt-BR.md` em português do Brasil.
 
 ## Regra obrigatória
 
@@ -26,9 +26,9 @@ quando não existe goal ativo.
 
 ## Fonte única e navegação
 
-- `docs/README.md` é a central de navegação por tarefa.
+- `docs/README.pt-BR.md` é a central de navegação por tarefa.
 - `docs/getting-started/` contém instalação e primeiros passos.
-- `docs/guides/` contém fluxos orientados a tarefas; `user_manual.md` é o roteiro completo de uso.
+- `docs/guides/` contém fluxos orientados a tarefas; `user_manual.pt-BR.md` é o roteiro completo de uso.
 - `docs/reference/` contém fontes autoritativas, incluindo configurações, ferramentas e comandos.
 - `docs/development/` contém arquitetura, contribuição e processo de release.
 - `docs/project/` contém somente roadmap futuro e backlog aberto.
@@ -60,3 +60,10 @@ Antes do commit, execute `npm run test:docs`. Mudanças na interface também dev
 web e Delphi correspondentes. Links quebrados, mojibake, versões obsoletas e opções sem referência
 central são defeitos de produto.
 
+## Idioma padrão e traduções
+
+O inglês é o padrão do README, documentação, instruções dos agentes e descrição no GitHub.
+Leitores em português usam os arquivos `.pt-BR.md`, acessíveis pelo README e pela central de tarefas.
+Ao renomear documentos, atualize links locais, ajuda integrada, geradores, empacotamento e testes
+documentais no mesmo trabalho. Preserve o conteúdo completo em português. A preferência explícita
+de idioma do usuário prevalece nas conversas; agradecimentos seguem o idioma do autor.

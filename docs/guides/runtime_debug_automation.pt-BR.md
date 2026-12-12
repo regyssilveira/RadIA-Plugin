@@ -139,8 +139,8 @@ O plano aparece antes da primeira execução. Cada tool com risco mantém seu pr
 | Correção | `PreparePatch`, `ApplyPatch`, `RevertPatch` |
 | Regressão | `PrepareRuntimeRegression`, `SaveRuntimeRegression`, `ListRuntimeRegressions`, `PrepareSavedRuntimeScenario` |
 
-Consulte [O que faz e quando usar cada ferramenta](../reference/internal_tools_reference.md) para os contratos
-operacionais e [Catálogo gerado](../reference/runtime_tool_catalog.md) para a lista registrada na build.
+Consulte [O que faz e quando usar cada ferramenta](../reference/internal_tools_reference.pt-BR.md) para os contratos
+operacionais e [Catálogo gerado](../reference/runtime_tool_catalog.pt-BR.md) para a lista registrada na build.
 
 ## Cenários e seletores
 

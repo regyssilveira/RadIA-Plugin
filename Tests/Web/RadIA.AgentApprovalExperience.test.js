@@ -4,7 +4,7 @@ const test = require('node:test');
 
 const presenter = fs.readFileSync('Source/UI/RadIA.UI.ChatPresenter.pas', 'utf8');
 const chatScript = fs.readFileSync('Source/UI/Web/chat.js', 'utf8');
-const readme = fs.readFileSync('README.md', 'utf8');
+const readme = fs.readFileSync('README.pt-BR.md', 'utf8');
 
 test('awaiting approval keeps the actionable agent card visible', () => {
   assert.match(

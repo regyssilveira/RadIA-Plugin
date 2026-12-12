@@ -1,6 +1,6 @@
 # Guia de Configuração: GitHub Copilot no Rad IA via Proxy Local (Fase 1)
 
-Este guia orienta como utilizar sua assinatura corporativa ou pessoal do **GitHub Copilot** (e outros assistentes de IA baseados em nuvem) dentro do **Rad IA** sem a necessidade de implementar fluxos de autenticação complexos de forma nativa. 
+Este guia orienta como utilizar sua assinatura corporativa ou pessoal do **GitHub Copilot** (e outros assistentes de IA baseados em nuvem) dentro do **Rad IA** sem a necessidade de implementar fluxos de autenticação complexos de forma nativa.
 
 Utilizando a nova funcionalidade de **Provedores Dinâmicos via JSON** (introduzida na versão `v0.0.6`), podemos integrar o Rad IA a um serviço de proxy local compatível com a API da OpenAI.
 
@@ -11,10 +11,10 @@ Utilizando a nova funcionalidade de **Provedores Dinâmicos via JSON** (introduz
 O fluxo consiste em executar um serviço intermediário leve na sua própria máquina de desenvolvimento. Esse serviço cuida da autenticação (OAuth) segura com o GitHub e converte o tráfego da API interna do Copilot para o formato padrão da OpenAI:
 
 ```
-[ Rad IA (Delphi IDE) ] 
+[ Rad IA (Delphi IDE) ]
        │  (Chamada padrão OpenAI)
        ▼
-[ Proxy Local (Porta 8080) ] 
+[ Proxy Local (Porta 8080) ]
        │  (Autenticação e Proxy de Headers)
        ▼
 [ Servidores do GitHub Copilot (Nuvem) ]

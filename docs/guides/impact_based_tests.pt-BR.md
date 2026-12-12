@@ -56,4 +56,4 @@ Use a seleção por impacto para feedback rápido após mudanças localizadas. U
 filtros quando quiser solicitar explicitamente toda a suíte. Em qualquer release, o processo oficial
 executa as suítes completas no Delphi 12 e 13 e o conjunto E2E crítico. Use a regressão completa nas
 condições documentadas em
-[Matriz automatizada de testes de uso](../development/usage_test_matrix.md).
+[Matriz automatizada de testes de uso](../development/usage_test_matrix.pt-BR.md).

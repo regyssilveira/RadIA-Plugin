@@ -2,19 +2,19 @@
 
 Este é o catálogo central das opções exibidas em **Tools > Options > Rad IA**. Use `Ctrl+F` para
 procurar o texto de uma aba, campo ou botão exatamente como aparece na IDE. Para um roteiro inicial,
-consulte o [manual do usuário](../guides/user_manual.md); para problemas, consulte a
-[solução de problemas](../guides/troubleshooting_agentic_platform.md).
+consulte o [manual do usuário](../guides/user_manual.pt-BR.md); para problemas, consulte a
+[solução de problemas](../guides/troubleshooting_agentic_platform.pt-BR.md).
 
 O terminal acompanha o tema da IDE sem configuração adicional. Texto e fundo padrão mudam juntos;
-cores ANSI explícitas são preservadas. Veja [aparência do terminal](../guides/terminal.md#aparência-e-legibilidade).
+cores ANSI explícitas são preservadas. Veja [aparência do terminal](../guides/terminal.pt-BR.md#aparência-e-legibilidade).
 
 O chat mantém a página ao mover ou redimensionar a janela. Consulte
-[acoplamento do chat](../guides/user_guide_chat_sessions.md#acoplar-e-desacoplar-o-chat)
+[acoplamento do chat](../guides/user_guide_chat_sessions.pt-BR.md#acoplar-e-desacoplar-o-chat)
 para recuperação de conteúdo vazio e limites do estado em memória.
 
 
 O menu com ícone de cérebro no rodapé reúne **Provider**, **Model** e **Thinking**. Veja
-[como escolher o modelo](../guides/user_guide_chat_sessions.md#escolher-provedor-modelo-e-raciocínio).
+[como escolher o modelo](../guides/user_guide_chat_sessions.pt-BR.md#escolher-provedor-modelo-e-raciocínio).
 
 
 ## Como usar esta referência
@@ -271,8 +271,8 @@ recuperável. Use `/status mcp` para contagens sanitizadas e `/doctor` para a pr
 Cancelar ou recusar mantém o ambiente inalterado e deixa uma alternativa visível.
 
 Para requisitos, autenticação e limitações de WSL, consulte
-[Orquestração nativa e executores por CLI](../guides/cli_executors.md). Para formatos e descoberta, consulte
-[Integração MCP](../guides/mcp_integration_guide.md).
+[Orquestração nativa e executores por CLI](../guides/cli_executors.pt-BR.md). Para formatos e descoberta, consulte
+[Integração MCP](../guides/mcp_integration_guide.pt-BR.md).
 
 ## Configurações efetivas por escopo
 
@@ -285,7 +285,7 @@ ou da sessão; o caminho do projeto e segredos não são incluídos.
 
 Os mesmos controles estão disponíveis por `/scope`, e `/status settings` confere o resultado. A
 lista de modelos e a rota efetiva são atualizadas sem reiniciar o Delphi. Consulte
-[Configurações por projeto, sessão e solicitação](../guides/hierarchical_settings.md) para precedência,
+[Configurações por projeto, sessão e solicitação](../guides/hierarchical_settings.pt-BR.md) para precedência,
 formatos, persistência e recuperação.
 
 ## Memory Diagnostics
@@ -297,7 +297,7 @@ formatos, persistência e recuperação.
 | License confirmation | Antes de usar FastMM5 | Confirma que a cópia foi fornecida pelo usuário e permanece sob a licença própria. |
 | Validate installation | Depois de selecionar a raiz | Verifica layout e disponibilidade sem modificar o projeto ativo. |
 
-Consulte o [guia do diagnóstico de memória](../guides/fastmm5_diagnostic_session.md) antes da
+Consulte o [guia do diagnóstico de memória](../guides/fastmm5_diagnostic_session.pt-BR.md) antes da
 primeira sessão.
 
 ## System
@@ -324,9 +324,9 @@ temporárias; para tarefas pontuais, use a mensagem do chat ou um template.
 
 | Necessidade | Documento |
 |---|---|
-| Primeiros passos | [Manual do usuário](../guides/user_manual.md) |
-| Todas as capacidades | [Mapa de capacidades](capabilities.md) |
-| Ferramentas e consentimento | [Guia das ferramentas agentivas](../guides/user_guide_agentic_tools.md) |
-| Comandos do chat | [Comandos de barra](slash_commands.md) |
-| Configurações por projeto, sessão ou solicitação | [Configurações por escopo](../guides/hierarchical_settings.md) |
-| Erros e recuperação | [Solução de problemas](../guides/troubleshooting_agentic_platform.md) |
+| Primeiros passos | [Manual do usuário](../guides/user_manual.pt-BR.md) |
+| Todas as capacidades | [Mapa de capacidades](capabilities.pt-BR.md) |
+| Ferramentas e consentimento | [Guia das ferramentas agentivas](../guides/user_guide_agentic_tools.pt-BR.md) |
+| Comandos do chat | [Comandos de barra](slash_commands.pt-BR.md) |
+| Configurações por projeto, sessão ou solicitação | [Configurações por escopo](../guides/hierarchical_settings.pt-BR.md) |
+| Erros e recuperação | [Solução de problemas](../guides/troubleshooting_agentic_platform.pt-BR.md) |

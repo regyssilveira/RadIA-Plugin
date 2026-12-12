@@ -6,9 +6,9 @@ param(
 $ErrorActionPreference = "Stop"
 $repositoryRoot = Split-Path -Parent $PSScriptRoot
 $manifestPath = Join-Path $repositoryRoot "docs\reference\runtime_tools.json"
-$catalogPath = Join-Path $repositoryRoot "docs\reference\runtime_tool_catalog.md"
-$englishCatalogPath = Join-Path $repositoryRoot "docs\reference\runtime_tool_catalog.en.md"
-$referencePath = Join-Path $repositoryRoot "docs\reference\internal_tools_reference.md"
+$catalogPath = Join-Path $repositoryRoot "docs\reference\runtime_tool_catalog.pt-BR.md"
+$englishCatalogPath = Join-Path $repositoryRoot "docs\reference\runtime_tool_catalog.md"
+$referencePath = Join-Path $repositoryRoot "docs\reference\internal_tools_reference.pt-BR.md"
 $manifest = Get-Content -LiteralPath $manifestPath -Raw -Encoding utf8 |
     ConvertFrom-Json
 $seenTools = @{}
@@ -235,7 +235,7 @@ function New-CatalogLines {
         $lines.Add("")
         $lines.Add(
             "Esta lista contém somente as ferramentas internas registradas pelo pacote atual. " +
-            "Ideias de arquitetura e roadmap permanecem em ``tool_catalog.md``."
+            "Ideias de arquitetura e roadmap permanecem em ``tool_catalog.pt-BR.md``."
         )
     }
     $lines.Add("")

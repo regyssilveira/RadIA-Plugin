@@ -59,8 +59,8 @@ function markdownAnchors(fileName) {
 }
 
 const files = [
+  path.join(repositoryRoot, 'README.pt-BR.md'),
   path.join(repositoryRoot, 'README.md'),
-  path.join(repositoryRoot, 'README.en.md'),
   ...markdownFiles(documentationRoot)
 ];
 const mojibakePattern = /[\u00c3\u00c2\ufffd]|\u00e2[\u0080-\u00bf]/u;
@@ -106,58 +106,36 @@ test('documentation local links resolve to existing paths', () => {
 });
 
 test('tracked documentation has complete Portuguese and English pairs', () => {
-  const trackedMarkdown = childProcess.execFileSync(
-    'git',
-    ['ls-files', 'docs/*.md', 'docs/**/*.md'],
-    { cwd: repositoryRoot, encoding: 'utf8' }
-  ).trim().split(/\r?\n/u).filter(Boolean).filter(fileName => (
-    fs.existsSync(path.join(repositoryRoot, fileName))
-  ));
-  const trackedSet = new Set(trackedMarkdown);
-
-  trackedMarkdown.forEach(fileName => {
-    const counterpart = fileName.endsWith('.en.md')
-      ? fileName.replace(/\.en\.md$/u, '.md')
-      : fileName.replace(/\.md$/u, '.en.md');
-    assert.ok(
-      trackedSet.has(counterpart) || fs.existsSync(path.join(repositoryRoot, counterpart)),
-      `${fileName} is missing its language counterpart: ${counterpart}`
-    );
-  });
+  for (const fileName of markdownFiles(documentationRoot)) {
+    const counterpart = fileName.endsWith('.pt-BR.md')
+      ? fileName.replace(/\.pt-BR\.md$/u, '.md')
+      : fileName.replace(/\.md$/u, '.pt-BR.md');
+    assert.ok(fs.existsSync(counterpart), `${fileName} is missing ${counterpart}`);
+  }
 });
 
 test('English documentation links to English counterparts when available', () => {
   const intentionalPortugueseLinks = new Set([
-    'README.en.md->README.md',
-    'rtk_execution_plan.en.md->rtk_execution_plan.md'
+    'README.md->README.pt-BR.md',
+    'rtk_execution_plan.md->rtk_execution_plan.pt-BR.md'
   ]);
-
-  [path.join(repositoryRoot, 'README.en.md'), ...markdownFiles(documentationRoot)
-    .filter(fileName => fileName.endsWith('.en.md'))]
-    .forEach(fileName => {
-      const content = fs.readFileSync(fileName, 'utf8');
-      for (const match of content.matchAll(markdownLinkPattern)) {
-        const target = match.groups.target.trim().replace(/^<|>$/gu, '').split('#', 1)[0];
-        if (!target.endsWith('.md') || /^[a-z][a-z0-9+.-]*:/iu.test(target) ||
-            target.endsWith('.en.md')) {
-          continue;
-        }
-        const resolved = path.resolve(path.dirname(fileName), decodeURIComponent(target));
-        const englishCounterpart = resolved.replace(/\.md$/u, '.en.md');
-        if (!fs.existsSync(englishCounterpart)) {
-          continue;
-        }
-        const relativeSource = path.relative(documentationRoot, fileName).replaceAll('..\\', '');
-        const key = `${relativeSource}->${target}`
-          .replaceAll('\\', '/');
-        assert.ok(intentionalPortugueseLinks.has(key), `${key} should use its English counterpart`);
-      }
-    });
+  const englishFiles = [path.join(repositoryRoot, 'README.md'), ...markdownFiles(documentationRoot)
+    .filter(fileName => !fileName.endsWith('.pt-BR.md'))];
+  for (const fileName of englishFiles) {
+    const content = fs.readFileSync(fileName, 'utf8');
+    for (const match of content.matchAll(markdownLinkPattern)) {
+      const target = match.groups.target.trim().replace(/^<|>$/gu, '').split('#', 1)[0];
+      if (!target.endsWith('.pt-BR.md') || /^[a-z][a-z0-9+.-]*:/iu.test(target)) continue;
+      const relativeSource = path.relative(documentationRoot, fileName).replaceAll('..\\', '');
+      const key = `${relativeSource}->${target}`.replaceAll('\\', '/');
+      assert.ok(intentionalPortugueseLinks.has(key), `${key} should use its English counterpart`);
+    }
+  }
 });
 
 test('every built-in tool has an operational description and activation guidance', () => {
   const manifestPath = documentationPath('runtime_tools.json');
-  const referencePath = documentationPath('internal_tools_reference.md');
+  const referencePath = documentationPath('internal_tools_reference.pt-BR.md');
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
   const reference = fs.readFileSync(referencePath, 'utf8');
   const documentedTools = new Map();
@@ -189,12 +167,12 @@ test('generated runtime tool catalogs describe every tool in both languages', ()
   const toolNames = manifest.groups.flatMap(group => group.tools);
   const catalogs = [
     {
-      path: documentationPath('runtime_tool_catalog.md'),
+      path: documentationPath('runtime_tool_catalog.pt-BR.md'),
       header: '| Ferramenta | O que faz | Unit de origem |',
       forbiddenHeading: '# RadIA built-in tool catalog'
     },
     {
-      path: documentationPath('runtime_tool_catalog.en.md'),
+      path: documentationPath('runtime_tool_catalog.md'),
       header: '| Tool | Purpose | Source unit |',
       forbiddenHeading: '# Catálogo de ferramentas internas do RadIA'
     }
@@ -216,12 +194,12 @@ test('generated runtime tool catalogs describe every tool in both languages', ()
 
 test('diagnostic commands are discoverable and clearly separated', () => {
   const commands = fs.readFileSync(
-    documentationPath('slash_commands.md'),
+    documentationPath('slash_commands.pt-BR.md'),
     'utf8'
   );
-  const hub = fs.readFileSync(documentationPath('README.md'), 'utf8');
+  const hub = fs.readFileSync(documentationPath('README.pt-BR.md'), 'utf8');
   const englishHub = fs.readFileSync(
-    documentationPath('README.en.md'),
+    documentationPath('README.md'),
     'utf8'
   );
 
@@ -231,10 +209,10 @@ test('diagnostic commands are discoverable and clearly separated', () => {
   assert.match(commands, /`\/health`/u);
   assert.match(commands, /`\/tools`/u);
   assert.match(commands, /credenciais nunca são incluídas/u);
-  assert.match(hub, /slash_commands\.md#qual-diagnóstico-usar/u);
+  assert.match(hub, /slash_commands\.pt-BR\.md#qual-diagnóstico-usar/u);
   assert.match(
     englishHub,
-    /slash_commands\.en\.md#which-diagnostic-command-to-use/u
+    /slash_commands\.md#which-diagnostic-command-to-use/u
   );
 });
 
@@ -252,7 +230,7 @@ test('tracked documentation uses portable repository-relative links', () => {
 test('tracked textual documentation contains no competitor product references', () => {
   const trackedMarkdown = childProcess.execFileSync(
     'git',
-    ['ls-files', 'README.md', 'README.en.md', 'docs/*.md', 'docs/**/*.md'],
+    ['ls-files', 'README.pt-BR.md', 'README.md', 'docs/*.md', 'docs/**/*.md'],
     { cwd: repositoryRoot, encoding: 'utf8' }
   ).trim().split(/\r?\n/u).filter(Boolean).filter(fileName => (
     fs.existsSync(path.join(repositoryRoot, fileName))
@@ -266,8 +244,8 @@ test('tracked textual documentation contains no competitor product references', 
 });
 
 test('every native slash command is explained in both command guides', () => {
-  const portuguese = fs.readFileSync(documentationPath('slash_commands.md'), 'utf8');
-  const english = fs.readFileSync(documentationPath('slash_commands.en.md'), 'utf8');
+  const portuguese = fs.readFileSync(documentationPath('slash_commands.pt-BR.md'), 'utf8');
+  const english = fs.readFileSync(documentationPath('slash_commands.md'), 'utf8');
   const nativeCommands = [
     '/agent', '/agent run', '/agent plan', '/agent replay', '/agent pause', '/agent resume',
     '/agent cancel', '/agent history', '/help', '/terminal', '/settings', '/extensions',
@@ -279,25 +257,25 @@ test('every native slash command is explained in both command guides', () => {
   nativeCommands.forEach(command => {
     const escapedCommand = command.replaceAll(/[.*+?^${}()|[\]\\]/gu, '\\$&');
     const pattern = new RegExp('`' + escapedCommand + '(?:[ `])', 'u');
-    assert.match(portuguese, pattern, `slash_commands.md: ${command}`);
-    assert.match(english, pattern, `slash_commands.en.md: ${command}`);
+    assert.match(portuguese, pattern, `slash_commands.pt-BR.md: ${command}`);
+    assert.match(english, pattern, `slash_commands.md: ${command}`);
   });
 });
 
 test('scoped execution settings document precedence, safety, UI, and recovery', () => {
   const portuguese = fs.readFileSync(
-    documentationPath('hierarchical_settings.md'),
+    documentationPath('hierarchical_settings.pt-BR.md'),
     'utf8'
   );
   const english = fs.readFileSync(
-    documentationPath('hierarchical_settings.en.md'),
+    documentationPath('hierarchical_settings.md'),
     'utf8'
   );
   const commands = fs.readFileSync(
-    documentationPath('slash_commands.md'),
+    documentationPath('slash_commands.pt-BR.md'),
     'utf8'
   );
-  const hub = fs.readFileSync(documentationPath('README.md'), 'utf8');
+  const hub = fs.readFileSync(documentationPath('README.pt-BR.md'), 'utf8');
 
   assert.match(portuguese, /próxima solicitação;[\s\S]*sessão de chat atual;[\s\S]*projeto ativo/u);
   assert.match(portuguese, /Settings > Scope/u);
@@ -310,16 +288,16 @@ test('scoped execution settings document precedence, safety, UI, and recovery', 
   assert.match(english, /Next-request overrides remain only in memory/u);
   assert.match(commands, /`\/scope <nível> inherit <campo>`/u);
   assert.match(commands, /`\/status settings`/u);
-  assert.match(hub, /hierarchical_settings\.md/u);
+  assert.match(hub, /hierarchical_settings\.pt-BR\.md/u);
 });
 
 test('inline completion documents dedicated FIM, fallback, and diagnostics', () => {
   const portuguese = fs.readFileSync(
-    documentationPath('inline_completion.md'),
+    documentationPath('inline_completion.pt-BR.md'),
     'utf8'
   );
   const english = fs.readFileSync(
-    documentationPath('inline_completion.en.md'),
+    documentationPath('inline_completion.md'),
     'utf8'
   );
   [portuguese, english].forEach(document => {
@@ -368,11 +346,11 @@ test('inline completion smoke proves acceptance, one undo, and clean rejection',
 
 test('block review documents every decision surface and real gutter evidence', () => {
   const portuguese = fs.readFileSync(
-    documentationPath('block_reviews.md'),
+    documentationPath('block_reviews.pt-BR.md'),
     'utf8'
   );
   const english = fs.readFileSync(
-    documentationPath('block_reviews.en.md'),
+    documentationPath('block_reviews.md'),
     'utf8'
   );
   const smoke = fs.readFileSync(
@@ -402,14 +380,14 @@ test('block review documents every decision surface and real gutter evidence', (
 });
 
 test('primary documentation entry points expose task-oriented navigation', () => {
-  const rootReadme = fs.readFileSync(path.join(repositoryRoot, 'README.md'), 'utf8');
-  const documentationHub = fs.readFileSync(documentationPath('README.md'), 'utf8');
+  const rootReadme = fs.readFileSync(path.join(repositoryRoot, 'README.pt-BR.md'), 'utf8');
+  const documentationHub = fs.readFileSync(documentationPath('README.pt-BR.md'), 'utf8');
 
-  assert.match(rootReadme, /docs\/README\.md/u);
+  assert.match(rootReadme, /docs\/README\.pt-BR\.md/u);
   ['## Usar o RadIA', '## Consultar', '## Desenvolver e contribuir'].forEach(heading => {
     assert.ok(documentationHub.includes(heading), heading);
   });
-  assert.ok(documentationHub.includes('project/README.md'));
+  assert.ok(documentationHub.includes('project/README.pt-BR.md'));
 });
 
 test('every operational guide is reachable from a documentation hub', () => {
@@ -439,7 +417,7 @@ test('every operational guide is reachable from a documentation hub', () => {
   });
 
   const reachable = new Set();
-  const pending = ['docs/README.md', 'docs/README.en.md'];
+  const pending = ['docs/README.pt-BR.md', 'docs/README.md'];
   while (pending.length > 0) {
     const fileName = pending.shift();
     if (reachable.has(fileName)) continue;
@@ -476,8 +454,8 @@ test('leadership closure gate requires current integrated runtime evidence', () 
 
 test('user-facing documentation is not organized by release', () => {
   const hubs = [
-    documentationPath('README.md'),
-    documentationPath('README.en.md')
+    documentationPath('README.pt-BR.md'),
+    documentationPath('README.md')
   ];
   hubs.forEach(fileName => {
     const content = fs.readFileSync(fileName, 'utf8');
@@ -501,7 +479,7 @@ test('tracked docs exclude release history and operational evidence', () => {
     assert.doesNotMatch(fileName, operationalName, fileName);
     const relative = path.relative(documentationRoot, path.join(repositoryRoot, fileName));
     if (!relative.includes(path.sep) && fileName.endsWith('.md')) {
-      assert.match(fileName, /docs\/README(?:\.en)?\.md$/u, fileName);
+      assert.match(fileName, /docs\/README(?:\.pt-BR)?\.md$/u, fileName);
     }
   });
 
@@ -509,7 +487,7 @@ test('tracked docs exclude release history and operational evidence', () => {
     .filter(entry => entry.isFile())
     .map(entry => entry.name)
     .sort();
-  assert.deepEqual(rootFiles, ['README.en.md', 'README.md']);
+  assert.deepEqual(rootFiles, ['README.md', 'README.pt-BR.md']);
 
   markdownFiles(documentationRoot).forEach(fileName => {
     assert.doesNotMatch(
@@ -522,10 +500,10 @@ test('tracked docs exclude release history and operational evidence', () => {
 
 test('operational release guides do not pin obsolete artifact names', () => {
   const operationalGuides = [
+    documentationPath('install_config.pt-BR.md'),
+    documentationPath('visual_installer.pt-BR.md'),
     documentationPath('install_config.md'),
-    documentationPath('visual_installer.md'),
-    documentationPath('install_config.en.md'),
-    documentationPath('visual_installer.en.md')
+    documentationPath('visual_installer.md')
   ];
 
   operationalGuides.forEach(fileName => {
@@ -540,11 +518,11 @@ test('operational release guides do not pin obsolete artifact names', () => {
 
 test('end-user installation guidance prioritizes the visual installer', () => {
   const portugueseGuide = fs.readFileSync(
-    documentationPath('install_config.md'),
+    documentationPath('install_config.pt-BR.md'),
     'utf8'
   );
   const englishGuide = fs.readFileSync(
-    documentationPath('install_config.en.md'),
+    documentationPath('install_config.md'),
     'utf8'
   );
 
@@ -559,10 +537,10 @@ test('end-user installation guidance prioritizes the visual installer', () => {
 });
 
 test('documentation hubs expose the settings map and security guidance', () => {
-  const portugueseHub = fs.readFileSync(documentationPath('README.md'), 'utf8');
-  const englishHub = fs.readFileSync(documentationPath('README.en.md'), 'utf8');
-  const portugueseManual = fs.readFileSync(documentationPath('user_manual.md'), 'utf8');
-  const englishManual = fs.readFileSync(documentationPath('user_manual.en.md'), 'utf8');
+  const portugueseHub = fs.readFileSync(documentationPath('README.pt-BR.md'), 'utf8');
+  const englishHub = fs.readFileSync(documentationPath('README.md'), 'utf8');
+  const portugueseManual = fs.readFileSync(documentationPath('user_manual.pt-BR.md'), 'utf8');
+  const englishManual = fs.readFileSync(documentationPath('user_manual.md'), 'utf8');
   const settings = [
     'Providers',
     'System',
@@ -575,14 +553,14 @@ test('documentation hubs expose the settings map and security guidance', () => {
     'Memory Diagnostics'
   ];
 
-  assert.match(portugueseHub, /user_manual\.md#24-mapa-das-configurações/u);
-  assert.match(englishHub, /user_manual\.en\.md#21-settings-map/u);
+  assert.match(portugueseHub, /user_manual\.pt-BR\.md#24-mapa-das-configurações/u);
+  assert.match(englishHub, /user_manual\.md#21-settings-map/u);
   settings.forEach(setting => {
     assert.ok(portugueseManual.includes(setting), `Portuguese manual is missing ${setting}`);
     assert.ok(englishManual.includes(setting), `English manual is missing ${setting}`);
   });
-  assert.match(portugueseManual, /tool_security_model\.md/u);
-  assert.match(englishManual, /tool_security_model\.en\.md/u);
+  assert.match(portugueseManual, /tool_security_model\.pt-BR\.md/u);
+  assert.match(englishManual, /tool_security_model\.md/u);
 });
 
 test('current release gates use the generated catalog size', () => {
@@ -590,17 +568,17 @@ test('current release gates use the generated catalog size', () => {
     fs.readFileSync(documentationPath('runtime_tools.json'), 'utf8')
   );
   const toolCount = manifest.groups.flatMap(group => group.tools).length;
-  const portuguese = fs.readFileSync(documentationPath('release_process.md'), 'utf8');
-  const english = fs.readFileSync(documentationPath('release_process.en.md'), 'utf8');
+  const portuguese = fs.readFileSync(documentationPath('release_process.pt-BR.md'), 'utf8');
+  const english = fs.readFileSync(documentationPath('release_process.md'), 'utf8');
   const currentDocuments = [
+    'capabilities.pt-BR.md',
     'capabilities.md',
-    'capabilities.en.md',
+    'internal_tools_reference.pt-BR.md',
     'internal_tools_reference.md',
-    'internal_tools_reference.en.md',
+    'terminal.pt-BR.md',
     'terminal.md',
-    'terminal.en.md',
-    'user_manual.md',
-    'user_manual.en.md'
+    'user_manual.pt-BR.md',
+    'user_manual.md'
   ];
 
   assert.match(portuguese, /Update-RadIA\.RuntimeToolCatalog\.ps1/u);
@@ -618,9 +596,9 @@ test('current release gates use the generated catalog size', () => {
 });
 
 test('release documents bounded, targeted, and regression gates', () => {
-  const portuguese = fs.readFileSync(documentationPath('release_process.md'), 'utf8');
-  const english = fs.readFileSync(documentationPath('release_process.en.md'), 'utf8');
-  const usageMatrix = fs.readFileSync(documentationPath('usage_test_matrix.md'), 'utf8');
+  const portuguese = fs.readFileSync(documentationPath('release_process.pt-BR.md'), 'utf8');
+  const english = fs.readFileSync(documentationPath('release_process.md'), 'utf8');
+  const usageMatrix = fs.readFileSync(documentationPath('usage_test_matrix.pt-BR.md'), 'utf8');
   const releaseRunner = fs.readFileSync(
     path.join(repositoryRoot, 'scripts', 'Test-RadIA.ReleaseUsage.ps1'),
     'utf8'
@@ -642,11 +620,11 @@ test('release metadata and operational protocols follow the package version', ()
   const escapedVersion = packageVersion.replaceAll('.', '\\.');
   const project = fs.readFileSync(path.join(repositoryRoot, 'RadIA.dproj'), 'utf8');
   const mcpPortuguese = fs.readFileSync(
-    documentationPath('mcp_integration_guide.md'),
+    documentationPath('mcp_integration_guide.pt-BR.md'),
     'utf8'
   );
   const mcpEnglish = fs.readFileSync(
-    documentationPath('mcp_integration_guide.en.md'),
+    documentationPath('mcp_integration_guide.md'),
     'utf8'
   );
   const sonarProject = fs.readFileSync(
@@ -654,23 +632,23 @@ test('release metadata and operational protocols follow the package version', ()
     'utf8'
   );
   const manualEnglish = fs.readFileSync(
-    documentationPath('user_manual.en.md'),
+    documentationPath('user_manual.md'),
     'utf8'
   );
   const installerPortuguese = fs.readFileSync(
-    documentationPath('visual_installer.md'),
+    documentationPath('visual_installer.pt-BR.md'),
     'utf8'
   );
   const installerEnglish = fs.readFileSync(
-    documentationPath('visual_installer.en.md'),
+    documentationPath('visual_installer.md'),
     'utf8'
   );
   const releasePortuguese = fs.readFileSync(
-    documentationPath('release_process.md'),
+    documentationPath('release_process.pt-BR.md'),
     'utf8'
   );
   const releaseEnglish = fs.readFileSync(
-    documentationPath('release_process.en.md'),
+    documentationPath('release_process.md'),
     'utf8'
   );
 
@@ -696,10 +674,10 @@ test('current entry points use the generated tool count and complete task naviga
     fs.readFileSync(documentationPath('runtime_tools.json'), 'utf8')
   );
   const toolCount = manifest.groups.flatMap(group => group.tools).length;
-  const portugueseReadme = fs.readFileSync(path.join(repositoryRoot, 'README.md'), 'utf8');
-  const englishReadme = fs.readFileSync(path.join(repositoryRoot, 'README.en.md'), 'utf8');
-  const portugueseHub = fs.readFileSync(documentationPath('README.md'), 'utf8');
-  const englishHub = fs.readFileSync(documentationPath('README.en.md'), 'utf8');
+  const portugueseReadme = fs.readFileSync(path.join(repositoryRoot, 'README.pt-BR.md'), 'utf8');
+  const englishReadme = fs.readFileSync(path.join(repositoryRoot, 'README.md'), 'utf8');
+  const portugueseHub = fs.readFileSync(documentationPath('README.pt-BR.md'), 'utf8');
+  const englishHub = fs.readFileSync(documentationPath('README.md'), 'utf8');
 
   assert.ok(portugueseReadme.includes(`Catálogo das ${toolCount} ferramentas`));
   assert.ok(englishReadme.includes(`${toolCount}-tool runtime catalog`));
@@ -728,8 +706,8 @@ test('documented model fallbacks stay synchronized with source constants', () =>
     path.join(repositoryRoot, 'Source', 'Core', 'RadIA.Core.Types.pas'),
     'utf8'
   );
-  const portuguese = fs.readFileSync(documentationPath('settings_reference.md'), 'utf8');
-  const english = fs.readFileSync(documentationPath('settings_reference.en.md'), 'utf8');
+  const portuguese = fs.readFileSync(documentationPath('settings_reference.pt-BR.md'), 'utf8');
+  const english = fs.readFileSync(documentationPath('settings_reference.md'), 'utf8');
   const fallbackModels = [...modelTypes.matchAll(/MODEL_[A-Z0-9_]+\s*=\s*'([^']+)'/gu)]
     .map(match => match[1]);
 
@@ -741,8 +719,8 @@ test('documented model fallbacks stay synchronized with source constants', () =>
 });
 
 test('feature catalog exposes every current experience-expansion milestone', () => {
-  const portuguese = fs.readFileSync(documentationPath('features.md'), 'utf8');
-  const english = fs.readFileSync(documentationPath('features.en.md'), 'utf8');
+  const portuguese = fs.readFileSync(documentationPath('features.pt-BR.md'), 'utf8');
+  const english = fs.readFileSync(documentationPath('features.md'), 'utf8');
   const portugueseFeatures = [
     'Fila de Continuações', 'Alternativas de Ghost Text', 'Recursos Declarativos Empacotados',
     'Captura Visual Runtime', 'Consentimento Central entre Superfícies', 'Terminal Unicode e TUI'
@@ -757,8 +735,8 @@ test('feature catalog exposes every current experience-expansion milestone', () 
 });
 
 test('current backlog contains only open work', () => {
-  const portuguese = fs.readFileSync(documentationPath('backlog.md'), 'utf8');
-  const english = fs.readFileSync(documentationPath('backlog.en.md'), 'utf8');
+  const portuguese = fs.readFileSync(documentationPath('backlog.pt-BR.md'), 'utf8');
+  const english = fs.readFileSync(documentationPath('backlog.md'), 'utf8');
   assert.doesNotMatch(portuguese, /\| Integrar o índice semântico \|/u);
   assert.doesNotMatch(english, /\| Integrate the semantic index \|/u);
   assert.doesNotMatch(portuguese, /\| Completar membros ausentes \|/u);
@@ -774,12 +752,12 @@ test('current backlog contains only open work', () => {
 });
 
 test('revalidated backlog items cannot disappear during documentation cleanup', () => {
-  const portuguese = fs.readFileSync(documentationPath('backlog.md'), 'utf8');
-  const english = fs.readFileSync(documentationPath('backlog.en.md'), 'utf8');
-  const portugueseFeatures = fs.readFileSync(documentationPath('features.md'), 'utf8');
-  const englishFeatures = fs.readFileSync(documentationPath('features.en.md'), 'utf8');
-  const portuguesePolicy = fs.readFileSync(documentationPath('documentation_policy.md'), 'utf8');
-  const englishPolicy = fs.readFileSync(documentationPath('documentation_policy.en.md'), 'utf8');
+  const portuguese = fs.readFileSync(documentationPath('backlog.pt-BR.md'), 'utf8');
+  const english = fs.readFileSync(documentationPath('backlog.md'), 'utf8');
+  const portugueseFeatures = fs.readFileSync(documentationPath('features.pt-BR.md'), 'utf8');
+  const englishFeatures = fs.readFileSync(documentationPath('features.md'), 'utf8');
+  const portuguesePolicy = fs.readFileSync(documentationPath('documentation_policy.pt-BR.md'), 'utf8');
+  const englishPolicy = fs.readFileSync(documentationPath('documentation_policy.md'), 'utf8');
   const portugueseItems = [
     'Revisão automática ao salvar',
     'Clean Uses',
@@ -860,8 +838,8 @@ test('semantic consumers share the index and keep bounded fallbacks', () => {
     path.join(repositoryRoot, 'Source', 'Core', 'RadIA.Core.DfmPasAudit.pas'),
     'utf8'
   );
-  const inlineGuide = fs.readFileSync(documentationPath('inline_completion.md'), 'utf8');
-  const dfmGuide = fs.readFileSync(documentationPath('dfm_pas_audit.md'), 'utf8');
+  const inlineGuide = fs.readFileSync(documentationPath('inline_completion.pt-BR.md'), 'utf8');
+  const dfmGuide = fs.readFileSync(documentationPath('dfm_pas_audit.pt-BR.md'), 'utf8');
 
   assert.match(coreCompletion, /TRadIAInlineSemanticContextEnricher\.Enrich/u);
   assert.doesNotMatch(otaCompletion, /IRadIASemanticQueryService/u);
@@ -873,19 +851,19 @@ test('semantic consumers share the index and keep bounded fallbacks', () => {
 
 test('declarative extensions document packaged resources end to end', () => {
   const portuguese = fs.readFileSync(
-    documentationPath('declarative_extensions.md'),
+    documentationPath('declarative_extensions.pt-BR.md'),
     'utf8'
   );
   const english = fs.readFileSync(
-    documentationPath('declarative_extensions.en.md'),
+    documentationPath('declarative_extensions.md'),
     'utf8'
   );
   const catalogPortuguese = fs.readFileSync(
-    documentationPath('extension_catalog.md'),
+    documentationPath('extension_catalog.pt-BR.md'),
     'utf8'
   );
   const catalogEnglish = fs.readFileSync(
-    documentationPath('extension_catalog.en.md'),
+    documentationPath('extension_catalog.md'),
     'utf8'
   );
   const packager = fs.readFileSync(
@@ -911,11 +889,11 @@ test('declarative extensions document packaged resources end to end', () => {
 
 test('runtime guide separates structured evidence from consented visual capture', () => {
   const portuguese = fs.readFileSync(
-    documentationPath('runtime_debug_automation.md'),
+    documentationPath('runtime_debug_automation.pt-BR.md'),
     'utf8'
   );
   const english = fs.readFileSync(
-    documentationPath('runtime_debug_automation.en.md'),
+    documentationPath('runtime_debug_automation.md'),
     'utf8'
   );
   [portuguese, english].forEach(document => {
@@ -931,11 +909,11 @@ test('runtime guide separates structured evidence from consented visual capture'
 
 test('central consent is documented and wired consistently across surfaces', () => {
   const securityPortuguese = fs.readFileSync(
-    documentationPath('tool_security_model.md'),
+    documentationPath('tool_security_model.pt-BR.md'),
     'utf8'
   );
   const securityEnglish = fs.readFileSync(
-    documentationPath('tool_security_model.en.md'),
+    documentationPath('tool_security_model.md'),
     'utf8'
   );
   const consentSource = fs.readFileSync(
@@ -960,11 +938,11 @@ test('central consent is documented and wired consistently across surfaces', () 
 
 test('every visible settings group has a detailed central reference', () => {
   const portugueseReference = fs.readFileSync(
-    documentationPath('settings_reference.md'),
+    documentationPath('settings_reference.pt-BR.md'),
     'utf8'
   );
   const englishReference = fs.readFileSync(
-    documentationPath('settings_reference.en.md'),
+    documentationPath('settings_reference.md'),
     'utf8'
   );
   const visibleOptions = [
@@ -1013,11 +991,11 @@ test('every visible settings group has a detailed central reference', () => {
 
 test('CLI and MCP guidance covers every recovery outcome', () => {
   const portugueseReference = fs.readFileSync(
-    documentationPath('settings_reference.md'),
+    documentationPath('settings_reference.pt-BR.md'),
     'utf8'
   );
   const englishReference = fs.readFileSync(
-    documentationPath('settings_reference.en.md'),
+    documentationPath('settings_reference.md'),
     'utf8'
   );
   const portugueseScenarios = [
@@ -1050,31 +1028,31 @@ test('CLI and MCP guidance covers every recovery outcome', () => {
 test('documentation maintenance is an explicit project rule', () => {
   const agentRules = fs.readFileSync(path.join(repositoryRoot, 'AGENTS.md'), 'utf8');
   const portuguesePolicy = fs.readFileSync(
-    documentationPath('documentation_policy.md'),
+    documentationPath('documentation_policy.pt-BR.md'),
     'utf8'
   );
   const englishPolicy = fs.readFileSync(
-    documentationPath('documentation_policy.en.md'),
+    documentationPath('documentation_policy.md'),
     'utf8'
   );
-  const portugueseHub = fs.readFileSync(documentationPath('README.md'), 'utf8');
-  const englishHub = fs.readFileSync(documentationPath('README.en.md'), 'utf8');
+  const portugueseHub = fs.readFileSync(documentationPath('README.pt-BR.md'), 'utf8');
+  const englishHub = fs.readFileSync(documentationPath('README.md'), 'utf8');
 
-  assert.match(agentRules, /Documentação como parte do produto/u);
+  assert.match(agentRules, /Documentation is part of the product/u);
   assert.match(portuguesePolicy, /Toda mudança que adicione, remova, renomeie/u);
   assert.match(portuguesePolicy, /Afirmações sobre o comportamento atual devem ser verificadas/u);
   assert.match(englishPolicy, /Claims about current behavior must be verified/u);
-  assert.match(portugueseHub, /settings_reference\.md/u);
-  assert.match(englishHub, /settings_reference\.en\.md/u);
+  assert.match(portugueseHub, /settings_reference\.pt-BR\.md/u);
+  assert.match(englishHub, /settings_reference\.md/u);
 });
 
 test('agent result compaction documents preservation and fallback', () => {
   const portuguese = fs.readFileSync(
-    documentationPath('agent_result_compaction.md'),
+    documentationPath('agent_result_compaction.pt-BR.md'),
     'utf8'
   );
   const english = fs.readFileSync(
-    documentationPath('agent_result_compaction.en.md'),
+    documentationPath('agent_result_compaction.md'),
     'utf8'
   );
 
@@ -1085,46 +1063,46 @@ test('agent result compaction documents preservation and fallback', () => {
 });
 
 test('terminal documentation defines Unicode, reflow, and TUI behavior', () => {
-  const portuguese = fs.readFileSync(documentationPath('terminal.md'), 'utf8');
-  const english = fs.readFileSync(documentationPath('terminal.en.md'), 'utf8');
-  const manual = fs.readFileSync(documentationPath('user_manual.en.md'), 'utf8');
-  const capabilities = fs.readFileSync(documentationPath('capabilities.en.md'), 'utf8');
+  const portuguese = fs.readFileSync(documentationPath('terminal.pt-BR.md'), 'utf8');
+  const english = fs.readFileSync(documentationPath('terminal.md'), 'utf8');
+  const manual = fs.readFileSync(documentationPath('user_manual.md'), 'utf8');
+  const capabilities = fs.readFileSync(documentationPath('capabilities.md'), 'utf8');
 
   ['UTF-8', 'CJK', 'emoji', 'reflow', 'ICH', 'DCH', 'ECH']
-    .forEach(term => assert.ok(portuguese.includes(term), `terminal.md is missing ${term}`));
+    .forEach(term => assert.ok(portuguese.includes(term), `terminal.pt-BR.md is missing ${term}`));
   ['streaming decoding', 'combining marks', 'reflow', 'TUI']
-    .forEach(term => assert.ok(english.includes(term), `terminal.en.md is missing ${term}`));
+    .forEach(term => assert.ok(english.includes(term), `terminal.md is missing ${term}`));
   assert.match(manual, /terminal reference/u);
   assert.match(capabilities, /CJK, emoji and combining-character widths/u);
 });
 
 test('terminal documentation defines direct input, drop, paste, and private metrics', () => {
-  const portuguese = fs.readFileSync(documentationPath('terminal.md'), 'utf8');
-  const english = fs.readFileSync(documentationPath('terminal.en.md'), 'utf8');
+  const portuguese = fs.readFileSync(documentationPath('terminal.pt-BR.md'), 'utf8');
+  const english = fs.readFileSync(documentationPath('terminal.md'), 'utf8');
 
   ['Direct input', 'drag and drop', 'Ctrl+V', '10 MB', 'nunca fazem parte']
-    .forEach(term => assert.ok(portuguese.includes(term), `terminal.md is missing ${term}`));
+    .forEach(term => assert.ok(portuguese.includes(term), `terminal.pt-BR.md is missing ${term}`));
   ['Direct input', 'drag and drop', 'Ctrl+V', '10 MB', 'never included']
-    .forEach(term => assert.ok(english.includes(term), `terminal.en.md is missing ${term}`));
+    .forEach(term => assert.ok(english.includes(term), `terminal.md is missing ${term}`));
 });
 
 test('semantic intelligence is public, reachable, and explicit about its boundaries', () => {
   const portuguese = fs.readFileSync(
-    documentationPath('semantic_intelligence.md'),
+    documentationPath('semantic_intelligence.pt-BR.md'),
     'utf8'
   );
   const english = fs.readFileSync(
-    documentationPath('semantic_intelligence.en.md'),
+    documentationPath('semantic_intelligence.md'),
     'utf8'
   );
-  const portugueseHub = fs.readFileSync(documentationPath('README.md'), 'utf8');
-  const englishHub = fs.readFileSync(documentationPath('README.en.md'), 'utf8');
+  const portugueseHub = fs.readFileSync(documentationPath('README.pt-BR.md'), 'utf8');
+  const englishHub = fs.readFileSync(documentationPath('README.md'), 'utf8');
   const portugueseCapabilities = fs.readFileSync(
-    documentationPath('capabilities.md'),
+    documentationPath('capabilities.pt-BR.md'),
     'utf8'
   );
   const englishCapabilities = fs.readFileSync(
-    documentationPath('capabilities.en.md'),
+    documentationPath('capabilities.md'),
     'utf8'
   );
 
@@ -1151,10 +1129,10 @@ test('semantic intelligence is public, reachable, and explicit about its boundar
   assert.match(english, /%APPDATA%\\RadIA\\Semantic/u);
   assert.match(portuguese, /esquema do cache/u);
   assert.match(english, /cache schema/u);
-  assert.match(portugueseHub, /semantic_intelligence\.md/u);
-  assert.match(englishHub, /semantic_intelligence\.en\.md/u);
-  assert.match(portugueseCapabilities, /semantic_intelligence\.md/u);
-  assert.match(englishCapabilities, /semantic_intelligence\.en\.md/u);
+  assert.match(portugueseHub, /semantic_intelligence\.pt-BR\.md/u);
+  assert.match(englishHub, /semantic_intelligence\.md/u);
+  assert.match(portugueseCapabilities, /semantic_intelligence\.pt-BR\.md/u);
+  assert.match(englishCapabilities, /semantic_intelligence\.md/u);
 });
 
 test('approved operational knowledge is bounded, redacted, reviewable, and project scoped', () => {
@@ -1163,11 +1141,11 @@ test('approved operational knowledge is bounded, redacted, reviewable, and proje
     'utf8'
   );
   const portuguese = fs.readFileSync(
-    documentationPath('user_guide_project_knowledge.md'),
+    documentationPath('user_guide_project_knowledge.pt-BR.md'),
     'utf8'
   );
   const english = fs.readFileSync(
-    documentationPath('user_guide_project_knowledge.en.md'),
+    documentationPath('user_guide_project_knowledge.md'),
     'utf8'
   );
 
@@ -1187,11 +1165,11 @@ test('approved operational knowledge is bounded, redacted, reviewable, and proje
 
 test('chat documentation explains the bounded follow-up queue', () => {
   const portuguese = fs.readFileSync(
-    documentationPath('user_guide_chat_sessions.md'),
+    documentationPath('user_guide_chat_sessions.pt-BR.md'),
     'utf8'
   );
   const english = fs.readFileSync(
-    documentationPath('user_guide_chat_sessions.en.md'),
+    documentationPath('user_guide_chat_sessions.md'),
     'utf8'
   );
 
@@ -1202,14 +1180,14 @@ test('chat documentation explains the bounded follow-up queue', () => {
 });
 
 test('source installation distinguishes build, test, and IDE registration', () => {
-  const portugueseReadme = fs.readFileSync(path.join(repositoryRoot, 'README.md'), 'utf8');
-  const englishReadme = fs.readFileSync(path.join(repositoryRoot, 'README.en.md'), 'utf8');
+  const portugueseReadme = fs.readFileSync(path.join(repositoryRoot, 'README.pt-BR.md'), 'utf8');
+  const englishReadme = fs.readFileSync(path.join(repositoryRoot, 'README.md'), 'utf8');
   const portugueseGuide = fs.readFileSync(
-    documentationPath('install_config.md'),
+    documentationPath('install_config.pt-BR.md'),
     'utf8'
   );
   const englishGuide = fs.readFileSync(
-    documentationPath('install_config.en.md'),
+    documentationPath('install_config.md'),
     'utf8'
   );
 
@@ -1237,15 +1215,15 @@ test('source installation deploys extension tooling and preserves shared Web ass
 });
 
 test('planning and update documentation follow the new separation', () => {
-  const portugueseHub = fs.readFileSync(documentationPath('README.md'), 'utf8');
-  const englishHub = fs.readFileSync(documentationPath('README.en.md'), 'utf8');
-  const portugueseProjectHub = fs.readFileSync(documentationPath('project', 'README.md'), 'utf8');
+  const portugueseHub = fs.readFileSync(documentationPath('README.pt-BR.md'), 'utf8');
+  const englishHub = fs.readFileSync(documentationPath('README.md'), 'utf8');
+  const portugueseProjectHub = fs.readFileSync(documentationPath('project', 'README.pt-BR.md'), 'utf8');
   const englishProjectHub = fs.readFileSync(
-    documentationPath('project', 'README.en.md'),
+    documentationPath('project', 'README.md'),
     'utf8'
   );
-  const portugueseBacklog = fs.readFileSync(documentationPath('backlog.md'), 'utf8');
-  const englishBacklog = fs.readFileSync(documentationPath('backlog.en.md'), 'utf8');
+  const portugueseBacklog = fs.readFileSync(documentationPath('backlog.pt-BR.md'), 'utf8');
+  const englishBacklog = fs.readFileSync(documentationPath('backlog.md'), 'utf8');
   const releaseWorkflow = fs.readFileSync(
     path.join(repositoryRoot, '.github', 'workflows', 'release.yml'),
     'utf8'
@@ -1288,27 +1266,27 @@ test('agent metrics documentation describes safe logging and unknown usage', () 
     'utf8'
   );
   const portugueseReference = fs.readFileSync(
-    documentationPath('reference', 'settings_reference.md'),
+    documentationPath('reference', 'settings_reference.pt-BR.md'),
     'utf8'
   );
   const englishReference = fs.readFileSync(
-    documentationPath('reference', 'settings_reference.en.md'),
+    documentationPath('reference', 'settings_reference.md'),
     'utf8'
   );
   const portugueseManual = fs.readFileSync(
-    documentationPath('guides', 'user_manual.md'),
+    documentationPath('guides', 'user_manual.pt-BR.md'),
     'utf8'
   );
   const englishManual = fs.readFileSync(
-    documentationPath('guides', 'user_manual.en.md'),
+    documentationPath('guides', 'user_manual.md'),
     'utf8'
   );
   const portugueseCompactionGuide = fs.readFileSync(
-    documentationPath('guides', 'agent_result_compaction.md'),
+    documentationPath('guides', 'agent_result_compaction.pt-BR.md'),
     'utf8'
   );
   const englishCompactionGuide = fs.readFileSync(
-    documentationPath('guides', 'agent_result_compaction.en.md'),
+    documentationPath('guides', 'agent_result_compaction.md'),
     'utf8'
   );
 
@@ -1353,7 +1331,7 @@ test('agent metrics documentation describes safe logging and unknown usage', () 
 
 
 test('response language and agent question routing are documented in both languages', () => {
-  for (const suffix of ['', '.en']) {
+  for (const suffix of ['.pt-BR', '']) {
     for (const name of ['reference/settings_reference', 'guides/user_manual']) {
       const content = fs.readFileSync(documentationPath(`${name}${suffix}.md`), 'utf8');
       for (const label of ['Preferred response language', 'Automatic', 'None', 'Inject Delphi version']) {
@@ -1368,7 +1346,7 @@ test('response language and agent question routing are documented in both langua
 
 
 test('terminal guides explain theme changes and explicit ANSI color boundaries', () => {
-  for (const suffix of ['', '.en']) {
+  for (const suffix of ['.pt-BR', '']) {
     const guide = fs.readFileSync(documentationPath(`guides/terminal${suffix}.md`), 'utf8');
     assert.match(guide, /ANSI/u);
     assert.match(guide, /seleção|selection/u);
@@ -1376,4 +1354,25 @@ test('terminal guides explain theme changes and explicit ANSI color boundaries',
     const reference = fs.readFileSync(documentationPath(`reference/settings_reference${suffix}.md`), 'utf8');
     assert.ok(reference.includes(`../guides/terminal${suffix}.md#`));
   }
+});
+
+
+test('English is the default while Portuguese documentation and author-language thanks remain available', () => {
+  const readme = fs.readFileSync('README.md', 'utf8');
+  const portugueseReadme = fs.readFileSync('README.pt-BR.md', 'utf8');
+  const rules = fs.readFileSync('agents.md', 'utf8');
+  const portugueseRules = fs.readFileSync('agents.pt-BR.md', 'utf8');
+  const policy = fs.readFileSync(documentationPath('development/documentation_policy.md'), 'utf8');
+  assert.match(readme, /AI assistant integrated into Delphi/u);
+  assert.match(readme, /README\.pt-BR\.md/u);
+  assert.match(portugueseReadme, /Assistente de IA integrado ao Delphi/u);
+  assert.match(portugueseReadme, /\[English\]\(README\.md\)/u);
+  assert.match(rules, /English \(en-US\).*by default/u);
+  assert.match(rules, /explicit user language preference/u);
+  assert.match(rules, /Confirm publication/u);
+  assert.match(rules, /before closing/u);
+  assert.match(portugueseRules, /antes de fechar/u);
+  assert.match(policy, /base file in English/u);
+  assert.match(policy, /\.pt-BR\.md/u);
+  assert.equal(fs.existsSync('README.en.md'), false);
 });

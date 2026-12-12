@@ -6,8 +6,8 @@ const chatScript = fs.readFileSync('Source/UI/Web/chat.js', 'utf8');
 const chatStyle = fs.readFileSync('Source/UI/Web/chat.css', 'utf8');
 const tools = fs.readFileSync('Source/Core/RadIA.Core.LocalDatabaseTools.pas', 'utf8');
 const service = fs.readFileSync('Source/Core/RadIA.Core.LocalDatabase.pas', 'utf8');
-const guide = fs.readFileSync('docs/guides/local_database.md', 'utf8');
-const englishGuide = fs.readFileSync('docs/guides/local_database.en.md', 'utf8');
+const guide = fs.readFileSync('docs/guides/local_database.pt-BR.md', 'utf8');
+const englishGuide = fs.readFileSync('docs/guides/local_database.md', 'utf8');
 
 test('local database tools remain workspace-local and read-only', () => {
   assert.match(tools, /InspectLocalSQLiteDatabase/u);

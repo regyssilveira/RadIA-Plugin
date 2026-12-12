@@ -38,7 +38,7 @@ da execução. Revise o arquivo, o SQL e o limite e escolha **Allow once** para 
 Se o banco estiver fora do workspace, mova uma cópia de trabalho para o projeto. Para mutações,
 servidores remotos ou migrações, use uma ferramenta dedicada fora desta jornada.
 
-Veja também [Ferramentas internas](../reference/internal_tools_reference.md) e
-[Modelo de segurança](../reference/tool_security_model.md).
+Veja também [Ferramentas internas](../reference/internal_tools_reference.pt-BR.md) e
+[Modelo de segurança](../reference/tool_security_model.pt-BR.md).
 
-Documentação em inglês: [Safe local database](local_database.en.md).
+Documentação em inglês: [Safe local database](local_database.md).

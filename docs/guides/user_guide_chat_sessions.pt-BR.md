@@ -1,7 +1,7 @@
 # Guia de Uso: Painel de Chat & Gerenciamento de Sessões
 
 > O chat também pode executar ferramentas estruturadas da IDE. Consulte o
-> [Guia das Ferramentas Agentivas](user_guide_agentic_tools.md) para consentimento, preview,
+> [Guia das Ferramentas Agentivas](user_guide_agentic_tools.pt-BR.md) para consentimento, preview,
 > cancelamento, auditoria e resultados.
 
 Este guia detalha o funcionamento da interface de chat do **Rad IA**, os atalhos de produtividade, o gerenciamento de múltiplas sessões e os fluxos de backup e customização de templates.
@@ -46,7 +46,7 @@ O Rad IA se acopla diretamente à barra lateral da IDE do Delphi, fornecendo um 
     plano antes que o Delphi descarregue o package. Nenhuma ação manual é necessária.
 
 Se as duas tentativas falharem, feche e reabra o painel. Consulte
-[Solução de problemas](troubleshooting_agentic_platform.md#painel-de-chat-e-webview2) antes de
+[Solução de problemas](troubleshooting_agentic_platform.pt-BR.md#painel-de-chat-e-webview2) antes de
 apagar qualquer cache.
 
 ---
@@ -96,7 +96,7 @@ Quando o chat usa um executor CLI externo, cada conversa do RadIA preserva separ
 identificador necessário para continuar aquela conversa no cliente. O compositor mostra
 **Session: Resume** quando existe um vínculo compatível e **Session: New** quando a próxima mensagem
 iniciará uma conversa externa nova. Use **New CLI session** ou `/cli new` para recomeçar sem apagar
-o histórico visível do RadIA. Consulte [Executores CLI](cli_executors.md) para limites e privacidade.
+o histórico visível do RadIA. Consulte [Executores CLI](cli_executors.pt-BR.md) para limites e privacidade.
 
 ### Jornada compartilhada com terminal e editor
 
@@ -104,7 +104,7 @@ Cada conversa pode manter uma identidade de jornada vinculada ao projeto ativo. 
 mostra **Link** ou **Detach**, e o compositor exibe o identificador abreviado. Ao trocar de conversa,
 o RadIA restaura a jornada correspondente sem copiar mensagens para o terminal ou para o editor.
 Use `/context`, `/context new`, `/context detach` e `/context switch <id>` para executar as mesmas
-ações pelo teclado. Consulte [Contexto compartilhado](shared_journey_context.md) para limites,
+ações pelo teclado. Consulte [Contexto compartilhado](shared_journey_context.pt-BR.md) para limites,
 privacidade e isolamento entre projetos.
 
 ---
@@ -150,4 +150,4 @@ Use **Settings > Scope** no compositor para aplicar provider, modelo, executor o
 conversa atual. A origem `session` confirma que a sessão está sobrescrevendo o projeto e o padrão
 global. Use **Inherit** para restaurar um campo ou **Restore all inheritance** para limpar a sessão.
 `/scope session ...` oferece o mesmo fluxo pelo teclado. Consulte
-[Configurações por projeto, sessão e solicitação](hierarchical_settings.md).
+[Configurações por projeto, sessão e solicitação](hierarchical_settings.pt-BR.md).

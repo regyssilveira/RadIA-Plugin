@@ -2,7 +2,7 @@
 
 O roadmap descreve direção, não histórico de versões. Entregas publicadas são documentadas no
 [GitHub Releases](https://github.com/regyssilveira/RadIA-Plugin/releases); trabalho executável fica
-no [backlog](backlog.md).
+no [backlog](backlog.pt-BR.md).
 
 ## Direção atual
 
@@ -14,7 +14,7 @@ critérios de aceitação verificáveis.
 ## Próximo ciclo
 
 Não há novo ciclo comprometido. A próxima iniciativa deverá ser planejada no
-[backlog](backlog.md) com resultado observável, segurança, testes e documentação definidos antes da
+[backlog](backlog.pt-BR.md) com resultado observável, segurança, testes e documentação definidos antes da
 implementação.
 
 Delphi 11, C++, Lazarus, marketplace, repositório público de extensões, troca do WebView e leitura de

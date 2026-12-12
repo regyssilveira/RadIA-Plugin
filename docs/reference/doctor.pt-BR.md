@@ -84,5 +84,5 @@ tokens, chaves, argumentos de servidores ou a saída bruta do comando de autenti
 | Diagnosticar o projeto aberto | `/health` |
 | Confirmar o catálogo desta IDE | `/tools` |
 
-Consulte também [Executores nativo e CLI](../guides/cli_executors.md), [Solução de problemas](../guides/troubleshooting_agentic_platform.md)
-e [Configurações](settings_reference.md).
+Consulte também [Executores nativo e CLI](../guides/cli_executors.pt-BR.md), [Solução de problemas](../guides/troubleshooting_agentic_platform.pt-BR.md)
+e [Configurações](settings_reference.pt-BR.md).

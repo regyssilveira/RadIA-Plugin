@@ -2,7 +2,7 @@
 
 > Gerado pelo manifesto do runtime e pela referência operacional. Não edite manualmente. Execute `scripts/Update-RadIA.RuntimeToolCatalog.ps1`.
 
-Esta lista contém somente as ferramentas internas registradas pelo pacote atual. Ideias de arquitetura e roadmap permanecem em `tool_catalog.md`.
+Esta lista contém somente as ferramentas internas registradas pelo pacote atual. Ideias de arquitetura e roadmap permanecem em `tool_catalog.pt-BR.md`.
 
 ## Workspace e editor
 

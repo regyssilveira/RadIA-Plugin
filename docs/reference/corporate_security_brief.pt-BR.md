@@ -49,5 +49,5 @@ agregado sanitizado.
 4. Defina retenção e descarte para auditoria, conhecimento, checkpoints e evidências.
 5. Valide consentimento, confinamento, redaction e resposta a incidentes.
 
-Veja [Modelo de segurança](tool_security_model.md), [Compliance](../development/compliance.md),
-[Executores CLI](../guides/cli_executors.md) e [Integração MCP](../guides/mcp_integration_guide.md).
+Veja [Modelo de segurança](tool_security_model.pt-BR.md), [Compliance](../development/compliance.pt-BR.md),
+[Executores CLI](../guides/cli_executors.pt-BR.md) e [Integração MCP](../guides/mcp_integration_guide.pt-BR.md).

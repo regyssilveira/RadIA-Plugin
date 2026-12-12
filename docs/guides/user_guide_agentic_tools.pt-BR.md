@@ -14,8 +14,8 @@ Use `/agent run <objetivo>` para iniciar o loop autônomo. Antes de qualquer too
 selecione **Approve plan**. O cartão vivo mostra estado, etapas, tokens e tempo e oferece Pause,
 Resume e Cancel; os mesmos controles existem como `/agent pause`, `/agent resume` e `/agent cancel`.
 
-Consulte o [catálogo de ferramentas](../development/tool_catalog.md) para nomes, parâmetros e níveis de risco.
-Para uma visão completa do produto, consulte o [Manual Completo do RadIA](user_manual.md).
+Consulte o [catálogo de ferramentas](../development/tool_catalog.pt-BR.md) para nomes, parâmetros e níveis de risco.
+Para uma visão completa do produto, consulte o [Manual Completo do RadIA](user_manual.pt-BR.md).
 
 ## Fluxo de uma operação
 
@@ -72,4 +72,4 @@ sanitizados antes da gravação. O arquivo registra ferramenta, decisão, escopo
 deve ser usado para armazenar secrets ou conteúdo integral desnecessário.
 
 Para detalhes de risco e confinamento, consulte o
-[modelo de segurança](../reference/tool_security_model.md).
+[modelo de segurança](../reference/tool_security_model.pt-BR.md).

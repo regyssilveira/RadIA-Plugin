@@ -50,5 +50,5 @@ projeto, correção de build, testes e diagnóstico. Perguntas educativas ou amb
 chat. Esses testes usam o classificador Pascal real nas suítes DUnitX de Delphi 12 e 13 e integram o
 gate crítico de release e a certificação completa de regressão.
 
-Consulte [Jornadas Delphi](../guides/user_guide_journeys.md) para os fluxos disponíveis e
-[Modelo de segurança](tool_security_model.md) para as proteções aplicadas após a confirmação.
+Consulte [Jornadas Delphi](../guides/user_guide_journeys.pt-BR.md) para os fluxos disponíveis e
+[Modelo de segurança](tool_security_model.pt-BR.md) para as proteções aplicadas após a confirmação.

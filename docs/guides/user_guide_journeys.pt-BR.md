@@ -27,7 +27,7 @@ O contexto é limitado a 4.000 caracteres e anexado ao objetivo estruturado. Ele
 regras de consentimento nem substitui a revisão do plano.
 
 O contrato completo da classificação local e suas proteções está em
-[Roteamento de intenção](../reference/intent_routing.md).
+[Roteamento de intenção](../reference/intent_routing.pt-BR.md).
 
 Cada receita possui quatro fases obrigatórias. Cada fase define o trabalho esperado e a evidência
 que deve aparecer na timeline. A execução também recebe critérios de conclusão; o agente não
@@ -123,7 +123,7 @@ faz push nem publica artefatos sem uma instrução explícita do usuário.
 - Use **migrate** para substituir tecnologia legada em lotes independentes e reversíveis.
 
 Para BDE, ADO e dbExpress, a jornada `migrate` usa o
-[fluxo dedicado de migração para FireDAC](legacy_data_migration.md): inventário, risco, preview por
+[fluxo dedicado de migração para FireDAC](legacy_data_migration.pt-BR.md): inventário, risco, preview por
 arquivo, build, testes e reversão obrigatória quando um gate falha. DEXT e decomposição de forms só
 entram no plano posterior à estabilização dos lotes FireDAC.
 - Use **release** antes de uma entrega para reunir gates técnicos e revisar o escopo do commit.

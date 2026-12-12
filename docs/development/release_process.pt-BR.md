@@ -6,11 +6,11 @@ não à documentação do produto.
 
 ## 1. Preparar
 
-1. Confirme que a branch de trabalho segue a [convenção de branches](branch_convention.md).
+1. Confirme que a branch de trabalho segue a [convenção de branches](branch_convention.pt-BR.md).
 2. Atualize a versão em `RadIA.rc`, `package.json` e no registro da OTA.
 3. Atualize somente documentação permanente afetada pela mudança.
-4. Mantenha o [backlog](../project/backlog.md) restrito ao trabalho aberto e o
-   [roadmap](../project/roadmap.md) restrito à direção futura.
+4. Mantenha o [backlog](../project/backlog.pt-BR.md) restrito ao trabalho aberto e o
+   [roadmap](../project/roadmap.pt-BR.md) restrito à direção futura.
 5. Gere novamente o catálogo de ferramentas:
 
 ```powershell
@@ -53,7 +53,7 @@ A certificação `regression` preserva todos os 49 fluxos nos alvos compatíveis
 Ela é obrigatória para releases maiores e mudanças no instalador, WebView2, shutdown, isolamento de sessão,
 segurança/consentimento, infraestrutura E2E ou suporte de targets. Durante o desenvolvimento, use o perfil
 `targeted` com `-ScenarioId` e `-TargetId`. Consulte
-[Matriz automatizada de testes de uso](usage_test_matrix.md) para a tabela de decisão e os comandos.
+[Matriz automatizada de testes de uso](usage_test_matrix.pt-BR.md) para a tabela de decisão e os comandos.
 
 Execute o scanner **localmente** e exija o Quality Gate aprovado para a mesma revisão. Builds, testes,
 catálogo, instalador e smokes devem apontar para o mesmo commit limpo. Nenhuma evidência deve ser
@@ -97,7 +97,7 @@ Somente após aprovação explícita do mantenedor, execute o mesmo orquestrador
 exige branch `main`, árvore limpa e a tag `v<VERSAO>` já existente exatamente no `HEAD`. Sem `-Publish`,
 nenhuma operação remota é permitida.
 
-1. Faça commit e push da branch validada conforme a [convenção de commits](commit_convention.md).
+1. Faça commit e push da branch validada conforme a [convenção de commits](commit_convention.pt-BR.md).
 2. Integre a mesma revisão em `develop` e depois em `main`, sem reconstruir conteúdo manualmente.
 3. Confirme que o instalador local e sua evidência pertencem exatamente ao commit de `main`.
 4. Crie e envie a tag anotada em `main`. O envio da tag não deve iniciar o workflow de release.

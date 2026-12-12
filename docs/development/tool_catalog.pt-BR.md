@@ -2,7 +2,7 @@
 
 > Este documento descreve a arquitetura alvo e inclui itens de roadmap. Para a lista verificável
 > das tools realmente registradas pelo package atual, consulte o
-> [catálogo gerado do runtime](../reference/runtime_tool_catalog.md). Na IDE, `/tools` permanece a fonte final,
+> [catálogo gerado do runtime](../reference/runtime_tool_catalog.pt-BR.md). Na IDE, `/tools` permanece a fonte final,
 > pois extensões podem adicionar ferramentas dinamicamente.
 
 ## 1. Convenções
@@ -355,7 +355,7 @@ Ferramentas externas não possuem um caminho alternativo de execução: chat e M
 executor central de política, consentimento, auditoria e cancelamento. A liberação do token
 `IRadIAToolExtensionRegistration` remove somente as ferramentas pertencentes à extensão.
 
-Consulte o [guia de extensões de tools](tool_extension_guide.md) e o pacote em
+Consulte o [guia de extensões de tools](tool_extension_guide.pt-BR.md) e o pacote em
 `Examples/ToolExtension`.
 
 ## 13. Critérios para adicionar uma ferramenta

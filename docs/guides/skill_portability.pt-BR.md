@@ -53,4 +53,4 @@ ainda correspondem aos hashes registrados. Arquivos modificados são preservados
 | Publishing was not authorized | Repita e autorize a operação no diálogo central. |
 | content file was not found | Corrija **Resources folder** e **Content file**. |
 
-Para criar e empacotar a fonte canônica, consulte [Extensões declarativas](declarative_extensions.md).
+Para criar e empacotar a fonte canônica, consulte [Extensões declarativas](declarative_extensions.pt-BR.md).

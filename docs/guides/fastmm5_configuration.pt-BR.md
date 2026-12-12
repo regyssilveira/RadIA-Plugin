@@ -59,4 +59,4 @@ código-fonte e as DLLs permanecem na pasta do usuário. Os valores padrão limi
 - **conflito de recuperação**: o RadIA preserva a edição divergente e pede revisão manual, sem
   sobrescrevê-la.
 
-Consulte também a [sessão guiada de diagnóstico](fastmm5_diagnostic_session.md).
+Consulte também a [sessão guiada de diagnóstico](fastmm5_diagnostic_session.pt-BR.md).

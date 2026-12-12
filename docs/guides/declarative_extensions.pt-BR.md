@@ -186,7 +186,7 @@ seu comando. O schema 3 também pode publicar um alias para uma tool interna já
 
 Targets inexistentes, colisões ou falhas de registro produzem o diagnóstico `runtime-rejected` e
 preservam o conjunto anterior de aliases. Tools avançadas com implementação própria continuam
-disponíveis pela API BPL descrita no [guia de extensões](../development/tool_extension_guide.md).
+disponíveis pela API BPL descrita no [guia de extensões](../development/tool_extension_guide.pt-BR.md).
 
 ## Workflows declarativos
 
@@ -225,7 +225,7 @@ O gerenciador visual conclui o ciclo local de instalação, atualização, ativa
 remoção de manifestos.
 
 Skills também podem ser publicadas, com preview e consentimento, nos diretórios de projeto dos
-quatro CLIs suportados. Consulte [Portabilidade de skills](skill_portability.md).
+quatro CLIs suportados. Consulte [Portabilidade de skills](skill_portability.pt-BR.md).
 
 ## Pacote distribuível `.radiaext`
 
@@ -322,4 +322,4 @@ leitura ou substituição do arquivo. Assinatura comprova posse da chave privada
 o usuário continua responsável por validar o fingerprint em um canal confiável. Um catálogo remoto
 com cadeia de publicação e revogação distribuída continua sendo uma etapa posterior do M4. O
 navegador visual assíncrono, o schema, o transporte HTTPS, o download transacional e a verificação
-de pacotes estão descritos em [Catálogo remoto de extensões](../reference/extension_catalog.md).
+de pacotes estão descritos em [Catálogo remoto de extensões](../reference/extension_catalog.pt-BR.md).

@@ -36,7 +36,7 @@ Depois de abrir a IDE, use **Ferramentas > RadIA > Rad IA Getting Started**, sel
 **Run installation doctor** ou digite
 `/doctor` no chat. O diagnóstico verifica a rota efetiva, provider, CLI e MCP somente quando cada
 um é necessário, terminal, recursos web, tools e runtime MCP externo. Ele retorna um cartão com
-score, checks e próxima ação sem mostrar tokens ou credenciais. Consulte [RadIA Doctor](../reference/doctor.md).
+score, checks e próxima ação sem mostrar tokens ou credenciais. Consulte [RadIA Doctor](../reference/doctor.pt-BR.md).
 
 ### Atualizar uma instalação existente
 
@@ -170,8 +170,8 @@ Insira as chaves obtidas nas configurações do plugin (**Settings** no topo do 
 > **Nota sobre Provedores Dinâmicos e Corporativos:** Você também pode adicionar de forma dinâmica
 > novos provedores compatíveis com a API OpenAI, incluindo o GitHub Copilot ou proxies de terceiros,
 > salvando arquivos JSON em `%APPDATA%\RadIA\providers\`. Para mais detalhes, consulte o
-> [guia para adicionar novos provedores](../development/new_provider_guide.md) e o
-> [guia de configuração do GitHub Copilot](../guides/copilot_proxy_guide.md).
+> [guia para adicionar novos provedores](../development/new_provider_guide.pt-BR.md) e o
+> [guia de configuração do GitHub Copilot](../guides/copilot_proxy_guide.pt-BR.md).
 
 ---
 
@@ -280,5 +280,5 @@ A bridge MCP é instalada ao lado da BPL como `RadIA.MCP.Bridge.exe`. Clientes e
 esse executável sem depender da árvore de fontes ou do diretório `Output`.
 
 Para discovery por processo, seleção entre várias IDEs, handshake, consentimento e diagnóstico,
-consulte o [Guia de Integração MCP](../guides/mcp_integration_guide.md).
+consulte o [Guia de Integração MCP](../guides/mcp_integration_guide.pt-BR.md).
 

@@ -2,7 +2,7 @@
 
 Este documento serve como um mapa prático do código-fonte do **Rad IA**. Ele visa guiar novos programadores na navegação e entendimento do repositório, detalhando a responsabilidade de cada unidade (unit) e ensinando como realizar modificações comuns de forma segura e padronizada.
 
-Para entender a arquitetura conceitual em camadas, padrões de projeto aplicados e fluxo concorrente de rede, leia primeiro o [Guia de Arquitetura de Software](architecture_guide.md).
+Para entender a arquitetura conceitual em camadas, padrões de projeto aplicados e fluxo concorrente de rede, leia primeiro o [Guia de Arquitetura de Software](architecture_guide.pt-BR.md).
 
 ---
 

@@ -1,0 +1,21 @@
+# Reference
+
+- [Everything RadIA can do](capabilities.md): canonical user-oriented reference
+- [Semantic intelligence in the editor](semantic_intelligence.md): delivered capabilities, activation, evidence, and limits
+- [Detailed feature inventory](features.md): individual features, categories, and status
+- [Settings](settings_reference.md)
+- [Slash commands](slash_commands.md)
+- [Intent routing](intent_routing.md)
+- [Problems panel](problems_panel.md)
+- [Doctor](doctor.md)
+- [Internal tools](internal_tools_reference.md)
+- [Runtime catalog](runtime_tool_catalog.md)
+- [Runtime catalog JSON](runtime_tools.json)
+- [CLI capability matrix](cli_capability_matrix.md)
+- [Delphi environment profile](delphi_environment_profile.md)
+- [Delphi compatibility](delphi_compatibility_matrix.md)
+- [Delphi guidance](delphi_guidance.md)
+- [Security model](tool_security_model.md)
+- [Corporate security brief](corporate_security_brief.md)
+- [Agent pricing](agent_pricing.md)
+- [Extension catalog](extension_catalog.md)

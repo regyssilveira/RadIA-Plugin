@@ -3,7 +3,7 @@
 Esta página explica as 213 ferramentas internas do RadIA: o que cada uma faz e em qual etapa
 ela costuma ser acionada.
 
-O [catálogo gerado](runtime_tool_catalog.md) continua sendo a fonte técnica dos nomes registrados.
+O [catálogo gerado](runtime_tool_catalog.pt-BR.md) continua sendo a fonte técnica dos nomes registrados.
 Na IDE, `/tools` é a fonte final porque extensões e contexto podem alterar a lista disponível.
 
 ## Como uma ferramenta é acionada
@@ -519,7 +519,7 @@ mensagens do compilador e DUnitX. A seleção exata depende do plano aprovado e 
 cada etapa.
 
 Por MCP, consulte primeiro `tools/list` e depois use `tools/call`. Veja
-[Integração MCP](../guides/mcp_integration_guide.md).
+[Integração MCP](../guides/mcp_integration_guide.pt-BR.md).
 
 ## Limites importantes
 

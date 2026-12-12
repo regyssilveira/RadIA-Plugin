@@ -34,7 +34,7 @@ O fluxo de assistência inline é diferente do popup nativo do CodeInsight:
 Portanto, a conclusão semântica local reduz chamadas de IA em casos determinísticos, mas não estende
 nem substitui a lista visual do CodeInsight. Para ativar, abra **Settings > Editor Assistance**, marque
 **Enable ghost text (inline completion)** e use **Solicitar sugestão** ou o atalho configurado. Veja
-[Assistência inline e FIM](../guides/inline_completion.md).
+[Assistência inline e FIM](../guides/inline_completion.pt-BR.md).
 
 ## Consultas pelo chat ou agente
 
@@ -105,5 +105,5 @@ motor no ambiente medido, não uma garantia de latência em qualquer máquina.
 - Use `/doctor --deep` para verificar o processo semântico e **Show Inline Completion Route Status**
   para entender a última rota do Ghost Text.
 
-Para a lista de todas as tools, consulte [Ferramentas internas](internal_tools_reference.md). Para as
-operações transacionais, consulte [Refatoração semântica](../guides/semantic_refactoring.md).
+Para a lista de todas as tools, consulte [Ferramentas internas](internal_tools_reference.pt-BR.md). Para as
+operações transacionais, consulte [Refatoração semântica](../guides/semantic_refactoring.pt-BR.md).

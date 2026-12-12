@@ -101,21 +101,21 @@ test('chat preserves only bounded in-memory composer state across recovery', () 
 
 test('user guides explain automatic recovery and its in-memory boundary', () => {
   for (const guide of [
+    'docs/guides/user_guide_chat_sessions.pt-BR.md',
     'docs/guides/user_guide_chat_sessions.md',
-    'docs/guides/user_guide_chat_sessions.en.md',
-    'docs/guides/troubleshooting_agentic_platform.md',
-    'docs/guides/troubleshooting_agentic_platform.en.md'
+    'docs/guides/troubleshooting_agentic_platform.pt-BR.md',
+    'docs/guides/troubleshooting_agentic_platform.md'
   ]) {
     const content = read(guide);
     assert.match(content, /WebView2/u);
     assert.match(content, /mem[oó]r(?:ia|y)/iu);
   }
   assert.match(
-    read('docs/guides/user_guide_chat_sessions.md'),
+    read('docs/guides/user_guide_chat_sessions.pt-BR.md'),
     /Encerramento seguro/u
   );
   assert.match(
-    read('docs/guides/user_guide_chat_sessions.en.md'),
+    read('docs/guides/user_guide_chat_sessions.md'),
     /Safe shutdown/u
   );
 });

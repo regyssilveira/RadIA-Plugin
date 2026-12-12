@@ -42,7 +42,7 @@ cancela tanto a espera local quanto a remota; o status de rota informa `local se
 de candidatos e latência quando essa rota é usada.
 
 Essa sugestão pertence ao overlay de Ghost Text. Ela não adiciona candidatos nem substitui o popup
-nativo do CodeInsight. Consulte [Inteligência semântica no editor](../reference/semantic_intelligence.md)
+nativo do CodeInsight. Consulte [Inteligência semântica no editor](../reference/semantic_intelligence.pt-BR.md)
 para distinguir todas as superfícies, formas de acionamento e limites medidos.
 
 A resolução local nunca trata uma lista vazia como resposta silenciosa. O motor identifica o símbolo
@@ -154,7 +154,7 @@ respostas usa `completionNext` e `completionPrevious`. Os atalhos padrão evitam
 e `Ctrl+Shift+Baixo`, preservando a navegação nativa do editor Delphi. Terminal e
 decisões de revisão usam `terminal`, `reviewAccept`, `reviewReject`, `reviewNext`, `reviewPrevious`,
 `reviewEdit`, `reviewExplain`, `reviewApply` e `reviewClear`; perfis antigos recebem os atalhos padrão
-automaticamente. Consulte a [revisão por bloco](block_reviews.md) para entender marcadores, cores,
+automaticamente. Consulte a [revisão por bloco](block_reviews.pt-BR.md) para entender marcadores, cores,
 transações e navegação. O RadIA não
 salva perfis incompletos, teclas inválidas ou atalhos duplicados. A configuração é recarregada ao
 voltar ao editor, sem reiniciar a IDE. Se o keymap ativo do Delphi já possuir o mesmo atalho, o

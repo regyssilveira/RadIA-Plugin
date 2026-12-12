@@ -29,7 +29,7 @@ outro provider que ofereça transporte HTTP/local nativo.
 O RadIA mantém os argumentos separados até a criação do processo e aplica o escape de argumentos
 do Windows apenas na fronteira de execução. O prompt não é concatenado a um comando de shell.
 
-A [matriz contratual de capacidades](../reference/cli_capability_matrix.md) separa o que cada fornecedor publica
+A [matriz contratual de capacidades](../reference/cli_capability_matrix.pt-BR.md) separa o que cada fornecedor publica
 do que a versão atual do RadIA já utiliza. A retomada por ID é usada pelos quatro executores
 suportados. FIM permanece condicionado a um contrato específico do executor.
 
@@ -219,4 +219,4 @@ CLIs instalados apenas dentro do WSL não aparecem no `PATH` do Windows e não s
 campo de override ou selecione um provider que não dependa de CLI.
 
 O terminal acoplável reutiliza o mesmo transporte, streaming, timeout e cancelamento em cascata.
-Veja [Terminal](terminal.md).
+Veja [Terminal](terminal.pt-BR.md).

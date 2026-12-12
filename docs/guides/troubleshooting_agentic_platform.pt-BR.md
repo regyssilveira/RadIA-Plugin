@@ -8,8 +8,8 @@
 - Use `/health` quando o problema está no projeto Delphi aberto, build, testes ou conhecimento local.
 - Use `/tools` para confirmar se uma ferramenta existe na instância atual da IDE.
 
-A [referência de comandos](../reference/slash_commands.md#qual-diagnóstico-usar) detalha as diferenças e filtros.
-O [guia do RadIA Doctor](../reference/doctor.md) explica a rota efetiva e cada check.
+A [referência de comandos](../reference/slash_commands.pt-BR.md#qual-diagnóstico-usar) detalha as diferenças e filtros.
+O [guia do RadIA Doctor](../reference/doctor.pt-BR.md) explica a rota efetiva e cada check.
 
 ## Ferramentas e consentimento
 

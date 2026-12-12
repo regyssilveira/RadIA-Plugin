@@ -37,7 +37,7 @@ executar`. Para comparar código e schema, informe um arquivo SQLite dentro do w
 linhas exige consentimento em cada chamada e aceita somente uma consulta read-only, limitada e
 sanitizada; DML, múltiplas instruções, BLOBs e valores sensíveis são rejeitados.
 
-Consulte também [Banco de dados local com segurança](local_database.md).
+Consulte também [Banco de dados local com segurança](local_database.pt-BR.md).
 
 ## Geração e correções
 
@@ -63,7 +63,7 @@ O fluxo de migração inventaria BDE, ADO e dbExpress, planeja lotes e prepara a
 FireDAC. Cada lote aplicado exige consentimento e só é aceito depois dos gates FireDAC, build e
 DUnitX. Se qualquer gate falhar, o lote é revertido e o fonte legado é restaurado.
 
-Consulte [Migração de acesso a dados legado](legacy_data_migration.md).
+Consulte [Migração de acesso a dados legado](legacy_data_migration.pt-BR.md).
 
 ## Garantias e limites
 
@@ -75,4 +75,4 @@ Consulte [Migração de acesso a dados legado](legacy_data_migration.md).
 - Delphi 12 Win32, Delphi 13 Win32 e Delphi 13 IDE64 fazem parte da matriz suportada.
 
 Veja a lista completa de tools na
-[referência operacional](../reference/internal_tools_reference.md).
+[referência operacional](../reference/internal_tools_reference.pt-BR.md).

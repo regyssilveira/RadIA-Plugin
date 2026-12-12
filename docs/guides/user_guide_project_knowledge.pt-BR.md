@@ -98,7 +98,7 @@ disponível para uma reconstrução completa solicitada pelo usuário.
 - Arquivos gerados, binários e formatos não suportados podem ser ignorados.
 - A descoberta é limitada a 5.000 arquivos e cada arquivo é limitado a 2 MiB.
 
-Consulte também o [guia de ferramentas agentivas](user_guide_agentic_tools.md).
+Consulte também o [guia de ferramentas agentivas](user_guide_agentic_tools.pt-BR.md).
 A validação reproduzível dos targets suportados faz parte do pipeline e das evidências da release.
 
 ## Memória de execuções agentivas aprovadas
