@@ -94,6 +94,7 @@ if (-not (Test-Path -LiteralPath '$escapedDestination' -PathType Leaf)) { exit 1
     $process = Start-Process `
         -FilePath "powershell.exe" `
         -Verb RunAs `
+        -WindowStyle Hidden `
         -ArgumentList @("-NoProfile", "-EncodedCommand", $encodedCommand) `
         -Wait `
         -PassThru
@@ -228,7 +229,7 @@ if (-not $selectedInstall) {
 
         $choice = 0
         while ($choice -lt 1 -or $choice -gt ($installations.Count + 1)) {
-            $inputVal = Read-Host "Selecione a versao do Delphi desejada (1-$($installations.Count + 1))"
+            $inputVal = Read-Host "Select the desired Delphi version (1-$($installations.Count + 1))"
             if ($inputVal -match "^\d+$") {
                 $choice = [int]$inputVal
             }
@@ -262,7 +263,7 @@ if ($dccOut -match "version (\d+\.\d+)") {
     $compilerVersion = [double]$Matches[1]
     Write-Host "DCC32 compiler version: $compilerVersion" -ForegroundColor Green
 } else {
-    Write-Error "Compilador dcc32 nao encontrado no PATH ou versao invalida."
+    Write-Error "The dcc32 compiler was not found in PATH or its version is invalid."
 }
 
 # 4. Validate compatibility and map the compiler version to DelphiVer
@@ -274,7 +275,7 @@ if ($compilerVersion -notin @(36.0, 37.0)) {
     Write-Host "Earlier versions are not part of the supported matrix." -ForegroundColor Red
     Write-Host "=========================================================================" -ForegroundColor Red
     Write-Host ""
-    throw "Versao do Delphi nao suportada."
+    throw "Unsupported Delphi version."
 }
 
 $delphiVer = ""
@@ -311,7 +312,7 @@ if ($Uninstall) {
         ) -ForegroundColor Red
         Write-Host "=========================================================================" -ForegroundColor Red
         Write-Host ""
-        throw "A IDE do Delphi esta aberta."
+        throw "The Delphi IDE is running."
     }
 
     Write-Host "=============================================" -ForegroundColor Cyan
@@ -446,7 +447,7 @@ if ($LASTEXITCODE -ne 0) {
     Write-Host "Please fix the compiler errors listed above." -ForegroundColor Red
     Write-Host "=========================================================================" -ForegroundColor Red
     Write-Host ""
-    throw "Compilacao do pacote principal falhou."
+    throw "Main package compilation failed."
 }
 
 # 6.1 Compile the extension API sample package
@@ -465,7 +466,7 @@ if ($Release) {
 }
 & $compiler $extensionParams "Examples\ToolExtension\RadIA.SampleExtension.dpk"
 if ($LASTEXITCODE -ne 0) {
-    throw "Compilacao do exemplo da API de extensoes falhou."
+    throw "Extension API sample compilation failed."
 }
 
 # 6.2 Compile the MCP stdio bridge for external clients
@@ -478,7 +479,7 @@ if ($Release) {
 }
 & $compiler $mcpBridgeParams "Source\MCP\RadIA.MCP.Bridge.dpr"
 if ($LASTEXITCODE -ne 0) {
-    throw "Compilacao do bridge MCP stdio falhou."
+    throw "MCP stdio bridge compilation failed."
 }
 
 # 6.3 Compile the standalone semantic engine
@@ -491,7 +492,7 @@ if ($Release) {
 }
 & $compiler $semanticEngineParams "Source\Semantic\RadIA.Semantic.Engine.dpr"
 if ($LASTEXITCODE -ne 0) {
-    throw "Compilacao do motor semantico falhou."
+    throw "Semantic engine compilation failed."
 }
 
 # 6.4 Check for DUnitX if tests were explicitly requested
@@ -580,7 +581,7 @@ if ($runTests) {
         try {
             & $compiler "@$testsResponseFile"
             if ($LASTEXITCODE -ne 0) {
-                throw "Compilacao da suite de testes falhou."
+                throw "Test suite compilation failed."
             }
         } finally {
             Remove-Item -LiteralPath $testsResponseFile -Force -ErrorAction SilentlyContinue
@@ -720,7 +721,7 @@ if ($runTests) {
             Write-Host "Running the test suite directly..." -ForegroundColor Yellow
             & $testsExe
             if ($LASTEXITCODE -ne 0) {
-                throw "A suite de testes retornou falhas."
+                throw "The test suite reported failures."
             }
             $testResultPath = Join-Path `
                 (Split-Path -Parent $testsExe) `
@@ -740,7 +741,7 @@ if ($runTests) {
             Write-Host "=============================================" -ForegroundColor Green
         }
     } else {
-        Write-Error "O executavel de testes nao foi gerado em: $testsExe"
+        Write-Error "The test executable was not generated at: $testsExe"
     }
 } else {
     Write-Host "=============================================" -ForegroundColor Green
@@ -946,7 +947,7 @@ if ($Install) {
         Write-Host "or memory-loading issues." -ForegroundColor Red
         Write-Host "=========================================================================" -ForegroundColor Red
         Write-Host ""
-        throw "A IDE do Delphi esta aberta."
+        throw "The Delphi IDE is running."
     }
 
     Write-Host "=============================================" -ForegroundColor Cyan
@@ -989,29 +990,31 @@ if ($Install) {
         if (-not (Test-Path "$ideBinDir\$dllName")) {
             Write-Host "WebView2Loader.dll (32-bit) was not found in $ideBinDir." -ForegroundColor Yellow
             $redist32 = ".\Redist\Win32\$dllName"
-            if (Test-Path $redist32) {
-                Write-Host (
-                    "Requesting elevated privileges to copy WebView2Loader.dll " +
-                    "(32-bit) to the IDE bin directory..."
-                ) -ForegroundColor Yellow
-                Copy-RadIAFileElevated `
-                    -Source $redist32 `
-                    -Destination (Join-Path $ideBinDir $dllName)
+            if (-not (Test-Path -LiteralPath $redist32 -PathType Leaf)) {
+                throw "WebView2 loader redistribution file not found: $redist32"
             }
+            Write-Host (
+                "Requesting elevated privileges to copy WebView2Loader.dll " +
+                "(32-bit) to the IDE bin directory..."
+            ) -ForegroundColor Yellow
+            Copy-RadIAFileElevated `
+                -Source $redist32 `
+                -Destination (Join-Path $ideBinDir $dllName)
         }
     } else {
         if (-not (Test-Path "$ideBin64Dir\$dllName")) {
             Write-Host "WebView2Loader.dll (64-bit) was not found in $ideBin64Dir." -ForegroundColor Yellow
             $redist64 = ".\Redist\Win64\$dllName"
-            if (Test-Path $redist64) {
-                Write-Host (
-                    "Requesting elevated privileges to copy WebView2Loader.dll " +
-                    "(64-bit) to the IDE bin64 directory..."
-                ) -ForegroundColor Yellow
-                Copy-RadIAFileElevated `
-                    -Source $redist64 `
-                    -Destination (Join-Path $ideBin64Dir $dllName)
+            if (-not (Test-Path -LiteralPath $redist64 -PathType Leaf)) {
+                throw "WebView2 loader redistribution file not found: $redist64"
             }
+            Write-Host (
+                "Requesting elevated privileges to copy WebView2Loader.dll " +
+                "(64-bit) to the IDE bin64 directory..."
+            ) -ForegroundColor Yellow
+            Copy-RadIAFileElevated `
+                -Source $redist64 `
+                -Destination (Join-Path $ideBin64Dir $dllName)
         }
     }
 

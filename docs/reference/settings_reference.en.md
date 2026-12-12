@@ -56,6 +56,11 @@ endpoint, and permissions; do not restart the IDE as the first recovery step.
 
 ## General / Logs
 
+The default is **Automatic**. Select **None** to remove the language instruction.
+The preference is now independent of the Delphi version: users who disabled version injection
+also receive the language instruction while **Automatic** remains selected.
+
+
 | Option | When to use | Effect and care |
 |---|---|---|
 | Auto (Smart Parameters) | Recommended by default | Chooses provider parameters that were not explicitly set. |

@@ -110,6 +110,11 @@ endpoint e permissão; não reinicie a IDE como primeira tentativa.
 
 ## General / Logs
 
+O padrão é **Automatic**. Para remover a instrução de idioma, selecione **None**.
+A preferência agora é independente da versão do Delphi: usuários que desativaram a injeção da
+versão também recebem a instrução de idioma enquanto **Automatic** estiver selecionado.
+
+
 | Opção | Quando alterar | Efeito e cuidados |
 |---|---|---|
 | Auto (Smart Parameters) | Recomendado para a maioria dos usuários | Permite ao RadIA escolher parâmetros não definidos explicitamente conforme provider e tarefa. |

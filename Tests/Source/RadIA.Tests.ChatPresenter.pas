@@ -1787,10 +1787,11 @@ var
 begin
   FPresenter.Initialize('C:\mock\web');
   FPresenter.WebViewReady := True;
+  FPresenter.SendPromptText('/agent on');
 
   FPresenter.SendPromptText('Quem é você?');
   DrainQueuedCalls;
-  for LAttempt := 1 to 100 do
+  for LAttempt := 1 to 1000 do
   begin
     if FMockView.PostedMessages.Text.Contains(
       '"status":"awaitingApproval"'

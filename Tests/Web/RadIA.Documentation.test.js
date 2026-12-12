@@ -1350,3 +1350,18 @@ test('agent metrics documentation describes safe logging and unknown usage', () 
     assert.match(document, /PairingKey/u);
   });
 });
+
+
+test('response language and agent question routing are documented in both languages', () => {
+  for (const suffix of ['', '.en']) {
+    for (const name of ['reference/settings_reference', 'guides/user_manual']) {
+      const content = fs.readFileSync(documentationPath(`${name}${suffix}.md`), 'utf8');
+      for (const label of ['Preferred response language', 'Automatic', 'None', 'Inject Delphi version']) {
+        assert.ok(content.includes(label), `${name}${suffix}: ${label}`);
+      }
+    }
+    const routing = fs.readFileSync(documentationPath(`reference/intent_routing${suffix}.md`), 'utf8');
+    assert.match(routing, /Chat/u);
+    assert.match(routing, /Agent Runtime|agent runtime/u);
+  }
+});
