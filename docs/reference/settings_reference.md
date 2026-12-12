@@ -16,6 +16,10 @@ The brain-icon menu in the footer combines **Provider**, **Model**, and **Thinki
 [choosing a model](../guides/user_guide_chat_sessions.md#choosing-provider-model-and-thinking-effort).
 
 
+The **Thinking** bar has four stops: **Low**, **Medium** (default), **High**, and **Extra high**.
+Arrow keys adjust one level; Home/End select the endpoints. A change affects the next message and
+does not send it. Unsupported provider/model effort behavior still follows the effective executor.
+
 ## Providers
 
 | Option | When to use | Effect and care |

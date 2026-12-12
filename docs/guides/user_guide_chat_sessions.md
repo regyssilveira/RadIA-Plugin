@@ -13,8 +13,12 @@ This guide details the operation of **Rad IA**'s chat interface, productivity sh
 In the chat footer, the brain-icon button combines **Provider**, **Model**, and **Thinking**
 in one menu. The summary shows current choices and truncates in narrow windows; its tooltip
 keeps the full text. Open it to change provider, search models, or choose reasoning effort.
-Choosing a model or effort closes the menu; **Escape** also closes it and returns focus to
-the button. These choices do not send a message. The menu is disabled during a response.
+**Thinking** uses a horizontal bar with four stops: **Low**, **Medium** (the default), **High**,
+and **Extra high**. Drag the thumb or use the arrow keys; **Home** selects Low and **End** selects
+Extra high. The current level and its depth/latency description update while adjusting; releasing
+the thumb or completing a keyboard adjustment commits the preference without sending a chat message.
+The menu stays open while adjusting thinking. Choosing a model closes it; **Escape** also closes it
+and returns focus to the button. The menu and thinking bar are disabled during a response.
 External CLI executors continue to manage their own model.
 
 

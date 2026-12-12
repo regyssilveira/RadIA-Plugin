@@ -215,74 +215,63 @@
                 </button>
                 <div class="response-picker-panel" id="response-picker-panel" role="dialog"
                   aria-label="Provider, model, and thinking options" hidden>
-              <div class="selector-wrapper">
-                <span class="response-picker-label">Provider</span>
-                <select id="select-provider" aria-label="AI provider" style="display: none;">
-                  <option value="">Provider...</option>
-                </select>
-                <div class="custom-dropdown-wrapper" id="provider-dropdown-wrapper">
-                  <button type="button" class="custom-dropdown-trigger" id="provider-dropdown-trigger"
-                    title="Select the AI provider used by native chat requests"
-                    aria-label="AI provider" aria-expanded="false"
-                    aria-haspopup="listbox" aria-controls="provider-options-list">
-                    <span id="provider-dropdown-value">Provider...</span>
-                  </button>
-                  <div class="custom-dropdown-content" id="provider-dropdown-content">
-                    <ul class="custom-dropdown-options" id="provider-options-list"></ul>
-                  </div>
-                </div>
-              </div>
-              <div class="selector-wrapper">
-                <span class="response-picker-label">Model</span>
-                <select id="select-model" aria-label="AI model" style="display: none;">
-                  <option value="">Model...</option>
-                </select>
-                <div class="custom-dropdown-wrapper" id="model-dropdown-wrapper">
-                  <button type="button" class="custom-dropdown-trigger" id="model-dropdown-trigger"
-                    title="Select a provider model; external CLI executors manage their own model"
-                    aria-label="AI model" aria-expanded="false"
-                    aria-haspopup="listbox" aria-controls="model-options-list">
-                    <span id="model-dropdown-value">Model...</span>
-                  </button>
-                  <div class="custom-dropdown-content" id="model-dropdown-content">
-                    <div class="custom-dropdown-search">
-                      <input type="text" id="model-search-input" aria-label="Search AI models"
-                        placeholder="Search model..." autocomplete="off">
+                  <div class="selector-wrapper">
+                    <span class="response-picker-label">Provider</span>
+                    <select id="select-provider" aria-label="AI provider" style="display: none;">
+                      <option value="">Provider...</option>
+                    </select>
+                    <div class="custom-dropdown-wrapper" id="provider-dropdown-wrapper">
+                      <button type="button" class="custom-dropdown-trigger" id="provider-dropdown-trigger"
+                        title="Select the AI provider used by native chat requests"
+                        aria-label="AI provider" aria-expanded="false"
+                        aria-haspopup="listbox" aria-controls="provider-options-list">
+                        <span id="provider-dropdown-value">Provider...</span>
+                      </button>
+                      <div class="custom-dropdown-content" id="provider-dropdown-content">
+                        <ul class="custom-dropdown-options" id="provider-options-list"></ul>
+                      </div>
                     </div>
-                    <ul class="custom-dropdown-options" id="model-options-list"></ul>
                   </div>
-                </div>
-              </div>
-              <div class="composer-executor-control composer-effort-control">
-                <span class="response-picker-label">Thinking</span>
-                <select id="select-reasoning-effort" aria-label="Reasoning effort for the next message"
-                  title="Choose response depth and latency" hidden>
-                  <option value="low">Low</option>
-                  <option value="medium" selected>Medium</option>
-                  <option value="high">High</option>
-                  <option value="xhigh">Extra high</option>
-                </select>
-                <div class="custom-dropdown-wrapper" id="effort-dropdown-wrapper">
-                  <button type="button" class="custom-dropdown-trigger" id="effort-dropdown-trigger"
-                    title="Choose response depth and latency" aria-label="Reasoning effort for the next message"
-                    aria-expanded="false" aria-haspopup="listbox" aria-controls="effort-options-list">
-                    <span id="effort-dropdown-value">Medium</span>
-                  </button>
-                  <div class="custom-dropdown-content" id="effort-dropdown-content">
-                    <ul class="custom-dropdown-options" id="effort-options-list">
-                      <li><button type="button" class="custom-dropdown-option" data-effort="low"
-                        title="Favor faster responses">Low</button></li>
-                      <li><button type="button" class="custom-dropdown-option selected"
-                        data-effort="medium" aria-pressed="true"
-                        title="Balance response depth and latency">Medium</button></li>
-                      <li><button type="button" class="custom-dropdown-option" data-effort="high"
-                        title="Favor deeper analysis">High</button></li>
-                      <li><button type="button" class="custom-dropdown-option"
-                        data-effort="xhigh" title="Use the deepest available analysis">Extra high</button></li>
-                    </ul>
+                  <div class="selector-wrapper">
+                    <span class="response-picker-label">Model</span>
+                    <select id="select-model" aria-label="AI model" style="display: none;">
+                      <option value="">Model...</option>
+                    </select>
+                    <div class="custom-dropdown-wrapper" id="model-dropdown-wrapper">
+                      <button type="button" class="custom-dropdown-trigger" id="model-dropdown-trigger"
+                        title="Select a provider model; external CLI executors manage their own model"
+                        aria-label="AI model" aria-expanded="false"
+                        aria-haspopup="listbox" aria-controls="model-options-list">
+                        <span id="model-dropdown-value">Model...</span>
+                      </button>
+                      <div class="custom-dropdown-content" id="model-dropdown-content">
+                        <div class="custom-dropdown-search">
+                          <input type="text" id="model-search-input" aria-label="Search AI models"
+                            placeholder="Search model..." autocomplete="off">
+                        </div>
+                        <ul class="custom-dropdown-options" id="model-options-list"></ul>
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </div>
+                  <section class="thinking-effort-section" aria-labelledby="thinking-effort-label">
+                    <div class="thinking-effort-heading">
+                      <label id="thinking-effort-label" for="thinking-effort-slider">Thinking</label>
+                      <output id="thinking-effort-value" for="thinking-effort-slider">Medium</output>
+                    </div>
+                    <select id="select-reasoning-effort" aria-label="Reasoning effort for the next message" hidden>
+                      <option value="low">Low</option>
+                      <option value="medium" selected>Medium</option>
+                      <option value="high">High</option>
+                      <option value="xhigh">Extra high</option>
+                    </select>
+                    <input type="range" id="thinking-effort-slider" min="0" max="3" step="1" value="1"
+                      aria-valuetext="Medium" aria-describedby="thinking-effort-description"
+                      title="Adjust thinking effort with arrow keys; Home selects Low and End selects Extra high">
+                    <div class="thinking-effort-stops" aria-hidden="true">
+                      <span>Low</span><span>Medium</span><span>High</span><span>Extra high</span>
+                    </div>
+                    <p id="thinking-effort-description">Balance response depth and latency.</p>
+                  </section>
                 </div>
               </div>
               <button type="button" class="composer-mode-toggle composer-advanced-toggle"

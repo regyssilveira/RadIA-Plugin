@@ -1376,3 +1376,15 @@ test('English is the default while Portuguese documentation and author-language 
   assert.match(policy, /\.pt-BR\.md/u);
   assert.equal(fs.existsSync('README.en.md'), false);
 });
+
+
+test('thinking bar guidance documents levels keyboard interaction and commit behavior in both languages', () => {
+  for (const suffix of ['', '.pt-BR']) {
+    for (const name of ['guides/user_guide_chat_sessions', 'reference/settings_reference']) {
+      const content = fs.readFileSync(`docs/${name}${suffix}.md`, 'utf8');
+      for (const label of ['Thinking', 'Low', 'Medium', 'High', 'Extra high', 'Home', 'End']) {
+        assert.ok(content.includes(label), `${name}${suffix}: ${label}`);
+      }
+    }
+  }
+});

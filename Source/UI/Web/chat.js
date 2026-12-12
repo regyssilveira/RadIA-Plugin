@@ -256,10 +256,15 @@ const executionRoute  = document.getElementById('execution-route');
 const composerRoute   = document.getElementById('composer-route');
 const executionRouteSelector = document.getElementById('select-execution-route');
 const reasoningEffortSelector = document.getElementById('select-reasoning-effort');
-const effortDropdownWrapper = document.getElementById('effort-dropdown-wrapper');
-const effortDropdownTrigger = document.getElementById('effort-dropdown-trigger');
-const effortDropdownValue = document.getElementById('effort-dropdown-value');
-const effortOptionsList = document.getElementById('effort-options-list');
+const thinkingEffortSlider = document.getElementById('thinking-effort-slider');
+const thinkingEffortValue = document.getElementById('thinking-effort-value');
+const thinkingEffortDescription = document.getElementById('thinking-effort-description');
+const THINKING_EFFORTS = [
+  { value: 'low', label: 'Low', description: 'Favor faster responses for straightforward tasks.' },
+  { value: 'medium', label: 'Medium', description: 'Balance response depth and latency.' },
+  { value: 'high', label: 'High', description: 'Spend more time analyzing complex tasks.' },
+  { value: 'xhigh', label: 'Extra high', description: 'Use the deepest available analysis for demanding tasks.' }
+];
 
 function setComposerAdvancedVisible(visible) {
   if (!btnComposerAdvanced || !composerAdvancedOptions) return;
@@ -4020,46 +4025,29 @@ function closeDropdowns() {
   setResponsePickerOpen(false);
   setDropdownOpen(modelDropdownWrapper, modelDropdownTrigger, false);
   setDropdownOpen(providerDropdownWrapper, providerDropdownTrigger, false);
-  setDropdownOpen(effortDropdownWrapper, effortDropdownTrigger, false);
 }
 
 function updateEffortSelection(effort = 'medium') {
-  reasoningEffortSelector.value = effort;
-  const options = effortOptionsList.querySelectorAll('.custom-dropdown-option');
-  options.forEach(option => {
-    const selected = option.dataset.effort === effort;
-    option.classList.toggle('selected', selected);
-    option.setAttribute('aria-pressed', String(selected));
-    if (selected) effortDropdownValue.textContent = option.textContent;
-  });
+  const matchedIndex = THINKING_EFFORTS.findIndex(option => option.value === effort);
+  const index = matchedIndex < 0 ? 1 : matchedIndex;
+  const selected = THINKING_EFFORTS[index];
+  reasoningEffortSelector.value = selected.value;
+  thinkingEffortSlider.value = String(index);
+  thinkingEffortSlider.setAttribute('aria-valuetext', selected.label);
+  thinkingEffortSlider.style.setProperty('--thinking-progress', `${index / 3 * 100}%`);
+  thinkingEffortValue.textContent = selected.label;
+  thinkingEffortDescription.textContent = selected.description;
   updateResponsePickerSummary();
 }
 
-function toggleEffortDropdown() {
-  setDropdownOpen(modelDropdownWrapper, modelDropdownTrigger, false);
-  setDropdownOpen(providerDropdownWrapper, providerDropdownTrigger, false);
-  const open = !effortDropdownWrapper.classList.contains('open');
-  setDropdownOpen(effortDropdownWrapper, effortDropdownTrigger, open);
-  if (open) {
-    const selected = effortOptionsList.querySelector('[aria-pressed="true"]');
-    (selected || effortOptionsList.querySelector('button'))?.focus();
-  }
+function applyThinkingSliderValue(commit) {
+  const selected = THINKING_EFFORTS[Number(thinkingEffortSlider.value)];
+  updateEffortSelection(selected?.value || 'medium');
+  if (commit) reasoningEffortSelector.dispatchEvent(new Event('change'));
 }
 
-effortDropdownTrigger.addEventListener('click', (event) => {
-  event.stopPropagation();
-  toggleEffortDropdown();
-});
-
-effortOptionsList.querySelectorAll('.custom-dropdown-option').forEach(option => {
-  option.addEventListener('click', (event) => {
-    event.stopPropagation();
-    updateEffortSelection(option.dataset.effort);
-    reasoningEffortSelector.dispatchEvent(new Event('change'));
-    setDropdownOpen(effortDropdownWrapper, effortDropdownTrigger, false);
-    setResponsePickerOpen(false, true);
-  });
-});
+thinkingEffortSlider.addEventListener('input', () => applyThinkingSliderValue(false));
+thinkingEffortSlider.addEventListener('change', () => applyThinkingSliderValue(true));
 
 function toggleModelDropdown() {
   if (modelDropdownWrapper.classList.contains('disabled')) return;
@@ -4841,6 +4829,7 @@ function renderProviderDropdownValue(iconHtml, providerName) {
 function applyModelSelectionState() {
   updateResponsePickerSummary();
   responsePickerTrigger.disabled = requestInProgress;
+  thinkingEffortSlider.disabled = requestInProgress;
   if (requestInProgress) setResponsePickerOpen(false);
   const enabled = modelSelectionEnabled && !requestInProgress;
   selectModel.disabled = !enabled;

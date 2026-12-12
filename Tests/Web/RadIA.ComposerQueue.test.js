@@ -82,9 +82,9 @@ test('composer exposes reasoning effort as an explicit user choice', () => {
   assert.match(chatHtml, /<option value="medium" selected>Medium<\/option>/u);
   assert.match(chatJs, /action: 'set_reasoning_effort'/u);
   assert.match(chatJs, /data\.reasoningEffort \|\| 'medium'/u);
-  assert.match(chatHtml, /id="effort-dropdown-trigger"[\s\S]*id="effort-options-list"/u);
+  assert.match(chatHtml, /type="range" id="thinking-effort-slider" min="0" max="3" step="1"/u);
   assert.match(chatJs, /function updateEffortSelection\(effort = 'medium'\)/u);
-  assert.match(chatCss, /\.composer-effort-control \.custom-dropdown-trigger::after \{[\s\S]*right: 3px/u);
+  assert.match(chatCss, /#thinking-effort-slider:focus-visible/u);
 });
 
 test('welcome screen starts with goals while keeping the complete platform visible', () => {
@@ -161,4 +161,62 @@ test('combined picker is explained in the guide and central settings reference',
       for (const label of ['Provider', 'Model', 'Thinking']) assert.ok(content.includes(label));
     }
   }
+});
+
+
+test('thinking slider synchronizes all levels and sends only committed choices to the host', () => {
+  const attributes = {};
+  const properties = {};
+  const events = [];
+  let summaryUpdates = 0;
+  const context = {
+    thinkingEffortSlider: {
+      value: '1',
+      setAttribute: (key, value) => { attributes[key] = value; },
+      style: { setProperty: (key, value) => { properties[key] = value; } }
+    },
+    thinkingEffortValue: { textContent: '' },
+    thinkingEffortDescription: { textContent: '' },
+    reasoningEffortSelector: { value: '', dispatchEvent: event => events.push(event.type) },
+    updateResponsePickerSummary: () => { summaryUpdates++; },
+    Event: class { constructor(type) { this.type = type; } }
+  };
+  const levels = chatJs.slice(chatJs.indexOf('const THINKING_EFFORTS = ['),
+    chatJs.indexOf('];', chatJs.indexOf('const THINKING_EFFORTS = [')) + 2);
+  const helpers = chatJs.slice(chatJs.indexOf("function updateEffortSelection(effort = 'medium')"),
+    chatJs.indexOf("thinkingEffortSlider.addEventListener('input'"));
+  vm.runInNewContext(levels + helpers, context);
+  const expected = [
+    ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['xhigh', 'Extra high']
+  ];
+  expected.forEach(([value, label], index) => {
+    context.updateEffortSelection(value);
+    assert.equal(context.thinkingEffortSlider.value, String(index));
+    assert.equal(context.reasoningEffortSelector.value, value);
+    assert.equal(context.thinkingEffortValue.textContent, label);
+    assert.equal(attributes['aria-valuetext'], label);
+    assert.ok(context.thinkingEffortDescription.textContent.length > 10);
+  });
+  assert.equal(properties['--thinking-progress'], '100%');
+  assert.equal(events.length, 0, 'host-driven updates must not echo changes');
+  context.thinkingEffortSlider.value = '0';
+  context.applyThinkingSliderValue(false);
+  assert.equal(context.reasoningEffortSelector.value, 'low');
+  assert.equal(events.length, 0, 'drag preview must not send requests');
+  context.applyThinkingSliderValue(true);
+  assert.deepEqual(events, ['change']);
+  context.updateEffortSelection('unsupported');
+  assert.equal(context.reasoningEffortSelector.value, 'medium');
+  assert.equal(context.thinkingEffortSlider.value, '1');
+  assert.ok(summaryUpdates >= 7);
+});
+
+test('thinking uses a native keyboard slider and keeps the response menu open', () => {
+  assert.match(chatHtml, /aria-valuetext="Medium" aria-describedby="thinking-effort-description"/u);
+  assert.match(chatHtml, /Home selects Low and End selects Extra high/u);
+  assert.match(chatJs, /thinkingEffortSlider.disabled = requestInProgress/u);
+  const helper = chatJs.slice(chatJs.indexOf('function applyThinkingSliderValue(commit)'),
+    chatJs.indexOf('function toggleModelDropdown()'));
+  assert.doesNotMatch(helper, /setResponsePickerOpen/u);
+  assert.doesNotMatch(chatHtml, /id="effort-dropdown-trigger"/u);
 });
