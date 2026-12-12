@@ -234,3 +234,40 @@ test('narrow response picker keeps the full accessible summary while reducing vi
   assert.match(smallest, /width: 32px/u);
   assert.match(chatJs, /responsePickerTrigger.setAttribute\('aria-label', responsePickerTrigger.title\)/u);
 });
+
+
+test('grouped model search matches providers and models without changing configuration', () => {
+  const context = {};
+  const helper = chatJs.slice(chatJs.indexOf('function getProviderModelGroups('),
+    chatJs.indexOf('function selectProviderModel('));
+  vm.runInNewContext(helper, context);
+  const catalog = [
+    { value: 'beta', name: 'Beta', models: ['fast', 'deep', 'deep'] },
+    { value: 'alpha', name: 'Alpha', models: ['fast', 'balanced'] },
+    { value: 'empty', name: 'Empty', models: [] }
+  ];
+  assert.equal(context.getProviderModelGroups(catalog)[0].value, 'alpha');
+  assert.equal(context.getProviderModelGroups(catalog, 'BETA')[0].models.length, 2);
+  assert.equal(context.getProviderModelGroups(catalog, 'fast').length, 2);
+  assert.equal(context.getProviderModelGroups(catalog, 'missing').length, 0);
+  assert.equal(catalog[0].models.length, 3, 'search must not mutate the source catalog');
+});
+
+test('choosing a grouped model submits its provider as one guarded action', () => {
+  const sent = [];
+  const context = {
+    requestInProgress: false, modelSelectionEnabled: true,
+    postMessageToDelphi: message => sent.push(message), setResponsePickerOpen: () => {}
+  };
+  const helper = chatJs.slice(chatJs.indexOf('function selectProviderModel('),
+    chatJs.indexOf('function renderProviderModelGroups('));
+  vm.runInNewContext(helper, context);
+  context.selectProviderModel('alpha', 'balanced');
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].action, 'change_provider_model');
+  assert.equal(sent[0].provider, 'alpha');
+  assert.equal(sent[0].model, 'balanced');
+  context.requestInProgress = true;
+  context.selectProviderModel('beta', 'fast');
+  assert.equal(sent.length, 1);
+});

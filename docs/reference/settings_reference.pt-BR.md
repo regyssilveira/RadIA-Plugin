@@ -24,6 +24,9 @@ enviá-la. O suporte de esforço pelo provedor/modelo continua seguindo o execut
 O seletor mostra modelo + cérebro até **620 px** e somente o cérebro até **360 px**.
 O hint e o nome acessível preservam a seleção completa de provedor/modelo/esforço.
 
+Os modelos são agrupados por provedor configurado; a busca considera ambos os nomes. A seleção
+muda o par provedor/modelo. Grupos inativos usam catálogos fallback registrados, sem varredura de rede.
+
 ## Como usar esta referência
 
 - **Quando alterar** explica a situação prática que justifica a opção.

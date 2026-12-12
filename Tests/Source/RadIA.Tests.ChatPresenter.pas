@@ -246,6 +246,12 @@ type
     [Test]
     procedure TestChangeProviderUpdatesModels;
     [Test]
+    procedure TestGroupedProviderCatalogUsesKnownModels;
+    [Test]
+    procedure TestProviderModelSelectionUpdatesBothValues;
+    [Test]
+    procedure TestProviderModelSelectionRejectsUnknownProvider;
+    [Test]
     procedure TestWebMessageOpenSettings;
     [Test]
     procedure TestWebMessageOpenTerminal;
@@ -381,7 +387,7 @@ implementation
 
 uses
   RadIA.Core.AgentRuntime, RadIA.Core.Config, RadIA.Core.SettingsStorage,
-  System.IOUtils, RadIA.Core.Mediator, RadIA.Core.Container,
+  System.IOUtils, System.JSON, RadIA.Core.Mediator, RadIA.Core.Container,
   RadIA.Core.TokenUsage, RadIA.Core.ToolRegistry;
 
 { TMockWorkspace }
@@ -1917,6 +1923,51 @@ begin
 
   Assert.IsFalse(FMockView.PromptInputText.IsEmpty);
   Assert.IsTrue(FMockView.PromptFocused);
+end;
+
+procedure TTestChatPresenter.TestGroupedProviderCatalogUsesKnownModels;
+var
+  LJson: TJSONObject;
+  LProviders: TJSONArray;
+  LProvider: TJSONValue;
+  LFound: Boolean;
+begin
+  FPresenter.Initialize('C:\mock\web');
+  FPresenter.WebViewReady := True;
+  FPresenter.OnWebViewReady;
+  LJson := TJSONObject.ParseJSONValue(FMockView.LastPostedJson) as TJSONObject;
+  try
+    LProviders := LJson.GetValue<TJSONArray>('providers');
+    LFound := False;
+    for LProvider in LProviders do
+      if TJSONObject(LProvider).GetValue<string>('value') = 'OpenAI' then
+      begin
+        Assert.AreEqual('gpt-4o-mini', TJSONObject(LProvider).GetValue<TJSONArray>('models').Items[0].Value);
+        LFound := True;
+      end;
+    Assert.IsTrue(LFound);
+  finally
+    LJson.Free;
+  end;
+end;
+
+procedure TTestChatPresenter.TestProviderModelSelectionUpdatesBothValues;
+begin
+  FPresenter.Initialize('C:\mock\web');
+  FPresenter.ProcessWebMessage(
+    '{"action":"change_provider_model","provider":"OpenAI","model":"gpt-4o"}'
+  );
+  Assert.AreEqual('OpenAI', FConfig.GetActiveProvider);
+  Assert.AreEqual('gpt-4o', FConfig.GetActiveModel('OpenAI'));
+end;
+
+procedure TTestChatPresenter.TestProviderModelSelectionRejectsUnknownProvider;
+begin
+  FPresenter.Initialize('C:\mock\web');
+  FPresenter.ProcessWebMessage(
+    '{"action":"change_provider_model","provider":"Unknown","model":"model"}'
+  );
+  Assert.AreEqual('Gemini', FConfig.GetActiveProvider);
 end;
 
 procedure TTestChatPresenter.TestChangeProviderUpdatesModels;

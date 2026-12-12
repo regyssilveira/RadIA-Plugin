@@ -3983,6 +3983,7 @@ const responsePickerTrigger = document.getElementById('response-picker-trigger')
 const responsePickerPanel = document.getElementById('response-picker-panel');
 const responsePickerSummary = document.getElementById('response-picker-summary');
 const responsePickerCompactModel = document.getElementById('response-picker-compact-model');
+let responseProviderCatalog = [];
 
 function updateResponsePickerSummary() {
   const provider = selectProvider.selectedOptions[0]?.textContent || 'Provider';
@@ -4083,16 +4084,63 @@ modelSearchInput.addEventListener('input', () => {
   filterModels(modelSearchInput.value.trim().toLowerCase());
 });
 
-function filterModels(query) {
-  const options = modelOptionsList.getElementsByClassName('custom-dropdown-option');
-  for (let opt of options) {
-    const text = opt.textContent.toLowerCase();
-    if (text.includes(query)) {
-      opt.style.display = '';
-    } else {
-      opt.style.display = 'none';
+function getProviderModelGroups(catalog, query = '') {
+  const normalized = String(query).trim().toLowerCase();
+  return catalog.map(provider => ({
+    ...provider,
+    models: [...new Set(provider.models)].filter(model => typeof model === 'string' &&
+      `${provider.name} ${model}`.toLowerCase().includes(normalized))
+  })).filter(provider => provider.models.length > 0)
+    .sort((left, right) => left.name.localeCompare(right.name));
+}
+
+function selectProviderModel(provider, model) {
+  if (requestInProgress || !modelSelectionEnabled) return;
+  postMessageToDelphi({ action: 'change_provider_model', provider, model });
+  setResponsePickerOpen(false, true);
+}
+
+function renderProviderModelGroups(query = '') {
+  modelOptionsList.replaceChildren();
+  const groups = getProviderModelGroups(responseProviderCatalog, query);
+  for (const provider of groups) {
+    const group = document.createElement('li');
+    group.className = 'provider-model-group';
+    const heading = document.createElement('span');
+    heading.className = 'provider-model-heading';
+    heading.textContent = provider.name;
+    const models = document.createElement('ul');
+    models.setAttribute('aria-label', `${provider.name} models`);
+    for (const model of provider.models) {
+      const item = document.createElement('li');
+      const option = document.createElement('button');
+      option.type = 'button';
+      option.className = 'custom-dropdown-option';
+      const selected = provider.value === selectProvider.value && model === selectModel.value;
+      option.classList.toggle('selected', selected);
+      option.setAttribute('aria-pressed', String(selected));
+      option.disabled = requestInProgress || !modelSelectionEnabled;
+      option.textContent = model;
+      option.addEventListener('click', event => {
+        event.stopPropagation();
+        selectProviderModel(provider.value, model);
+      });
+      item.appendChild(option);
+      models.appendChild(item);
     }
+    group.append(heading, models);
+    modelOptionsList.appendChild(group);
   }
+  if (groups.length === 0) {
+    const empty = document.createElement('li');
+    empty.className = 'no-sessions';
+    empty.textContent = 'No matching models. Configure a provider in Settings or refresh its models.';
+    modelOptionsList.appendChild(empty);
+  }
+}
+
+function filterModels(query) {
+  renderProviderModelGroups(query);
 }
 
 function toggleProviderDropdown() {
@@ -4722,6 +4770,9 @@ function scrollToBlock(blockId) {
 }
 
 function initializeConfig(data) {
+  responseProviderCatalog = (data.providers || []).map(provider => ({
+    ...provider, models: Array.isArray(provider.models) ? [...provider.models] : []
+  }));
   selectProvider.innerHTML = '';
   providerOptionsList.innerHTML = '';
 
@@ -4844,74 +4895,19 @@ function applyModelSelectionState() {
 
 function updateModelsList(models, activeModel, enabled = true) {
   modelSelectionEnabled = enabled;
-  selectModel.innerHTML = '';
-
-  if (!models || models.length === 0) {
-    const opt = document.createElement('option');
-    opt.value = '';
-    opt.textContent = 'No models available';
-    selectModel.appendChild(opt);
-
-    modelDropdownValue.textContent = 'No models available';
-    modelOptionsList.innerHTML = '<li class="no-sessions">No models available</li>';
-    applyModelSelectionState();
-    updateComposerRoute();
-    return;
+  const available = Array.isArray(models) ? models : [];
+  const provider = responseProviderCatalog.find(item => item.value === selectProvider.value);
+  if (provider && enabled) provider.models = [...available];
+  selectModel.replaceChildren();
+  for (const model of available) {
+    const option = document.createElement('option');
+    option.value = model;
+    option.textContent = model;
+    option.selected = model === activeModel;
+    selectModel.appendChild(option);
   }
-
-  modelOptionsList.innerHTML = '';
-
-  models.forEach(m => {
-    const opt = document.createElement('option');
-    opt.value = m;
-    opt.textContent = m;
-    if (m === activeModel) {
-      opt.selected = true;
-    }
-    selectModel.appendChild(opt);
-
-    const div = document.createElement('button');
-    div.type = 'button';
-    div.classList.add('custom-dropdown-option');
-    div.setAttribute('aria-pressed', String(m === activeModel));
-    if (m === activeModel) {
-      div.classList.add('selected');
-      modelDropdownValue.textContent = m;
-    }
-    div.textContent = m;
-
-    div.addEventListener('click', (e) => {
-      e.stopPropagation();
-
-      const selectedOpt = modelOptionsList.querySelector('.custom-dropdown-option.selected');
-      if (selectedOpt) selectedOpt.classList.remove('selected');
-      if (selectedOpt) selectedOpt.setAttribute('aria-pressed', 'false');
-      div.classList.add('selected');
-      div.setAttribute('aria-pressed', 'true');
-
-      modelDropdownValue.textContent = m;
-      selectModel.value = m;
-      setDropdownOpen(modelDropdownWrapper, modelDropdownTrigger, false);
-
-      selectModel.dispatchEvent(new Event('change'));
-      updateResponsePickerSummary();
-      setResponsePickerOpen(false, true);
-    });
-    div.addEventListener('keydown', (e) => {
-      if (e.key !== 'Enter' && e.key !== ' ') return;
-      e.preventDefault();
-      div.click();
-      responsePickerTrigger.focus();
-    });
-
-    const listItem = document.createElement('li');
-    listItem.appendChild(div);
-    modelOptionsList.appendChild(listItem);
-  });
-
-  if (!activeModel && models.length > 0) {
-    modelDropdownValue.textContent = 'Select model...';
-  }
+  modelDropdownValue.textContent = activeModel || 'No models available';
+  renderProviderModelGroups(modelSearchInput.value);
   applyModelSelectionState();
   updateComposerRoute();
 }

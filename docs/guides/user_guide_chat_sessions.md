@@ -28,6 +28,13 @@ At widths up to **620 px**, the footer shows the model beside the brain icon. Up
 it shows only the brain icon. Hover or focus the button to inspect the full provider/model/effort
 summary; its accessible name always retains the complete selection.
 
+### Models grouped by provider
+
+The model list groups configured providers alphabetically. Search matches provider and model names.
+Choosing a model selects its provider and model together; browsing or filtering does not change
+configuration. Inactive providers use their registered fallback catalogs; the selected provider
+refreshes its models asynchronously. An empty catalog directs you to Settings.
+
 ## Docking and undocking chat
 
 Moving, resizing, or changing chat visibility updates the WebView2 position and visibility

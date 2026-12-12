@@ -28,6 +28,13 @@ Até **620 px** de largura, o rodapé mostra o modelo ao lado do cérebro. Até 
 somente o cérebro. O hint mantém provedor/modelo/esforço completos ao passar o mouse ou focar
 o botão; o nome acessível sempre preserva a seleção completa.
 
+### Modelos agrupados por provedor
+
+A lista agrupa provedores configurados em ordem alfabética. A busca aceita provedor e modelo.
+Escolher um modelo seleciona o par provedor/modelo; navegar ou filtrar não muda a configuração.
+Provedores inativos usam seus catálogos fallback registrados; o provedor selecionado atualiza
+os modelos de forma assíncrona. Um catálogo vazio orienta a configuração em Settings.
+
 ## Acoplar e desacoplar o chat
 
 Mover, redimensionar ou alternar a visibilidade do chat atualiza a posição e a visibilidade

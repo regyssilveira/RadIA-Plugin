@@ -124,6 +124,9 @@ type
 
     procedure HandleUpdateModelsComboResult(AModels: TArray<string>; AProvider: IRadIAProvider);
     function BuildProvidersJsonArray: TJSONArray;
+    function BuildProviderModelCatalog(const AProvider: string;
+      const ADefaults: TArray<string>): TJSONArray;
+    procedure ChangeProviderModel(const AProvider, AModel: string);
     function BuildModelsJsonArray(
   const AActiveProvider: string;
    LIsWebLogin: Boolean;
@@ -860,6 +863,29 @@ begin
   end;
 end;
 
+function TRadIAChatPresenter.BuildProviderModelCatalog(
+  const AProvider: string;
+  const ADefaults: TArray<string>
+): TJSONArray;
+var
+  LModels: TArray<string>;
+  LModel: string;
+begin
+  LModels := ADefaults;
+  if SameText(AProvider, FConfig.GetActiveProvider) and (Length(FActiveModels) > 0) then
+    LModels := FActiveModels;
+  if FConfig.IsWebLoginProvider(AProvider) then
+    LModels := ['Web-Browser'];
+  Result := TJSONArray.Create;
+  try
+    for LModel in LModels do
+      Result.Add(LModel);
+  except
+    Result.Free;
+    raise;
+  end;
+end;
+
 function TRadIAChatPresenter.BuildProvidersJsonArray: TJSONArray;
 var
   LProviders: TArray<TProviderMetadata>;
@@ -875,6 +901,9 @@ begin
       LProvObj := TJSONObject.Create;
       LProvObj.AddPair('name', LProviders[I].DisplayName);
       LProvObj.AddPair('value', LProviders[I].Id);
+      LProvObj.AddPair('models', BuildProviderModelCatalog(
+        LProviders[I].Id, LProviders[I].DefaultModels
+      ));
       Result.AddElement(LProvObj);
     end;
   end;
@@ -1410,6 +1439,22 @@ begin
   FConfig.Save;
   UpdateModelsCombo;
   PostExecutionRouteToWeb;
+end;
+
+procedure TRadIAChatPresenter.ChangeProviderModel(const AProvider, AModel: string);
+begin
+  if FLoadingConfig or FRequestInProgress or not GetModelSelectionState.Enabled then
+    Exit;
+  if not TProviderRegistry.HasProvider(AProvider) or not IsProviderConfigured(AProvider) or
+    AModel.Trim.IsEmpty then
+    Exit;
+  FActiveModels := [];
+  FConfig.SetActiveProvider(AProvider);
+  FConfig.SetActiveModel(AProvider, AModel);
+  FConfig.Save;
+  UpdateModelsCombo;
+  PostExecutionRouteToWeb;
+  SendInitialConfigToWeb;
 end;
 
 procedure TRadIAChatPresenter.ChangeModel(const AModelName: string);
@@ -2581,6 +2626,8 @@ begin
     FView.OpenTerminal
   else if AAction = 'change_provider' then
     HandleChangeProviderMessage(AJson.GetValue<string>('provider', ''))
+  else if AAction = 'change_provider_model' then
+    ChangeProviderModel(AJson.GetValue<string>('provider', ''), AJson.GetValue<string>('model', ''))
   else if AAction = 'change_model' then
     HandleChangeModelMessage(AJson.GetValue<string>('model', ''))
   else if AAction = 'error' then

@@ -3926,3 +3926,22 @@ body.light-theme .agent-step-git-diff .is-removal {
     display: none;
   }
 }
+
+
+.provider-model-group {
+  list-style: none;
+}
+
+.provider-model-group ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.provider-model-heading {
+  display: block;
+  margin: 10px 8px 4px;
+  color: var(--fg-secondary);
+  font-size: 10px;
+  font-weight: 600;
+}

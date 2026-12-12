@@ -23,6 +23,9 @@ does not send it. Unsupported provider/model effort behavior still follows the e
 The response picker shows model + brain up to **620 px**, and only the brain up to **360 px**.
 Its tooltip and accessible name retain the full provider/model/effort selection.
 
+Models are grouped by configured provider; search matches both names. Selecting a model changes
+the provider/model pair together. Inactive groups use registered fallback catalogs, not a network scan.
+
 ## Providers
 
 | Option | When to use | Effect and care |
