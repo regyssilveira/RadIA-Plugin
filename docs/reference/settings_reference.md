@@ -13,6 +13,10 @@ O chat mantém a página ao mover ou redimensionar a janela. Consulte
 para recuperação de conteúdo vazio e limites do estado em memória.
 
 
+O menu com ícone de cérebro no rodapé reúne **Provider**, **Model** e **Thinking**. Veja
+[como escolher o modelo](../guides/user_guide_chat_sessions.md#escolher-provedor-modelo-e-raciocínio).
+
+
 ## Como usar esta referência
 
 - **Quando alterar** explica a situação prática que justifica a opção.

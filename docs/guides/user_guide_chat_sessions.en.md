@@ -8,6 +8,16 @@ This guide details the operation of **Rad IA**'s chat interface, productivity sh
 
 ---
 
+## Choosing provider, model, and thinking effort
+
+In the chat footer, the brain-icon button combines **Provider**, **Model**, and **Thinking**
+in one menu. The summary shows current choices and truncates in narrow windows; its tooltip
+keeps the full text. Open it to change provider, search models, or choose reasoning effort.
+Choosing a model or effort closes the menu; **Escape** also closes it and returns focus to
+the button. These choices do not send a message. The menu is disabled during a response.
+External CLI executors continue to manage their own model.
+
+
 ## Docking and undocking chat
 
 Moving, resizing, or changing chat visibility updates the WebView2 position and visibility

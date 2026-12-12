@@ -3974,12 +3974,50 @@ executionScopeKind?.addEventListener('change', () => {
   btnExportExecutionScope.disabled = executionScopeKind.value === 'request';
 });
 
+const responsePickerTrigger = document.getElementById('response-picker-trigger');
+const responsePickerPanel = document.getElementById('response-picker-panel');
+const responsePickerSummary = document.getElementById('response-picker-summary');
+
+function updateResponsePickerSummary() {
+  const provider = selectProvider.selectedOptions[0]?.textContent || 'Provider';
+  const model = selectModel.selectedOptions[0]?.textContent || 'Model';
+  const effort = reasoningEffortSelector.selectedOptions[0]?.textContent || 'Medium';
+  const summary = `${provider} / ${model} / ${effort}`;
+  responsePickerSummary.textContent = summary;
+  responsePickerTrigger.title = `Choose provider, model, and thinking effort: ${summary}`;
+  responsePickerTrigger.setAttribute('aria-label', responsePickerTrigger.title);
+}
+
+function setResponsePickerOpen(open, restoreFocus = false) {
+  responsePickerPanel.hidden = !open;
+  responsePickerTrigger.setAttribute('aria-expanded', String(open));
+  if (open) {
+    modelSearchInput.value = '';
+    filterModels('');
+    modelSearchInput.focus();
+  } else if (restoreFocus) {
+    responsePickerTrigger.focus();
+  }
+}
+
+responsePickerTrigger.addEventListener('click', event => {
+  event.stopPropagation();
+  setResponsePickerOpen(responsePickerPanel.hidden);
+});
+responsePickerPanel.addEventListener('click', event => event.stopPropagation());
+responsePickerPanel.addEventListener('keydown', event => {
+  if (event.key !== 'Escape') return;
+  event.stopPropagation();
+  setResponsePickerOpen(false, true);
+});
+
 function setDropdownOpen(wrapper, trigger, open) {
   wrapper.classList.toggle('open', open);
   trigger.setAttribute('aria-expanded', String(open));
 }
 
 function closeDropdowns() {
+  setResponsePickerOpen(false);
   setDropdownOpen(modelDropdownWrapper, modelDropdownTrigger, false);
   setDropdownOpen(providerDropdownWrapper, providerDropdownTrigger, false);
   setDropdownOpen(effortDropdownWrapper, effortDropdownTrigger, false);
@@ -3994,6 +4032,7 @@ function updateEffortSelection(effort = 'medium') {
     option.setAttribute('aria-pressed', String(selected));
     if (selected) effortDropdownValue.textContent = option.textContent;
   });
+  updateResponsePickerSummary();
 }
 
 function toggleEffortDropdown() {
@@ -4018,7 +4057,7 @@ effortOptionsList.querySelectorAll('.custom-dropdown-option').forEach(option => 
     updateEffortSelection(option.dataset.effort);
     reasoningEffortSelector.dispatchEvent(new Event('change'));
     setDropdownOpen(effortDropdownWrapper, effortDropdownTrigger, false);
-    effortDropdownTrigger.focus();
+    setResponsePickerOpen(false, true);
   });
 });
 
@@ -4800,6 +4839,9 @@ function renderProviderDropdownValue(iconHtml, providerName) {
 }
 
 function applyModelSelectionState() {
+  updateResponsePickerSummary();
+  responsePickerTrigger.disabled = requestInProgress;
+  if (requestInProgress) setResponsePickerOpen(false);
   const enabled = modelSelectionEnabled && !requestInProgress;
   selectModel.disabled = !enabled;
   modelDropdownWrapper.classList.toggle('disabled', !enabled);
@@ -4861,12 +4903,14 @@ function updateModelsList(models, activeModel, enabled = true) {
       setDropdownOpen(modelDropdownWrapper, modelDropdownTrigger, false);
 
       selectModel.dispatchEvent(new Event('change'));
+      updateResponsePickerSummary();
+      setResponsePickerOpen(false, true);
     });
     div.addEventListener('keydown', (e) => {
       if (e.key !== 'Enter' && e.key !== ' ') return;
       e.preventDefault();
       div.click();
-      modelDropdownTrigger.focus();
+      responsePickerTrigger.focus();
     });
 
     const listItem = document.createElement('li');
