@@ -6,13 +6,15 @@ Este arquivo define as regras técnicas, restrições do compilador Delphi (Obje
 
 ## 1. Diretrizes de Idioma e Padrões de Projeto
 
-*   **Agradecimento em PRs:** Ao integrar ou fechar um PR de contribuição, publique um agradecimento
-    específico pela contribuição no idioma preferido informado pelo autor. Essa comunicação externa
-    é uma exceção à regra geral de pt-BR. Se não houver preferência explícita, use o idioma empregado
-    pelo autor no PR; não deduza o idioma pelo nome ou pela nacionalidade. Informe o resultado da
-    análise e, quando aplicável, o PR que incorporou a contribuição. Antes de publicar, confira se já
-    existe um agradecimento equivalente para evitar duplicidade. Se a publicação falhar, informe a
-    pendência ao usuário. Para Yann (`yann-papouin`), use francês, conforme informado na issue #65.
+*   **Agradecimento em PRs e issues:** Antes de integrar ou fechar um PR de contribuição ou fechar
+    uma issue, publique um agradecimento específico pela contribuição ou pelo relato no idioma
+    preferido informado pelo autor. Essa comunicação externa é uma exceção à regra geral de pt-BR.
+    Se não houver preferência explícita, use o idioma empregado pelo autor no PR ou na issue; não
+    deduza o idioma pelo nome ou pela nacionalidade. Informe o resultado da análise e, quando
+    aplicável, a correção ou o PR que resolveu o item. Confira antes se já existe um agradecimento
+    equivalente para evitar duplicidade. Publique e confirme o agradecimento antes de fechar o item.
+    Se a publicação falhar, mantenha o item aberto e informe a pendência ao usuário. Para Yann
+    (`yann-papouin`), use francês, conforme informado na issue #65.
 
 *   **Comunicação (AI & Humans):** Toda conversa, explicações de código, descrições de pull requests e documentação de tarefas devem ser escritas em **Português do Brasil (pt-BR)**.
 *   **Mensagens de Commit:** Todos os commits devem ser escritos em **Inglês (en-US)** seguindo o padrão documentado em `docs/development/commit_convention.md`.

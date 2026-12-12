@@ -4,6 +4,9 @@ This is the searchable source of truth for **Tools > Options > Rad IA**. Use `Ct
 tab, field, or button text. Secrets are stored with Windows DPAPI and must never be placed in prompts,
 templates, logs, or screenshots. Saving provider settings refreshes models without restarting Delphi.
 
+The terminal follows the IDE theme without additional configuration. Default text and background
+change together; explicit ANSI colors remain unchanged. See [terminal appearance](../guides/terminal.en.md#appearance-and-readability).
+
 ## Providers
 
 | Option | When to use | Effect and care |

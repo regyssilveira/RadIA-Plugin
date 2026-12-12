@@ -1365,3 +1365,15 @@ test('response language and agent question routing are documented in both langua
     assert.match(routing, /Agent Runtime|agent runtime/u);
   }
 });
+
+
+test('terminal guides explain theme changes and explicit ANSI color boundaries', () => {
+  for (const suffix of ['', '.en']) {
+    const guide = fs.readFileSync(documentationPath(`guides/terminal${suffix}.md`), 'utf8');
+    assert.match(guide, /ANSI/u);
+    assert.match(guide, /seleção|selection/u);
+    assert.match(guide, /rolagem|scrolling/u);
+    const reference = fs.readFileSync(documentationPath(`reference/settings_reference${suffix}.md`), 'utf8');
+    assert.ok(reference.includes(`../guides/terminal${suffix}.md#`));
+  }
+});

@@ -175,6 +175,7 @@ type
       const AGuard: IRadIATerminalLifecycleGuard;
       const AChunk: string
     );
+    procedure RenderOutput;
     procedure RefreshPalette;
     procedure RefreshJourneyContext;
     procedure RunClick(Sender: TObject);
@@ -190,9 +191,11 @@ type
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
     procedure ApplyCurrentTheme;
+    procedure SetTheme(const AThemeName: string);
     procedure EnsureVisibleContent;
     {$IFDEF TESTS}
     function TestJourneyCaption: string;
+    procedure TestAppendOutput(const AText: string);
     {$ENDIF}
   end;
 
@@ -268,7 +271,9 @@ uses
   RadIA.Core.Logger,
   RadIA.Core.PseudoTerminal,
   RadIA.Core.Tools,
-  RadIA.OTA.Helper;
+  RadIA.OTA.Helper,
+  RadIA.UI.Resources,
+  ToolsAPI;
 
 type
   TRadIATerminalFilesDroppedEvent = procedure(
@@ -432,6 +437,7 @@ begin
   if Assigned(FTopPanel) then
     Exit;
   BuildControls;
+  ApplyCurrentTheme;
 end;
 
 procedure TRadIATerminalFrame.BuildControls;
@@ -514,7 +520,6 @@ begin
   FOutputLabel.Caption := 'Terminal output';
 
   FOutputEditor := TRadIATerminalDropEdit.Create(Self);
-  FOutputEditor := TRadIATerminalDropEdit.Create(Self);
   FOutputEditor.Parent := Self;
   FOutputEditor.Align := alClient;
   FOutputEditor.ReadOnly := True;
@@ -531,6 +536,8 @@ begin
   FOutputEditor.OnMouseUp := OutputMouseUp;
   TRadIATerminalDropEdit(FOutputEditor).OnFilesDropped := FilesDropped;
   FOutputLabel.FocusControl := FOutputEditor;
+  FOutputEditor.Hint := 'Terminal output follows the IDE theme; explicit ANSI colors are preserved';
+  FOutputEditor.ShowHint := True;
   LoadHistory;
   RefreshJourneyContext;
 end;
@@ -634,14 +641,19 @@ begin
 end;
 
 procedure TRadIATerminalFrame.AppendOutput(const AText: string);
+begin
+  if AText = '' then
+    Exit;
+  FScreen.Feed(AText);
+  RenderOutput;
+end;
+
+procedure TRadIATerminalFrame.RenderOutput;
 var
   LCaretPosition: NativeInt;
   LSafeCaretPosition: Integer;
   LSegment: TRadIATerminalTextSegment;
 begin
-  if AText = '' then
-    Exit;
-  FScreen.Feed(AText);
   FHyperlinks := nil;
   SendMessage(FOutputEditor.Handle, WM_SETREDRAW, 0, 0);
   try
@@ -767,10 +779,42 @@ begin
 end;
 
 procedure TRadIATerminalFrame.ApplyCurrentTheme;
+var
+  LThemeName: string;
+  LThemingServices: IOTAIDEThemingServices;
 begin
-  Invalidate;
-  if Assigned(FOutputEditor) then
-    FOutputEditor.Invalidate;
+  LThemeName := 'light';
+  if Supports(BorlandIDEServices, IOTAIDEThemingServices, LThemingServices) then
+    if LThemingServices.IDEThemingEnabled then
+      LThemeName := LThemingServices.ActiveTheme;
+  SetTheme(LThemeName);
+end;
+
+procedure TRadIATerminalFrame.SetTheme(const AThemeName: string);
+var
+  LColors: TRadIAThemeColors;
+  LSelectionStart: Integer;
+  LSelectionLength: Integer;
+  LScrollPosition: TPoint;
+begin
+  if not Assigned(FOutputEditor) then
+    Exit;
+  LColors := TRadIAThemeColors.GetColorsForTheme(AThemeName);
+  LSelectionStart := FOutputEditor.SelStart;
+  LSelectionLength := FOutputEditor.SelLength;
+  LScrollPosition := Point(0, 0);
+  SendMessage(FOutputEditor.Handle, EM_GETSCROLLPOS, 0, LPARAM(@LScrollPosition));
+  FOutputEditor.StyleElements := FOutputEditor.StyleElements - [seClient, seFont];
+  FOutputEditor.ParentColor := False;
+  FOutputEditor.ParentFont := False;
+  FOutputEditor.Color := LColors.InputBgColor;
+  FOutputEditor.Font.Color := LColors.TextColor;
+  FOutputEditor.DefAttributes.Color := LColors.TextColor;
+  RenderOutput;
+  FOutputEditor.SelStart := LSelectionStart;
+  FOutputEditor.SelLength := LSelectionLength;
+  SendMessage(FOutputEditor.Handle, EM_SETSCROLLPOS, 0, LPARAM(@LScrollPosition));
+  FOutputEditor.Invalidate;
 end;
 
 procedure TRadIATerminalFrame.ApplyDeferredFocus(
@@ -1865,6 +1909,11 @@ begin
 end;
 
 {$IFDEF TESTS}
+procedure TRadIATerminalFrame.TestAppendOutput(const AText: string);
+begin
+  AppendOutput(AText);
+end;
+
 function TRadIATerminalFrame.TestJourneyCaption: string;
 begin
   RefreshJourneyContext;

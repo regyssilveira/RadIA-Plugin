@@ -7,6 +7,14 @@ do chat ou a saída anterior. Veja [Contexto compartilhado](shared_journey_conte
 O RadIA inclui um terminal nativo acoplável à IDE. Ele está disponível nos três targets
 oficiais: Delphi 12 Win32, Delphi 13 Win32 e Delphi 13 IDE64.
 
+## Aparência e legibilidade
+
+O texto e o fundo padrão da saída acompanham o tema claro ou escuro da IDE. Trocar o tema
+redesenha o conteúdo existente e preserva a seleção e a rolagem, sem reiniciar a sessão.
+Cores ANSI explícitas dos programas são preservadas; se um programa impuser cores com pouco
+contraste, ajuste o tema ou as cores do próprio programa.
+
+
 ## Como abrir
 
 Existem quatro formas equivalentes:
