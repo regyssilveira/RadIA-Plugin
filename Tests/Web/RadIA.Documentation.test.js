@@ -1434,3 +1434,15 @@ test('effective picker guidance explains scope precedence and CLI model ownershi
     }
   }
 });
+
+
+test('thinking guidance discloses adapter support and conversational override', () => {
+  for (const suffix of ['', '.pt-BR']) {
+    for (const name of ['guides/user_guide_chat_sessions', 'reference/settings_reference']) {
+      const content = fs.readFileSync(`docs/${name}${suffix}.md`, 'utf8');
+      assert.match(content, /only Codex CLI|apenas Codex CLI/u);
+      assert.match(content, /Thinking managed by route/u);
+      assert.match(content, /conversational requests use Low|conversacionais usam Low/u);
+    }
+  }
+});

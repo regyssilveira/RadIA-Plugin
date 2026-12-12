@@ -246,6 +246,8 @@ type
     [Test]
     procedure TestChangeProviderUpdatesModels;
     [Test]
+    procedure TestThinkingAvailabilityFollowsEffectiveExecutor;
+    [Test]
     procedure TestResponseRouteIncludesEffectiveModelAndOrigins;
     [Test]
     procedure TestGroupedProviderCatalogUsesKnownModels;
@@ -1925,6 +1927,29 @@ begin
 
   Assert.IsFalse(FMockView.PromptInputText.IsEmpty);
   Assert.IsTrue(FMockView.PromptFocused);
+end;
+
+procedure TTestChatPresenter.TestThinkingAvailabilityFollowsEffectiveExecutor;
+begin
+  FPresenter.Initialize('C:\mock\web');
+  FPresenter.WebViewReady := True;
+  FPresenter.OnWebViewReady;
+  Assert.Contains(FMockView.LastPostedJson, '"thinkingEnabled":false');
+  FPresenter.ProcessWebMessage('{"action":"set_reasoning_effort","effort":"high"}');
+  FPresenter.OnWebViewReady;
+  Assert.Contains(FMockView.LastPostedJson, '"reasoningEffort":"medium"');
+  FPresenter.SendPromptText('/scope session executor codex');
+  FPresenter.OnWebViewReady;
+  Assert.Contains(FMockView.LastPostedJson, '"thinkingEnabled":true');
+  FPresenter.ProcessWebMessage('{"action":"set_reasoning_effort","effort":"high"}');
+  Assert.Contains(FMockView.LastPostedJson, '"reasoningEffort":"high"');
+  FPresenter.SendPromptText('/scope request executor claude');
+  FPresenter.OnWebViewReady;
+  Assert.Contains(FMockView.LastPostedJson, '"thinkingEnabled":false');
+  Assert.Contains(FMockView.LastPostedJson, '"reasoningEffort":"high"');
+  FPresenter.ProcessWebMessage('{"action":"set_reasoning_effort","effort":"low"}');
+  FPresenter.OnWebViewReady;
+  Assert.Contains(FMockView.LastPostedJson, '"reasoningEffort":"high"');
 end;
 
 procedure TTestChatPresenter.TestResponseRouteIncludesEffectiveModelAndOrigins;

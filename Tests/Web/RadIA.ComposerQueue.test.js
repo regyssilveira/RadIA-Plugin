@@ -112,7 +112,7 @@ test('combined response picker summarizes choices and restores keyboard focus', 
   let focused = '';
   let filtered = null;
   const context = {
-    activeExecutionRoute: {},
+    activeExecutionRoute: {}, thinkingEffortAvailable: true,
     selectProvider: { selectedOptions: [{ textContent: 'OpenAI' }] },
     selectModel: { selectedOptions: [{ textContent: 'model-example' }] },
     reasoningEffortSelector: { selectedOptions: [{ textContent: 'High' }] },
@@ -183,6 +183,7 @@ test('thinking slider synchronizes all levels and sends only committed choices t
   const events = [];
   let summaryUpdates = 0;
   const context = {
+    thinkingEffortAvailable: true, thinkingEffortSupportDescription: '', requestInProgress: false,
     thinkingEffortSlider: {
       value: '1',
       setAttribute: (key, value) => { attributes[key] = value; },
@@ -196,7 +197,7 @@ test('thinking slider synchronizes all levels and sends only committed choices t
   };
   const levels = chatJs.slice(chatJs.indexOf('const THINKING_EFFORTS = ['),
     chatJs.indexOf('];', chatJs.indexOf('const THINKING_EFFORTS = [')) + 2);
-  const helpers = chatJs.slice(chatJs.indexOf("function updateEffortSelection(effort = 'medium')"),
+  const helpers = chatJs.slice(chatJs.indexOf('function updateThinkingAvailability(route)'),
     chatJs.indexOf("thinkingEffortSlider.addEventListener('input'"));
   vm.runInNewContext(levels + helpers, context);
   const expected = [
@@ -222,6 +223,18 @@ test('thinking slider synchronizes all levels and sends only committed choices t
   assert.equal(context.reasoningEffortSelector.value, 'medium');
   assert.equal(context.thinkingEffortSlider.value, '1');
   assert.ok(summaryUpdates >= 7);
+  context.updateThinkingAvailability({ thinkingEnabled: false, thinkingSupport: 'Unsupported route' });
+  assert.equal(context.thinkingEffortSlider.disabled, true);
+  assert.equal(context.thinkingEffortDescription.textContent, 'Unsupported route');
+  context.applyThinkingSliderValue(true);
+  assert.deepEqual(events, ['change'], 'unsupported routes must not submit a preference');
+  context.requestInProgress = true;
+  context.updateThinkingAvailability({ thinkingEnabled: true, thinkingSupport: 'Codex only' });
+  assert.equal(context.thinkingEffortSlider.disabled, true);
+  context.requestInProgress = false;
+  context.updateThinkingAvailability({ thinkingEnabled: true, thinkingSupport: 'Codex only' });
+  assert.equal(context.thinkingEffortSlider.disabled, false);
+  assert.match(context.thinkingEffortDescription.textContent, /Codex only/u);
 });
 
 test('thinking uses a native keyboard slider and keeps the response menu open', () => {

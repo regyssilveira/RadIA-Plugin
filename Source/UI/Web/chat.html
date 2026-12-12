@@ -260,7 +260,8 @@
                       <label id="thinking-effort-label" for="thinking-effort-slider">Thinking</label>
                       <output id="thinking-effort-value" for="thinking-effort-slider">Medium</output>
                     </div>
-                    <select id="select-reasoning-effort" aria-label="Reasoning effort for the next message" hidden>
+                    <select id="select-reasoning-effort"
+                      aria-label="Saved reasoning preference for supported executors" hidden>
                       <option value="low">Low</option>
                       <option value="medium" selected>Medium</option>
                       <option value="high">High</option>
@@ -268,7 +269,8 @@
                     </select>
                     <input type="range" id="thinking-effort-slider" min="0" max="3" step="1" value="1"
                       aria-valuetext="Medium" aria-describedby="thinking-effort-description"
-                      title="Adjust thinking effort with arrow keys; Home selects Low and End selects Extra high">
+                      title="Adjust thinking effort with arrow keys; Home selects Low and End selects Extra high"
+                      disabled>
                     <div class="thinking-effort-stops" aria-hidden="true">
                       <span>Low</span><span>Medium</span><span>High</span><span>Extra high</span>
                     </div>

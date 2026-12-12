@@ -225,6 +225,7 @@ type
     );
     procedure SetAgentModeEnabled(const AEnabled: Boolean);
     procedure SetAgentExecutor(const AExecutorId: string);
+    function CanAdjustThinkingEffort: Boolean;
     procedure SetReasoningEffort(const AEffort: string);
     procedure PostAgentModeToWeb;
     procedure PostExecutionRouteToWeb;
@@ -4321,11 +4322,20 @@ begin
   UpdateModelsCombo;
 end;
 
+function TRadIAChatPresenter.CanAdjustThinkingEffort: Boolean;
+var
+  LEffective: TRadIAResolvedExecutionSettings;
+begin
+  LEffective := ResolveEffectiveExecutionSettings;
+  Result := not FNativeOrchestrationOverride and
+    SameText(LEffective.Values.ExecutorId, 'codex');
+end;
+
 procedure TRadIAChatPresenter.SetReasoningEffort(const AEffort: string);
 var
   LCurrent: TRadIAAgentExecutorSettings;
 begin
-  if FRequestInProgress then
+  if FRequestInProgress or not CanAdjustThinkingEffort then
     Exit;
   LCurrent := FAgentExecutorSettings.Load;
   try
@@ -5521,6 +5531,15 @@ begin
   Result.AddPair('journeyId', LJourneyId);
   Result.AddPair('journeyActivity', LActivityState);
   Result.AddPair('mcpRole', 'external-bridge');
+  Result.AddPair('thinkingEnabled', TJSONBool.Create(CanAdjustThinkingEffort));
+  if CanAdjustThinkingEffort then
+    Result.AddPair('thinkingSupport',
+      'Sent to Codex CLI; model support is determined by the executor. ' +
+      'Conversational requests use Low.')
+  else
+    Result.AddPair('thinkingSupport',
+      'This route does not accept the saved thinking preference. ' +
+      'The provider or executor manages reasoning internally.');
 end;
 
 procedure TRadIAChatPresenter.PostExecutionRouteToWeb;

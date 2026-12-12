@@ -350,3 +350,10 @@ O botão de resposta resume a próxima mensagem efetiva, incluindo substituiçõ
 solicitação. O tooltip informa a origem de cada configuração. Escolhas de modelo atualizam o padrão
 global; substituições em Scope mantêm precedência até restaurar a herança. Rotas CLI exibem
 Model managed by CLI para indicar que o modelo é definido pelo executor externo.
+
+
+A disponibilidade de Thinking acompanha o executor efetivo. Atualmente apenas Codex CLI recebe
+essa preferência; provedores nativos e outros adaptadores CLI deixam a barra desabilitada com
+explicação. O resumo exibe Thinking managed by route. O nível salvo é preservado ao trocar de rota.
+O suporte do modelo Codex é definido pelo executor; solicitações conversacionais usam Low em vez
+do nível salvo. Habilitar um provedor não implica suporte ao esforço de raciocínio.

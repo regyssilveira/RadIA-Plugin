@@ -259,6 +259,9 @@ const reasoningEffortSelector = document.getElementById('select-reasoning-effort
 const thinkingEffortSlider = document.getElementById('thinking-effort-slider');
 const thinkingEffortValue = document.getElementById('thinking-effort-value');
 const thinkingEffortDescription = document.getElementById('thinking-effort-description');
+let thinkingEffortAvailable = false;
+let thinkingEffortSupportDescription = 'Waiting for execution route capabilities.';
+
 const THINKING_EFFORTS = [
   { value: 'low', label: 'Low', description: 'Favor faster responses for straightforward tasks.' },
   { value: 'medium', label: 'Medium', description: 'Balance response depth and latency.' },
@@ -1344,6 +1347,7 @@ function updateExecutionRoute(route) {
       : 'Link chat, terminal, and editor to a journey for the active project';
   }
   updateComposerRoute();
+  updateThinkingAvailability(route);
   updateResponsePickerSummary();
   renderProviderModelGroups(modelSearchInput.value);
 }
@@ -3870,6 +3874,7 @@ executionRouteSelector.addEventListener('change', () => {
   });
 });
 reasoningEffortSelector.addEventListener('change', () => {
+  if (requestInProgress || !thinkingEffortAvailable) return;
   postMessageToDelphi({
     action: 'set_reasoning_effort',
     effort: reasoningEffortSelector.value
@@ -3997,7 +4002,9 @@ function updateResponsePickerSummary() {
   const model = externalCli
     ? 'Model managed by CLI'
     : (activeExecutionRoute.model || selectModel.selectedOptions[0]?.textContent || 'Model');
-  const effort = reasoningEffortSelector.selectedOptions[0]?.textContent || 'Medium';
+  const effort = thinkingEffortAvailable
+    ? (reasoningEffortSelector.selectedOptions[0]?.textContent || 'Medium')
+    : 'Thinking managed by route';
   const summary = `${provider} / ${model} / ${effort}`;
   responsePickerSummary.textContent = summary;
   responsePickerCompactModel.textContent = model;
@@ -4044,6 +4051,16 @@ function closeDropdowns() {
   setDropdownOpen(providerDropdownWrapper, providerDropdownTrigger, false);
 }
 
+function updateThinkingAvailability(route) {
+  thinkingEffortAvailable = route.thinkingEnabled === true;
+  thinkingEffortSupportDescription = route.thinkingSupport
+    || 'This route does not accept the saved thinking preference.';
+  thinkingEffortSlider.disabled = requestInProgress || !thinkingEffortAvailable;
+  thinkingEffortSlider.title = thinkingEffortSupportDescription;
+  reasoningEffortSelector.disabled = thinkingEffortSlider.disabled;
+  updateEffortSelection(reasoningEffortSelector.value || 'medium');
+}
+
 function updateEffortSelection(effort = 'medium') {
   const matchedIndex = THINKING_EFFORTS.findIndex(option => option.value === effort);
   const index = matchedIndex < 0 ? 1 : matchedIndex;
@@ -4053,11 +4070,14 @@ function updateEffortSelection(effort = 'medium') {
   thinkingEffortSlider.setAttribute('aria-valuetext', selected.label);
   thinkingEffortSlider.style.setProperty('--thinking-progress', `${index / 3 * 100}%`);
   thinkingEffortValue.textContent = selected.label;
-  thinkingEffortDescription.textContent = selected.description;
+  thinkingEffortDescription.textContent = thinkingEffortAvailable
+    ? `${selected.description} ${thinkingEffortSupportDescription}`.trim()
+    : thinkingEffortSupportDescription;
   updateResponsePickerSummary();
 }
 
 function applyThinkingSliderValue(commit) {
+  if (requestInProgress || !thinkingEffortAvailable) return;
   const selected = THINKING_EFFORTS[Number(thinkingEffortSlider.value)];
   updateEffortSelection(selected?.value || 'medium');
   if (commit) reasoningEffortSelector.dispatchEvent(new Event('change'));
@@ -4897,7 +4917,8 @@ function renderProviderDropdownValue(iconHtml, providerName) {
 function applyModelSelectionState() {
   updateResponsePickerSummary();
   responsePickerTrigger.disabled = requestInProgress;
-  thinkingEffortSlider.disabled = requestInProgress;
+  thinkingEffortSlider.disabled = requestInProgress || !thinkingEffortAvailable;
+  reasoningEffortSelector.disabled = thinkingEffortSlider.disabled;
   if (requestInProgress) setResponsePickerOpen(false);
   const enabled = modelSelectionEnabled && !requestInProgress;
   selectModel.disabled = !enabled;

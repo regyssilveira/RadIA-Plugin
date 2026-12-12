@@ -175,3 +175,10 @@ The response button summarizes the effective next message, including project, se
 overrides. Its tooltip names each setting source. Model choices update global defaults; Scope
 overrides keep precedence until inherited again. External CLI routes show Model managed by CLI
 instead of suggesting that the native provider model controls the executor.
+
+
+Thinking availability follows the effective executor. Currently only Codex CLI receives this
+preference; native providers and other CLI adapters leave the bar disabled with an explanation.
+The summary then shows Thinking managed by route. The saved level is preserved when switching
+routes. Codex model support is determined by the executor; conversational requests use Low
+instead of the saved level. Enabling a provider does not imply reasoning-effort support.
