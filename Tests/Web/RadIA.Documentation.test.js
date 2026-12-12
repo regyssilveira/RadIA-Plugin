@@ -1422,3 +1422,15 @@ test('picker scrolling boundaries are documented in both languages', () => {
     }
   }
 });
+
+
+test('effective picker guidance explains scope precedence and CLI model ownership', () => {
+  for (const suffix of ['', '.pt-BR']) {
+    for (const name of ['guides/user_guide_chat_sessions', 'reference/settings_reference']) {
+      const content = fs.readFileSync(`docs/${name}${suffix}.md`, 'utf8');
+      assert.match(content, /Model managed by CLI/u);
+      assert.match(content, /Scope/u);
+      assert.match(content, /source|origem/u);
+    }
+  }
+});

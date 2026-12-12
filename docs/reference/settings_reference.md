@@ -273,3 +273,9 @@ For guided usage, return to the [user manual](../guides/user_manual.md). For sco
 
 Only the model list scrolls inside the menu. Search and the Thinking footer stay visible,
 so you can adjust reasoning without returning to the end of a long catalog.
+
+
+The response button summarizes the effective next message, including project, session, and request
+overrides. Its tooltip names each setting source. Model choices update global defaults; Scope
+overrides keep precedence until inherited again. External CLI routes show Model managed by CLI
+instead of suggesting that the native provider model controls the executor.

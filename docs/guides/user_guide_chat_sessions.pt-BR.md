@@ -172,3 +172,9 @@ global. Use **Inherit** para restaurar um campo ou **Restore all inheritance** p
 
 Somente a lista de modelos tem rolagem dentro do menu. A busca e o rodapé Thinking permanecem visíveis,
 permitindo ajustar o raciocínio sem retornar ao fim de um catálogo longo.
+
+
+O botão de resposta resume a próxima mensagem efetiva, incluindo substituições de projeto, sessão e
+solicitação. O tooltip informa a origem de cada configuração. Escolhas de modelo atualizam o padrão
+global; substituições em Scope mantêm precedência até restaurar a herança. Rotas CLI exibem
+Model managed by CLI para indicar que o modelo é definido pelo executor externo.

@@ -872,7 +872,8 @@ var
   LModel: string;
 begin
   LModels := ADefaults;
-  if SameText(AProvider, FConfig.GetActiveProvider) and (Length(FActiveModels) > 0) then
+  if SameText(AProvider, ResolveEffectiveExecutionSettings.Values.ProviderId) and
+    (Length(FActiveModels) > 0) then
     LModels := FActiveModels;
   if FConfig.IsWebLoginProvider(AProvider) then
     LModels := ['Web-Browser'];
@@ -1467,6 +1468,7 @@ begin
   LSelectedProvider := FConfig.GetActiveProvider;
   FConfig.SetActiveModel(LSelectedProvider, AModelName);
   FConfig.Save;
+  PostExecutionRouteToWeb;
 end;
 
 procedure TRadIAChatPresenter.ClearChat;
@@ -5509,6 +5511,10 @@ begin
   Result.AddPair('orchestrator', LOrchestrator);
   Result.AddPair('transport', LTransport);
   Result.AddPair('provider', LProvider);
+  Result.AddPair('model', LEffective.Values.ModelId);
+  Result.AddPair('providerOrigin', TRadIAExecutionSettingsResolver.OriginName(LEffective.ProviderOrigin));
+  Result.AddPair('modelOrigin', TRadIAExecutionSettingsResolver.OriginName(LEffective.ModelOrigin));
+  Result.AddPair('executorOrigin', TRadIAExecutionSettingsResolver.OriginName(LEffective.ExecutorOrigin));
   Result.AddPair('cliClientId', LCliClientId);
   Result.AddPair('cliSessionState', LSessionState);
   Result.AddPair('journeyState', LJourneyState);
@@ -6124,6 +6130,7 @@ var
   LJson: TJSONObject;
   LModels: TJSONArray;
   LModel: string;
+  LEffective: TRadIAResolvedExecutionSettings;
 begin
   if not FWebViewReady then Exit;
 
@@ -6135,6 +6142,8 @@ begin
       LModels.Add(LModel);
     end;
 
+    LEffective := ResolveEffectiveExecutionSettings;
+    LJson.AddPair('provider', LEffective.Values.ProviderId);
     LJson.AddPair('action', 'update_models');
     LJson.AddPair('models', LModels);
     LJson.AddPair('activeModel', AActiveModel);

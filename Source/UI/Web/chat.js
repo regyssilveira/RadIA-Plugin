@@ -1344,6 +1344,8 @@ function updateExecutionRoute(route) {
       : 'Link chat, terminal, and editor to a journey for the active project';
   }
   updateComposerRoute();
+  updateResponsePickerSummary();
+  renderProviderModelGroups(modelSearchInput.value);
 }
 
 function createIntentRecommendationButton(label, action, primary = false) {
@@ -1463,7 +1465,9 @@ function decorateAssistantRoute(wrapper, avatar, header) {
 function updateComposerRoute() {
   if (!composerRoute) return;
   const routeName = activeExecutionRoute.displayName || 'Native';
-  const selectedModel = modelSelectionEnabled ? selectModel?.value : '';
+  const selectedModel = activeExecutionRoute.orchestrator === 'external-cli'
+    ? 'Model managed by CLI'
+    : (activeExecutionRoute.model || selectModel?.value || '');
   let cliSessionState = 'New';
   if (activeExecutionRoute.cliSessionState === 'resume') cliSessionState = 'Resume';
   const cliSession = activeExecutionRoute.orchestrator === 'external-cli'
@@ -3986,13 +3990,23 @@ const responsePickerCompactModel = document.getElementById('response-picker-comp
 let responseProviderCatalog = [];
 
 function updateResponsePickerSummary() {
-  const provider = selectProvider.selectedOptions[0]?.textContent || 'Provider';
-  const model = selectModel.selectedOptions[0]?.textContent || 'Model';
+  const externalCli = activeExecutionRoute.orchestrator === 'external-cli';
+  const provider = externalCli
+    ? (activeExecutionRoute.displayName || activeExecutionRoute.cliClientId || 'CLI')
+    : (activeExecutionRoute.provider || selectProvider.selectedOptions[0]?.textContent || 'Provider');
+  const model = externalCli
+    ? 'Model managed by CLI'
+    : (activeExecutionRoute.model || selectModel.selectedOptions[0]?.textContent || 'Model');
   const effort = reasoningEffortSelector.selectedOptions[0]?.textContent || 'Medium';
   const summary = `${provider} / ${model} / ${effort}`;
   responsePickerSummary.textContent = summary;
   responsePickerCompactModel.textContent = model;
-  responsePickerTrigger.title = `Choose provider, model, and thinking effort: ${summary}`;
+  const sources = externalCli
+    ? `Executor source: ${activeExecutionRoute.executorOrigin || 'global'}`
+    : `Provider source: ${activeExecutionRoute.providerOrigin || 'global'}; `
+      + `Model source: ${activeExecutionRoute.modelOrigin || 'global'}`;
+  responsePickerTrigger.title = `Next message: ${summary}. ${sources}. `
+    + 'Model choices change global defaults; Scope overrides take precedence.';
   responsePickerTrigger.setAttribute('aria-label', responsePickerTrigger.title);
 }
 
@@ -4116,7 +4130,8 @@ function renderProviderModelGroups(query = '') {
       const option = document.createElement('button');
       option.type = 'button';
       option.className = 'custom-dropdown-option';
-      const selected = provider.value === selectProvider.value && model === selectModel.value;
+      const selected = provider.value === (activeExecutionRoute.provider || selectProvider.value)
+        && model === (activeExecutionRoute.model || selectModel.value);
       option.classList.toggle('selected', selected);
       option.setAttribute('aria-pressed', String(selected));
       option.disabled = requestInProgress || !modelSelectionEnabled;
@@ -4893,10 +4908,10 @@ function applyModelSelectionState() {
     : modelDropdownValue.textContent;
 }
 
-function updateModelsList(models, activeModel, enabled = true) {
+function updateModelsList(models, activeModel, enabled = true, providerId = selectProvider.value) {
   modelSelectionEnabled = enabled;
   const available = Array.isArray(models) ? models : [];
-  const provider = responseProviderCatalog.find(item => item.value === selectProvider.value);
+  const provider = responseProviderCatalog.find(item => item.value === providerId);
   if (provider && enabled) provider.models = [...available];
   selectModel.replaceChildren();
   for (const model of available) {
@@ -5280,7 +5295,7 @@ if (globalThis.chrome?.webview) {
       case 'append_message':        appendMessage(data.text, data.isDone, data.provider, data.model); break;
       case 'initialize_config':     initializeConfig(data);                                      break;
       case 'update_models':
-        updateModelsList(data.models, data.activeModel, data.enabled !== false);
+        updateModelsList(data.models, data.activeModel, data.enabled !== false, data.provider);
         break;
       case 'set_request_state':     setRequestState(data.inProgress);                            break;
       case 'set_context':           setContextText(data.text);                                   break;

@@ -246,6 +246,8 @@ type
     [Test]
     procedure TestChangeProviderUpdatesModels;
     [Test]
+    procedure TestResponseRouteIncludesEffectiveModelAndOrigins;
+    [Test]
     procedure TestGroupedProviderCatalogUsesKnownModels;
     [Test]
     procedure TestProviderModelSelectionUpdatesBothValues;
@@ -1923,6 +1925,24 @@ begin
 
   Assert.IsFalse(FMockView.PromptInputText.IsEmpty);
   Assert.IsTrue(FMockView.PromptFocused);
+end;
+
+procedure TTestChatPresenter.TestResponseRouteIncludesEffectiveModelAndOrigins;
+begin
+  FPresenter.Initialize('C:\mock\web');
+  FPresenter.WebViewReady := True;
+  FPresenter.SendPromptText('/scope project provider OpenAI');
+  FPresenter.SendPromptText('/scope session model session-model');
+  FPresenter.SendPromptText('/scope request model request-model');
+  FPresenter.OnWebViewReady;
+  Assert.Contains(FMockView.LastPostedJson, '"provider":"OpenAI"');
+  Assert.Contains(FMockView.LastPostedJson, '"model":"request-model"');
+  Assert.Contains(FMockView.LastPostedJson, '"providerOrigin":"project"');
+  Assert.Contains(FMockView.LastPostedJson, '"modelOrigin":"request"');
+  FPresenter.SendPromptText('/scope request inherit model');
+  FPresenter.OnWebViewReady;
+  Assert.Contains(FMockView.LastPostedJson, '"model":"session-model"');
+  Assert.Contains(FMockView.LastPostedJson, '"modelOrigin":"session"');
 end;
 
 procedure TTestChatPresenter.TestGroupedProviderCatalogUsesKnownModels;

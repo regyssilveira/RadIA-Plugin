@@ -112,6 +112,7 @@ test('combined response picker summarizes choices and restores keyboard focus', 
   let focused = '';
   let filtered = null;
   const context = {
+    activeExecutionRoute: {},
     selectProvider: { selectedOptions: [{ textContent: 'OpenAI' }] },
     selectModel: { selectedOptions: [{ textContent: 'model-example' }] },
     reasoningEffortSelector: { selectedOptions: [{ textContent: 'High' }] },
@@ -132,6 +133,16 @@ test('combined response picker summarizes choices and restores keyboard focus', 
   assert.equal(context.responsePickerSummary.textContent, 'OpenAI / model-example / High');
   assert.equal(context.responsePickerCompactModel.textContent, 'model-example');
   assert.match(attributes['aria-label'], /OpenAI \/ model-example \/ High/u);
+  context.activeExecutionRoute = {
+    provider: 'Scoped provider', model: 'request-model', providerOrigin: 'project', modelOrigin: 'request'
+  };
+  context.updateResponsePickerSummary();
+  assert.equal(context.responsePickerSummary.textContent, 'Scoped provider / request-model / High');
+  assert.match(attributes['aria-label'], /Provider source: project; Model source: request/u);
+  context.activeExecutionRoute = { orchestrator: 'external-cli', displayName: 'Codex', executorOrigin: 'session' };
+  context.updateResponsePickerSummary();
+  assert.equal(context.responsePickerCompactModel.textContent, 'Model managed by CLI');
+  assert.match(attributes['aria-label'], /Executor source: session/u);
   context.setResponsePickerOpen(true);
   assert.equal(context.responsePickerPanel.hidden, false);
   assert.equal(attributes['aria-expanded'], 'true');
