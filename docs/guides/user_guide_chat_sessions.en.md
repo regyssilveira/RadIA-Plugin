@@ -8,6 +8,15 @@ This guide details the operation of **Rad IA**'s chat interface, productivity sh
 
 ---
 
+## Docking and undocking chat
+
+Moving, resizing, or changing chat visibility updates the WebView2 position and visibility
+without reloading an initialized page. If the IDE recreates the native window while docking,
+only initialization for the current window may proceed; stale callbacks are discarded.
+Saved history and the in-memory draft remain subject to the recovery limits described in this
+guide. If content remains blank, close and reopen chat and inspect the logs.
+
+
 ## 1. Sidebar Chat Interface (WebView2)
 
 Rad IA docks directly within the Delphi IDE sidebar, providing a modern chat panel powered by the **Microsoft Edge WebView2** engine.

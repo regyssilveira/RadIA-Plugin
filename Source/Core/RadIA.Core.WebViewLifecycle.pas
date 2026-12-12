@@ -42,6 +42,7 @@ type
   public
     constructor Create(const AMaximumRecoveryAttempts: Integer = 2);
     procedure BeginCreate;
+    function IsCreatingGeneration(const AGeneration: Integer): Boolean;
     procedure BeginNavigation;
     procedure MarkReady;
     function RegisterFailure(const AShuttingDown: Boolean): Boolean;
@@ -83,6 +84,11 @@ begin
     Exit;
   Inc(FGeneration);
   FState := wlsCreating;
+end;
+
+function TRadIAWebViewLifecycle.IsCreatingGeneration(const AGeneration: Integer): Boolean;
+begin
+  Result := (FState = wlsCreating) and (FGeneration = AGeneration);
 end;
 
 procedure TRadIAWebViewLifecycle.BeginNavigation;

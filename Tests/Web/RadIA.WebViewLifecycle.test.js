@@ -119,3 +119,16 @@ test('user guides explain automatic recovery and its in-memory boundary', () => 
     /Safe shutdown/u
   );
 });
+
+
+test('docking refreshes controller visibility and position without reloading a ready chat', () => {
+  const frame = read('Source/UI/RadIA.UI.ChatFrame.pas');
+  const ensure = frame.split('procedure TRadIAFrameAIChat.EnsureMainWebView;')[1]
+    .split('procedure TRadIAFrameAIChat.Resize;')[0];
+  assert.doesNotMatch(ensure, /UpdateWebViewNavigation/u);
+  assert.match(ensure, /IsCreatingGeneration\(LGeneration\)/u);
+  assert.match(ensure, /LGuard\.IsAlive/u);
+  assert.match(frame, /Set_IsVisible\(Ord\(Showing and FEdgeBrowser.Showing\)\)/u);
+  assert.match(frame, /NotifyParentWindowPositionChanged/u);
+  assert.match(frame, /procedure TRadIAFrameAIChat.Resize;[\s\S]*?RefreshBrowserLayout;/u);
+});

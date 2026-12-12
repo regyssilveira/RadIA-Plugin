@@ -8,6 +8,15 @@ Este guia detalha o funcionamento da interface de chat do **Rad IA**, os atalhos
 
 ---
 
+## Acoplar e desacoplar o chat
+
+Mover, redimensionar ou alternar a visibilidade do chat atualiza a posição e a visibilidade
+do WebView2 sem recarregar uma página já inicializada. Se a IDE recriar a janela nativa ao
+acoplar, somente a inicialização da janela atual pode prosseguir; callbacks antigos são descartados.
+O histórico salvo e o rascunho mantido em memória continuam sujeitos aos limites de recuperação
+descritos neste guia. Se o conteúdo continuar vazio, feche e reabra o chat e consulte os logs.
+
+
 ## 1. Interface de Chat Lateral (WebView2)
 
 O Rad IA se acopla diretamente à barra lateral da IDE do Delphi, fornecendo um painel de chat moderno que roda sobre o motor **Microsoft Edge WebView2**.
