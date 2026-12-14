@@ -488,7 +488,7 @@ This list contains only the built-in tools registered by the current package. Ar
 
 | Tool | Purpose | Source unit |
 |---|---|---|
-| `PrepareFireDACParameterFix` | Prepares a proven FireDAC parameter accessor fix without changing the editor. | `RadIA.Core.FireDAC.Fixes.pas` |
+| `PrepareFireDACParameterFix` | Prepares a proven FireDAC accessor and literal-value correction without changing the editor. | `RadIA.Core.FireDAC.Fixes.pas` |
 | `PrepareFireDACTransactionFix` | Prepares a proven missing FireDAC rollback fix without changing the editor. | `RadIA.Core.FireDAC.Fixes.pas` |
 | `PrepareFireDACFix` | Routes a proven supported FireDAC finding to a deterministic patch preview. | `RadIA.Core.FireDAC.Fixes.pas` |
 | `ApplyFireDACFix` | Applies a reviewed FireDAC-owned fix when its editor fingerprint still matches. | `RadIA.Core.FireDAC.Fixes.pas` |

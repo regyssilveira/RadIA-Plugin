@@ -1518,6 +1518,25 @@ test('usage diagnostics distinguish CLI responses from local and provider caches
   }
 });
 
+test('FireDAC and grouped reversal guidance require saved revisions before disk builds', () => {
+  for (const suffix of ['', '.pt-BR']) {
+    const contract = fs.readFileSync(`docs/guides/autonomous_execution_contract${suffix}.md`, 'utf8');
+    const guide = fs.readFileSync(`docs/guides/firedac_advisor${suffix}.md`, 'utf8');
+    const reference = fs.readFileSync(`docs/reference/internal_tools_reference${suffix}.md`, 'utf8');
+    assert.match(contract, /does not count as saving|não equivale a salvá/u);
+    for (const content of [contract, guide, reference]) {
+      assert.match(content, /FireDAC/u);
+      assert.match(content, /disk build|build em disco/u);
+      assert.match(content, /reversal|revert|reversão|reversões/iu);
+    }
+    assert.match(guide, /expected revisions|revisões esperadas/u);
+    assert.match(guide, /memory.only|somente em memória/u);
+    assert.match(guide, /AsString := '1'/u);
+    assert.match(guide, /AsLargeInt := 1/u);
+    assert.match(guide, /Dynamic string expressions|Expressões de string dinâmicas/u);
+  }
+});
+
 test('compact footer documentation covers default state and narrow advanced entry point', () => {
   for (const suffix of ['', '.pt-BR']) {
     for (const name of ['guides/user_guide_chat_sessions', 'reference/settings_reference']) {

@@ -17,6 +17,7 @@ type
     FContent: string;
     FFileName: string;
     FRejectWrites: Boolean;
+    FReadCalls: Integer;
     FRootPath: string;
     function Revision: string;
   public
@@ -51,6 +52,7 @@ type
     property Content: string read FContent write FContent;
     property RejectWrites: Boolean
       read FRejectWrites write FRejectWrites;
+    property ReadCalls: Integer read FReadCalls;
   end;
 
   [TestFixture]
@@ -81,6 +83,10 @@ type
     procedure PrepareRejectsAmbiguousOriginal;
     [Test]
     procedure PrepareRejectsOutsideWorkspace;
+    [Test]
+    procedure SourceReaderChecksBoundaryBeforeReading;
+    [Test]
+    procedure SourceReaderRejectsOversizedBuffer;
     [Test]
     procedure PatchToolsDeclareCorrectRiskLevels;
     [Test]
@@ -121,6 +127,7 @@ function TTestRadIAPatchWorkspace.ReadContent(
   const AMaxCharacters: Integer
 ): TRadIAEditorContent;
 begin
+  Inc(FReadCalls);
   if not SameFileName(AFileName, FFileName) then
     Exit(Default(TRadIAEditorContent));
   Result := GetEditorContent(AMaxCharacters);
@@ -328,6 +335,32 @@ begin
 
   Assert.IsFalse(LResult.Success);
   Assert.AreEqual('outside_workspace', LResult.ErrorCode);
+end;
+
+procedure TTestRadIAPatches.SourceReaderChecksBoundaryBeforeReading;
+var
+  LReader: IRadIAPatchSourceReader;
+  LSnapshot: TRadIAEditorContent;
+begin
+  LReader := FService as IRadIAPatchSourceReader;
+  Assert.IsTrue(LReader.TryReadSource(FFileName, LSnapshot));
+  Assert.AreEqual(FWorkspace.Content, LSnapshot.Content);
+  Assert.AreEqual(1, FWorkspace.ReadCalls);
+  Assert.IsFalse(LReader.TryReadSource(TPath.Combine(TPath.GetTempPath, 'Outside.pas'), LSnapshot));
+  Assert.AreEqual(1, FWorkspace.ReadCalls);
+  Assert.AreEqual('', LSnapshot.Content);
+end;
+
+procedure TTestRadIAPatches.SourceReaderRejectsOversizedBuffer;
+var
+  LReader: IRadIAPatchSourceReader;
+  LSnapshot: TRadIAEditorContent;
+begin
+  FWorkspace.Content := StringOfChar('x', 2 * 1024 * 1024 + 1);
+  LReader := FService as IRadIAPatchSourceReader;
+  Assert.IsFalse(LReader.TryReadSource(FFileName, LSnapshot));
+  Assert.AreEqual('', LSnapshot.Content);
+  Assert.AreEqual(2 * 1024 * 1024 + 1, Length(FWorkspace.Content));
 end;
 
 procedure TTestRadIAPatches.PatchToolsDeclareCorrectRiskLevels;

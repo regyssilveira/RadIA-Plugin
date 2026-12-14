@@ -193,3 +193,9 @@ Checkpoints e interface mantêm o histórico completo. As referências permitem 
 O modo --probe-batch-persistence confere um arquivo da tarefa inicialmente fechado. Ele verifica que
 a aplicação mantém o disco intacto, a gravação agrupada preserva o editor ativo e o executável nativo
 retorna os valores esperados. O teste usa ferramentas nativas sem chamadas a modelos.
+
+Use --probe-designer para conferir PAS/DFM somente em memória em um projeto VCL descartável. Ele aplica
+uma edição Pascal e uma mudança de Caption no Designer, confere que os dois arquivos em disco continuam
+intactos e reverte ambas. O Pascal compila numa cópia independente com o DFM original; a propriedade
+alterada no Designer é verificada separadamente. O teste não certifica componentes de terceiros nem
+declara um build do projeto na IDE.

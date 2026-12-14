@@ -70,8 +70,13 @@ uses only already authorized tool results and does not run additional validation
 
 For multiple known buffers, the agent can use the existing PrepareMultiFilePatch and ApplyMultiFilePatch
 transaction tools, followed by SaveTaskFiles and the required build. Every transaction file remains
-subject to revision checks and task persistence validation. A successful RevertMultiFilePatch clears
-the corresponding outstanding persistence requirement. Editor-only tasks apply without saving or building.
+subject to revision checks and task persistence validation. RevertMultiFilePatch changes buffers and
+does not count as saving them. Save the resulting revisions before another disk build.
+Editor-only tasks apply or revert without saving or building.
+
+FireDAC fixes, current Designer operations and other source-changing tools invalidate earlier builds,
+tests and reusable source reads. Reapplying a patch does not prove persistence. The disk-build guard
+requires explicit successful saves after ordinary patches, grouped patches and FireDAC changes or reversals.
 
 A tool decision may supply completionMessage for the final BuildProject or buffer patch application.
 The runtime uses it only after tool success, with no pending cancellation or pause, and after every

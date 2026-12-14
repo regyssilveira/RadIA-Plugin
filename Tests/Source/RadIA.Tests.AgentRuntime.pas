@@ -190,8 +190,12 @@ type
     procedure TestMultiplePreparedPatchesMustAllBeApplied;
     [Test]
     procedure TestStatusPollingDoesNotExtendProgressWindow;
-    [Test]
-    procedure TestMutationInvalidatesReusableRead;
+    [TestCase('Patch', 'ApplyPatch')]
+    [TestCase('FireDAC', 'ApplyFireDACFix')]
+    [TestCase('FireDACUndo', 'RevertFireDACFix')]
+    [TestCase('Designer', 'ApplyComponentProperty')]
+    [TestCase('GroupUndo', 'RevertMultiFilePatch')]
+    procedure TestMutationInvalidatesReusableRead(const AToolName: string);
     [Test]
     procedure TestCompletionRejectionsResetAfterNewProgress;
     [Test]
@@ -275,12 +279,22 @@ type
     procedure TestEquivalentKnowledgeQueriesDoNotRenewProgress(const AChangedRevision: Boolean);
     [Test]
     procedure TestSaveInvalidatesReusableDiskReads;
-    [Test]
-    procedure TestDiskBuildWaitsForTaskPersistence;
+    [TestCase('Patch', 'ApplyPatch')]
+    [TestCase('PatchUndo', 'RevertPatch')]
+    [TestCase('FireDAC', 'ApplyFireDACFix')]
+    [TestCase('FireDACUndo', 'RevertFireDACFix')]
+    procedure TestDiskBuildWaitsForTaskPersistence(const AToolName: string);
     [Test]
     procedure TestBatchPartialSaveKeepsBuildBlocked;
     [Test]
     procedure TestMultiFilePatchRequiresAllFilesSaved;
+    [Test]
+    procedure TestRevertedMultiFilePatchMustBeSavedBeforeBuild;
+    [TestCase('Property', 'ApplyComponentProperty')]
+    [TestCase('Layout', 'ApplyComponentLayout')]
+    [TestCase('Component', 'ApplyFormComponentChange')]
+    [TestCase('Handler', 'ApplyFormEventHandler')]
+    procedure TestDesignerMutationInvalidatesEarlierBuild(const AToolName: string);
     [TestCase('Success', 'True')]
     [TestCase('Failure', 'False')]
     procedure TestToolCompletionRequiresSuccessfulApplication(const ASuccess: Boolean);
@@ -1621,7 +1635,7 @@ begin
   end;
 end;
 
-procedure TTestRadIAAgentRuntime.TestDiskBuildWaitsForTaskPersistence;
+procedure TTestRadIAAgentRuntime.TestDiskBuildWaitsForTaskPersistence(const AToolName: string);
 var
   LExecutorObject: TRadIAMockAgentToolExecutor;
   LExecutor: IRadIAToolExecutor;
@@ -1642,7 +1656,7 @@ begin
     end;
   LProvider := TRadIAMockAgentDecisionProvider.Create([
     TRadIAAgentDecision.Plan('Correct.', '[{"title":"Correct and build"}]'),
-    TRadIAAgentDecision.CallTool('ApplyPatch', '{"previewId":"reviewed"}'),
+    TRadIAAgentDecision.CallTool(AToolName, '{"previewId":"reviewed"}'),
     TRadIAAgentDecision.CallTool('BuildProject', '{}'),
     TRadIAAgentDecision.CallTool('SaveActiveFile', '{"fileName":"Unit.pas","expectedRevision":"changed"}'),
     TRadIAAgentDecision.CallTool('BuildProject', '{}'),
@@ -1740,6 +1754,70 @@ begin
     Assert.AreEqual(asCompleted, LRuntime.Resume('multi-file-persistence').Status);
     Assert.AreEqual(4, LExecutorObject.CallCount);
     Assert.Contains(LRuntime.SnapshotJson, 'unsaved_task_buffers');
+  finally
+    LRuntime.Free;
+  end;
+end;
+
+procedure TTestRadIAAgentRuntime.TestRevertedMultiFilePatchMustBeSavedBeforeBuild;
+var
+  LExecutorObject: TRadIAMockAgentToolExecutor;
+  LExecutor: IRadIAToolExecutor;
+  LProvider: IRadIAAgentDecisionProvider;
+  LRuntime: TRadIAAgentRuntime;
+begin
+  LExecutorObject := TRadIAMockAgentToolExecutor.Create(TRadIAToolResult.Succeeded('{}'));
+  LExecutor := LExecutorObject;
+  LExecutorObject.OnExecute := procedure
+    begin
+      case LExecutorObject.CallCount of
+        1, 4: LExecutorObject.ToolResult := TRadIAToolResult.Succeeded(
+          '{"previewId":"group","state":"reverted","files":[{"targetFile":"First.pas"}]}');
+        2, 5: LExecutorObject.ToolResult := TRadIAToolResult.Succeeded(
+          '{"saved":true,"files":[{"fileName":"First.pas","saved":true}]}');
+        3, 6: LExecutorObject.ToolResult := TRadIAToolResult.Succeeded('{"status":"succeeded"}');
+      end;
+    end;
+  LProvider := TRadIAMockAgentDecisionProvider.Create([
+    TRadIAAgentDecision.Plan('Edit and undo.', '[{"title":"Edit, save, undo and build"}]'),
+    TRadIAAgentDecision.CallTool('ApplyMultiFilePatch', '{"previewId":"group"}'),
+    TRadIAAgentDecision.CallTool('SaveTaskFiles', '{}'),
+    TRadIAAgentDecision.CallTool('BuildProject', '{}'),
+    TRadIAAgentDecision.CallTool('RevertMultiFilePatch', '{"previewId":"group"}'),
+    TRadIAAgentDecision.CallTool('BuildProject', '{}'),
+    TRadIAAgentDecision.CallTool('SaveTaskFiles', '{}'),
+    TRadIAAgentDecision.CallTool('BuildProject', '{}'),
+    TRadIAAgentDecision.Complete('Undo built successfully.')]);
+  LRuntime := NewRuntime(LExecutor, LProvider, TRadIAMemoryAgentCheckpointStore.Create);
+  try
+    LRuntime.Start('Edit, save, undo and build.', 'revert-persistence', 'project', TRadIAAgentLimits.Default);
+    Assert.AreEqual(asCompleted, LRuntime.Resume('revert-persistence').Status);
+    Assert.AreEqual(6, LExecutorObject.CallCount);
+    Assert.Contains(LRuntime.SnapshotJson, 'unsaved_task_buffers');
+  finally
+    LRuntime.Free;
+  end;
+end;
+
+procedure TTestRadIAAgentRuntime.TestDesignerMutationInvalidatesEarlierBuild(const AToolName: string);
+var
+  LExecutor: IRadIAToolExecutor;
+  LProvider: IRadIAAgentDecisionProvider;
+  LRuntime: TRadIAAgentRuntime;
+begin
+  LExecutor := TRadIAMockAgentToolExecutor.Create(TRadIAToolResult.Succeeded('{"status":"succeeded"}'));
+  LProvider := TRadIAMockAgentDecisionProvider.Create([
+    TRadIAAgentDecision.Plan('Update.', '[{"title":"Update and build"}]'),
+    TRadIAAgentDecision.CallTool('BuildProject', '{}'),
+    TRadIAAgentDecision.CallTool(AToolName, '{}'),
+    TRadIAAgentDecision.Complete('Done.'),
+    TRadIAAgentDecision.Fail('A build after the Designer change is still required.')]);
+  LRuntime := NewRuntime(LExecutor, LProvider, TRadIAMemoryAgentCheckpointStore.Create);
+  try
+    LRuntime.Start('Update the Designer and build.', 'designer-build', 'project', TRadIAAgentLimits.Default);
+    Assert.AreEqual(asFailed, LRuntime.Resume('designer-build').Status);
+    Assert.Contains(LRuntime.SnapshotJson, '"buildPassed":false');
+    Assert.Contains(LRuntime.SnapshotJson, '"mutation":true');
   finally
     LRuntime.Free;
   end;
@@ -3008,7 +3086,7 @@ begin
   end;
 end;
 
-procedure TTestRadIAAgentRuntime.TestMutationInvalidatesReusableRead;
+procedure TTestRadIAAgentRuntime.TestMutationInvalidatesReusableRead(const AToolName: string);
 var
   LExecutorObject: TRadIAMockAgentToolExecutor;
   LExecutor: IRadIAToolExecutor;
@@ -3023,7 +3101,7 @@ begin
   LProvider := TRadIAMockAgentDecisionProvider.Create([
     TRadIAAgentDecision.Plan('Update.', '[{"title":"Update"}]'),
     TRadIAAgentDecision.CallTool('ReadFile', '{"path":"Unit1.pas"}'),
-    TRadIAAgentDecision.CallTool('ApplyPatch', '{"previewId":"reviewed"}'),
+    TRadIAAgentDecision.CallTool(AToolName, '{"previewId":"reviewed"}'),
     TRadIAAgentDecision.CallTool('ReadFile', '{"path":"Unit1.pas"}'),
     TRadIAAgentDecision.Complete('Updated.')]);
   LStore := TRadIAMemoryAgentCheckpointStore.Create;

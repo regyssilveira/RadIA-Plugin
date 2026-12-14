@@ -1971,6 +1971,33 @@ function Get-RadIAStringSha256 {
     }
 }
 
+function Open-RadIAFireDACEditor {
+    param(
+        [Parameter(Mandatory = $true)][string]$BridgePath,
+        [Parameter(Mandatory = $true)][string]$InstanceFile,
+        [Parameter(Mandatory = $true)][string]$Path
+    )
+
+    [void](Invoke-RadIASmokeTool `
+        -BridgePath $BridgePath `
+        -InstanceFile $InstanceFile `
+        -Name "NavigateToFile" `
+        -Arguments @{ fileName = $Path })
+    $deadline = [DateTime]::UtcNow.AddSeconds(10)
+    do {
+        $editor = Invoke-RadIASmokeTool `
+            -BridgePath $BridgePath `
+            -InstanceFile $InstanceFile `
+            -Name "GetEditorContent" `
+            -Arguments @{ maxCharacters = 128 }
+        if ([string]::Equals($editor.fileName, $Path, [StringComparison]::OrdinalIgnoreCase)) {
+            return
+        }
+        Start-Sleep -Milliseconds 100
+    } while ([DateTime]::UtcNow -lt $deadline)
+    throw "The native editor did not activate the FireDAC fixture file."
+}
+
 function Invoke-RadIAFireDACReadOnlyScenario {
     param(
         [Parameter(Mandatory)][string]$BridgePath,
@@ -1994,6 +2021,7 @@ function Invoke-RadIAFireDACReadOnlyScenario {
     $buildFailed = $false
     $rollbackSucceeded = $false
     $smartDiffReviewed = $false
+    $bufferDiskMatched = $false
     $stalePreviewRejected = $false
     $laterChangePreserved = $false
     $migrationGatePassed = $false
@@ -2437,8 +2465,9 @@ function Invoke-RadIAFireDACReadOnlyScenario {
             $targetFile = Join-Path `
                 (Split-Path -Parent $ProjectPath) `
                 "RadIA.FireDAC.E2E.Data.pas"
-            Open-RadIAEditorFile `
-                -IDEProcess $IDEProcess `
+            Open-RadIAFireDACEditor `
+                -BridgePath $BridgePath `
+                -InstanceFile $InstanceFile `
                 -Path $targetFile
             Start-Sleep -Seconds 2
             $editor = Invoke-RadIASmokeTool `
@@ -2502,9 +2531,9 @@ function Invoke-RadIAFireDACReadOnlyScenario {
                 throw "The FireDAC parameter editor revision did not stabilize."
             }
             if ($preview.originalText -ne
-                "FQuery.ParamByName('Id').AsString" -or
+                "FQuery.ParamByName('Id').AsString := '1'" -or
                 $preview.replacementText -ne
-                "FQuery.ParamByName('Id').AsLargeInt") {
+                "FQuery.ParamByName('Id').AsLargeInt := 1") {
                 throw "The FireDAC parameter smart diff was not minimal."
             }
             $smartDiffReviewed = $true
@@ -2528,6 +2557,20 @@ function Invoke-RadIAFireDACReadOnlyScenario {
             )) {
                 throw "The editor does not contain the applied parameter fix."
             }
+            $saved = Invoke-RadIASmokeToolWithConsent `
+                -BridgePath $BridgePath `
+                -InstanceFile $InstanceFile `
+                -IDEProcess $IDEProcess `
+                -Name "SaveActiveFile" `
+                -Arguments @{
+                    fileName = $targetFile
+                    expectedRevision = $updated.revision
+                }
+            if ($saved.saved -ne $true -or
+                [IO.File]::ReadAllText($targetFile) -cne $updated.content) {
+                throw "The reviewed FireDAC buffer was not persisted exactly before build."
+            }
+            $bufferDiskMatched = $true
             $build = Invoke-RadIASmokeToolWithConsent `
                 -BridgePath $BridgePath `
                 -InstanceFile $InstanceFile `
@@ -2558,7 +2601,7 @@ function Invoke-RadIAFireDACReadOnlyScenario {
             }
             $testsPassed = $true
             $artifactState = "applied"
-            $results = @($validation, $preview, $applied, $build, $tests)
+            $results = @($validation, $preview, $applied, $saved, $build, $tests)
         }
         "firedac-stale-preview-rejection" {
             if (-not $ProjectPath) {
@@ -2567,8 +2610,9 @@ function Invoke-RadIAFireDACReadOnlyScenario {
             $targetFile = Join-Path `
                 (Split-Path -Parent $ProjectPath) `
                 "RadIA.FireDAC.E2E.Data.pas"
-            Open-RadIAEditorFile `
-                -IDEProcess $IDEProcess `
+            Open-RadIAFireDACEditor `
+                -BridgePath $BridgePath `
+                -InstanceFile $InstanceFile `
                 -Path $targetFile
             Start-Sleep -Seconds 2
             $editor = Invoke-RadIASmokeTool `
@@ -3190,6 +3234,7 @@ function Invoke-RadIAFireDACReadOnlyScenario {
         buildFailed = $buildFailed
         rollbackSucceeded = $rollbackSucceeded
         smartDiffReviewed = $smartDiffReviewed
+        bufferDiskMatched = $bufferDiskMatched
         stalePreviewRejected = $stalePreviewRejected
         laterChangePreserved = $laterChangePreserved
         migrationGatePassed = $migrationGatePassed

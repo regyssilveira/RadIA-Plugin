@@ -70,8 +70,13 @@ evidência usa apenas os resultados de tools já autorizadas e não executa vali
 
 Para vários buffers conhecidos, o agente pode usar PrepareMultiFilePatch e ApplyMultiFilePatch, seguidos
 de SaveTaskFiles e do build exigido. Cada arquivo continua sujeito à conferência de revisão e persistência
-da tarefa. RevertMultiFilePatch bem-sucedido encerra a pendência de persistência dos arquivos revertidos.
-Tarefas somente em memória aplicam as alterações sem salvar nem compilar.
+da tarefa. RevertMultiFilePatch altera buffers e não equivale a salvá-los. Salve as revisões resultantes
+antes de outro build em disco. Tarefas somente em memória aplicam ou revertem sem salvar nem compilar.
+
+Correções FireDAC, operações atuais do Designer e outras tools que alteram fontes invalidam builds,
+testes e leituras reutilizáveis anteriores. Reaplicar um patch não comprova persistência. A proteção
+do build em disco exige gravações explícitas bem-sucedidas após patches simples, agrupados e alterações
+ou reversões FireDAC.
 
 A decisão da última chamada BuildProject ou aplicação de patch pode incluir completionMessage.
 A mensagem só é usada após sucesso, sem cancelamento ou pausa pendente e com todas as validações de

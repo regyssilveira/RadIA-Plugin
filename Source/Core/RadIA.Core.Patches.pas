@@ -107,9 +107,15 @@ type
     procedure Clear;
   end;
 
+  IRadIAPatchSourceReader = interface
+    ['{826834F1-F6BC-4FE4-88A1-447560AE8A20}']
+    function TryReadSource(const AFileName: string; out ASnapshot: TRadIAEditorContent): Boolean;
+  end;
+
   TRadIAPatchService = class(
     TInterfacedObject,
-    IRadIAPatchService
+    IRadIAPatchService,
+    IRadIAPatchSourceReader
   )
   private
     FWorkspace: IRadIAWorkspaceFacade;
@@ -148,6 +154,7 @@ type
     function Apply(const APreviewId: string): TRadIAPatchResult;
     function Revert(const APreviewId: string): TRadIAPatchResult;
     procedure Clear;
+    function TryReadSource(const AFileName: string; out ASnapshot: TRadIAEditorContent): Boolean;
   end;
 
 implementation
@@ -557,6 +564,19 @@ begin
       'The reverted editor revision does not match the original.'
     ));
   Result := TRadIAPatchResult.Succeeded(LPreview);
+end;
+
+function TRadIAPatchService.TryReadSource(const AFileName: string; out ASnapshot: TRadIAEditorContent): Boolean;
+begin
+  ASnapshot := Default(TRadIAEditorContent);
+  Result := CheckBoundary(AFileName).Success;
+  if not Result then
+    Exit;
+  ASnapshot := FMutation.ReadContent(AFileName, -1);
+  Result := SameFileName(ASnapshot.FileName, AFileName) and not ASnapshot.Truncated and
+    (ASnapshot.OriginalLength <= CMaxPatchCharacters) and (ASnapshot.Revision <> '');
+  if not Result then
+    ASnapshot := Default(TRadIAEditorContent);
 end;
 
 function TRadIAPatchService.ValidateSnapshot(

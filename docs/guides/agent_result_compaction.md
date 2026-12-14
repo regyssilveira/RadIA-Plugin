@@ -188,3 +188,8 @@ Checkpoints and the UI retain complete history. Recovery references remain avail
 The --probe-batch-persistence mode verifies an initially closed task file. It checks that applying a
 transaction leaves disk unchanged, grouped saving preserves the active editor, and the native executable
 returns the expected values. This probe uses native tools without model calls.
+
+Use --probe-designer for a disposable VCL PAS/DFM memory-only check. It applies a Pascal edit and a
+live Caption change, checks both disk files remain unchanged, and reverts both edits. Pascal is compiled
+in an independent copy with the original DFM; the changed live Designer property is verified separately.
+This probe does not certify third-party components or claim an IDE project build.

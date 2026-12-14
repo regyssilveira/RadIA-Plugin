@@ -488,10 +488,10 @@ Esta lista contém somente as ferramentas internas registradas pelo pacote atual
 
 | Ferramenta | O que faz | Unit de origem |
 |---|---|---|
-| `PrepareFireDACParameterFix` | Prepara uma troca determinística de accessor de parâmetro para um finding comprovado. | `RadIA.Core.FireDAC.Fixes.pas` |
+| `PrepareFireDACParameterFix` | Prepara troca comprovada de accessor e conversão necessária de valor literal. | `RadIA.Core.FireDAC.Fixes.pas` |
 | `PrepareFireDACTransactionFix` | Prepara a inclusão determinística de rollback para um finding comprovado. | `RadIA.Core.FireDAC.Fixes.pas` |
 | `PrepareFireDACFix` | Encaminha uma regra FireDAC suportada e comprovada ao preparador determinístico correspondente. | `RadIA.Core.FireDAC.Fixes.pas` |
-| `ApplyFireDACFix` | Aplica somente preview pertencente ao Advisor e com fingerprint ainda válido. | `RadIA.Core.FireDAC.Fixes.pas` |
+| `ApplyFireDACFix` | Aplica um preview do Advisor aos buffers enquanto o fingerprint permanece válido. | `RadIA.Core.FireDAC.Fixes.pas` |
 | `RevertFireDACFix` | Reverte somente uma correção FireDAC aplicada e ainda sem alterações posteriores. | `RadIA.Core.FireDAC.Fixes.pas` |
 
 ## Diagnóstico do ecossistema Delphi

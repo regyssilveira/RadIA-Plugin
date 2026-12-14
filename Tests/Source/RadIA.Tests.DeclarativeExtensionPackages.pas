@@ -546,8 +546,9 @@ begin
       ),
       'knowledge\team\architecture.md'
     );
-    Assert.IsTrue(TFile.Exists(LResourceFile));
-    Assert.IsTrue(LManager.TryResolve('/team-architecture', LCommand));
+    Assert.IsTrue(TFile.Exists(LResourceFile), 'The original resource must survive a failed replacement: ' + LMessage);
+    Assert.IsTrue(LManager.TryResolve('/team-architecture', LCommand),
+      'The original command must resolve after resource rollback: ' + LMessage);
     Assert.AreEqual('# Original architecture', LCommand.Prompt);
   finally
     LManager.Free;

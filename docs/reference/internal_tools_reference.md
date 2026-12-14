@@ -152,10 +152,10 @@ Groups with `Prepare`, `Apply` and `Revert` follow this cycle:
 | `GenerateFireDACTests` | Prepares a DUnitX fixture for the FireDAC artifact without writing it. | When planning automated coverage together with the data code. |
 | `PrepareFireDACQueryOptimization` | Prepares an optimization plan without executing SQL and keeps gains without an execution plan as hypotheses. | After deterministic analysis and before any change or benchmark. |
 | `PrepareFireDACThreadSafetyPlan` | Prepares a worker-isolation plan for connections, datasets, transactions, and UI. | After locating cross-thread sharing and before preparing a patch. |
-| `PrepareFireDACParameterFix` | Prepares a deterministic parameter accessor replacement for a proven finding. | After validating a type mismatch and before application consent. |
+| `PrepareFireDACParameterFix` | Prepares a proven accessor change, including required literal-value conversion. | After type validation; ambiguous or out-of-range conversions require an explicit reviewed patch. |
 | `PrepareFireDACTransactionFix` | Prepares deterministic rollback insertion for a proven finding. | After the audit locates a handler without rollback and before consent. |
 | `PrepareFireDACFix` | Routes a supported, proven FireDAC rule to its deterministic preparer. | From the fix action of a finding in the problems panel. |
-| `ApplyFireDACFix` | Applies only an Advisor-owned preview whose fingerprint remains valid. | After review and explicit user consent. |
+| `ApplyFireDACFix` | Applies an Advisor-owned preview to editor buffers while its fingerprint remains valid. | After review and consent; save the reviewed revision before a disk build. |
 | `RevertFireDACFix` | Reverts only an applied FireDAC fix with no later editor changes. | When the user undoes the fix or a later gate requests rollback. |
 |`DiagnoseDelphiDependencies`|Check project paths and dependency manifests without installing components.|Before preparing a machine or repairing dependency-related build failures.|
 |`AuditDelphiLocalization`|Find visible Pascal and DFM text that may move to `resourcestring`.|Before preparing a reviewable extraction or comparing languages.|
@@ -546,3 +546,6 @@ Calls without a revision retain the existing save behavior. A pinned save reject
 Closed-file text reads preserve UTF-8 or UTF-16 byte-order marks and use the Windows default ANSI code
 page when unmarked bytes are not lossless UTF-8. Transactional writes reject character loss. See the
 [semantic refactoring guide](../guides/semantic_refactoring.md) for legacy encoding limits.
+
+Source and Designer mutations invalidate earlier validation and reusable reads. Reverting a buffer
+does not persist it; grouped and FireDAC reversals require explicit saving before a disk build.

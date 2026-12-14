@@ -3121,8 +3121,8 @@ begin
   end;
   Inc(FSuppressedToolCallCount);
   Result := TRadIAToolResult.Failed('unsaved_task_buffers',
-    'Save each file changed by this task before a disk build. Navigate to the task file and ' +
-    'call SaveActiveFile with fileName and expectedRevision; do not repeat the patch or search.');
+    'Save changed task buffers at their expected revisions before building. Use SaveTaskFiles for ' +
+    'multiple files or pinned SaveActiveFile for the active file; do not repeat patches or discovery.');
 end;
 
 function TRadIAAgentRuntime.ExecuteToolDecision(
@@ -3371,7 +3371,7 @@ begin
   LValue := TJSONObject.ParseJSONValue(AResultJson);
   try
     if LValue is TJSONObject then
-      if SameText(AToolName, 'ApplyPatch') then
+      if IndexText(AToolName, ['ApplyPatch', 'RevertPatch', 'ApplyFireDACFix', 'RevertFireDACFix']) >= 0 then
       begin
         if TJSONObject(LValue).GetValue<string>('proposedRevision', '') <> '' then
           Result := TJSONObject(LValue).GetValue<string>('targetFile', '');
@@ -3383,26 +3383,23 @@ begin
   end;
 end;
 
-function RadIABatchSavedFile(const AToolName, AResultJson, AFileName: string): Boolean;
+function RadIABatchSavedFile(const AResultJson, AFileName: string): Boolean;
 var
   LRoot: TJSONValue;
   LFiles: TJSONValue;
   LItem: TJSONValue;
-  LReverted: Boolean;
 begin
   Result := False;
   LRoot := TJSONObject.ParseJSONValue(AResultJson);
   try
     if not (LRoot is TJSONObject) then
       Exit;
-    LReverted := SameText(AToolName, 'RevertMultiFilePatch') and
-      (TJSONObject(LRoot).GetValue<string>('state', '') = 'reverted');
     LFiles := TJSONObject(LRoot).GetValue('files');
     if not (LFiles is TJSONArray) then
       Exit;
     for LItem in TJSONArray(LFiles) do
       if (LItem is TJSONObject) and
-        TJSONObject(LItem).GetValue<Boolean>('saved', LReverted) and
+        TJSONObject(LItem).GetValue<Boolean>('saved', False) and
         SameFileName(TJSONObject(LItem).GetValue<string>('fileName',
           TJSONObject(LItem).GetValue<string>('targetFile', '')), AFileName) then
         Exit(True);
@@ -3419,10 +3416,10 @@ begin
   for LIndex := AIndex + 1 to FSteps.Count - 1 do
   begin
     LStep := FSteps[LIndex];
-    if LStep.Success and (IndexText(LStep.ToolName, ['SaveTaskFiles', 'RevertMultiFilePatch']) >= 0) and
-      RadIABatchSavedFile(LStep.ToolName, LStep.ResultJson, AFileName) then
+    if LStep.Success and SameText(LStep.ToolName, 'SaveTaskFiles') and
+      RadIABatchSavedFile(LStep.ResultJson, AFileName) then
       Exit(True);
-    if LStep.Success and (IndexText(LStep.ToolName, ['SaveActiveFile', 'ApplyPatch']) >= 0) and
+    if LStep.Success and SameText(LStep.ToolName, 'SaveActiveFile') and
       SameFileName(AgentStepFileName(LStep.ToolName, LStep.ResultJson), AFileName) then
       Exit(True);
   end;
@@ -3464,10 +3461,12 @@ var
 begin
   for LIndex := 0 to FSteps.Count - 1 do
   begin
-    if FSteps[LIndex].Success and SameText(FSteps[LIndex].ToolName, 'ApplyMultiFilePatch') and
+    if FSteps[LIndex].Success and
+      (IndexText(FSteps[LIndex].ToolName, ['ApplyMultiFilePatch', 'RevertMultiFilePatch']) >= 0) and
       HasUnsavedMultiFilePatch(LIndex, FSteps[LIndex].ResultJson) then
       Exit(True);
-    if FSteps[LIndex].Success and SameText(FSteps[LIndex].ToolName, 'ApplyPatch') then
+    if FSteps[LIndex].Success and (IndexText(FSteps[LIndex].ToolName,
+      ['ApplyPatch', 'RevertPatch', 'ApplyFireDACFix', 'RevertFireDACFix']) >= 0) then
     begin
       LFileName := AgentStepFileName(FSteps[LIndex].ToolName, FSteps[LIndex].ResultJson);
       if (LFileName <> '') and not HasLaterPersistence(LIndex, LFileName) then
@@ -3481,22 +3480,21 @@ function TRadIAAgentRuntime.IsMutationTool(
   const AToolName: string
 ): Boolean;
 begin
-  Result :=
-    SameText(AToolName, 'ApplyPatch') or
-    SameText(AToolName, 'ApplyMultiFilePatch') or
-    SameText(AToolName, 'ApplyDevelopmentTransaction') or
-    SameText(AToolName, 'RevertDevelopmentTransaction') or
-    SameText(AToolName, 'RevertDevelopmentTransactionStep') or
-    SameText(AToolName, 'CommitProjectFile') or
-    SameText(AToolName, 'RemoveProjectFile') or
-    SameText(AToolName, 'CommitProjectTemplate') or
-    SameText(AToolName, 'CreateProjectFromTemplate') or
-    SameText(AToolName, 'RevertCreatedProject') or
-    SameText(AToolName, 'ApplyDesignerLayout') or
-    SameText(AToolName, 'ApplyDesignerProperty') or
-    SameText(AToolName, 'AddDesignerComponent') or
-    SameText(AToolName, 'RemoveDesignerComponent') or
-    SameText(AToolName, 'ApplyDesignerEvent');
+  Result := IndexText(AToolName, [
+    'ApplyPatch', 'RevertPatch', 'ApplyMultiFilePatch', 'RevertMultiFilePatch',
+    'ApplyDevelopmentTransaction', 'RevertDevelopmentTransaction', 'RevertDevelopmentTransactionStep',
+    'CommitProjectFile', 'RemoveProjectFile', 'CommitProjectTemplate',
+    'CreateProjectFromTemplate', 'RevertCreatedProject',
+    'ApplyDesignerLayout', 'ApplyDesignerProperty', 'AddDesignerComponent',
+    'RemoveDesignerComponent', 'ApplyDesignerEvent',
+    'ApplyFireDACFix', 'RevertFireDACFix', 'ApplyLegacyMigrationBatch',
+    'ApplyComponentLayout', 'RevertComponentLayout', 'ApplyComponentProperty', 'RevertComponentProperty',
+    'ApplyFormComponentChange', 'RevertFormComponentChange', 'ApplyFormEventHandler', 'RevertFormEventHandler',
+    'ApplyBlockReviews', 'ApplyInlineReviewFix', 'ApplyGeneratedArtifact', 'RevertGeneratedArtifact',
+    'ApplyProjectFileChange', 'RevertProjectFileChange',
+    'ApplyMemoryInstrumentation', 'RevertMemoryInstrumentation',
+    'ApplyRuntimeVclInstrumentation', 'RevertRuntimeVclInstrumentation'
+  ]) >= 0;
 end;
 
 function TRadIAAgentRuntime.HasSuccessfulToolStep(

@@ -10,11 +10,13 @@ const pilot = process.argv.includes('--pilot');
 const saveBuildProbe = process.argv.includes('--probe-save-build');
 const fixtureProbe = process.argv.includes('--probe-fixtures');
 const batchPersistenceProbe = process.argv.includes('--probe-batch-persistence');
+const designerProbe = process.argv.includes('--probe-designer');
 const stamp = new Date().toISOString().replace(/[^0-9]/gu, '');
 const resumeArg = process.argv.find(value => value.startsWith('--resume='));
 const output = resumeArg ? path.resolve(resumeArg.slice(9)) :
   path.join(root, 'Output', 'Validation', 'RealModelBenchmark',
-    `${saveBuildProbe || fixtureProbe || batchPersistenceProbe ? 'probe' : pilot ? 'pilot' : 'run'}-${stamp}`);
+    `${saveBuildProbe || fixtureProbe || batchPersistenceProbe || designerProbe ? 'probe' : pilot ? 'pilot' :
+      'run'}-${stamp}`);
 const modelArg = process.argv.find(value => value.startsWith('--models='));
 const models = modelArg ? modelArg.slice(9).split(',') : ['gpt-5.6-luna', 'gpt-5.6-sol'];
 const repeatArg = process.argv.find(value => value.startsWith('--repetitions='));
@@ -138,7 +140,7 @@ async function buildHarnesses() {
   const cli = await command(process.execPath, [executable, '--version']);
   await fs.writeFile(path.join(output, 'manifest.json'), JSON.stringify({
     baseline, candidate, models, repetitions, tasks, variants, pilot, saveBuildProbe, resumed: Boolean(resumeArg),
-    verifierVersion: 'native-executable-v4', fixtureProbe,
+    verifierVersion: 'native-executable-v4', fixtureProbe, batchPersistenceProbe, designerProbe,
     startedAt: new Date().toISOString(),
     cliVersion: cli.stdout.trim(), reasoningEffort: 'low', decisionLimit: 24, trialTimeoutMs: 600000,
     nativeStepWindow: 20, nativeFailureLimit: 3, nativeTokenLimit: 0,
@@ -756,6 +758,84 @@ async function probeBatchPersistence() {
   }
 }
 
+async function probeDesigner() {
+  const projectRoot = path.join(output, 'designer', 'project');
+  const preview = await native('PreviewProjectTemplate', {
+    projectName: 'BenchDesigner', template: 'vcl', delphiVersion: '37.0', platforms: ['Win32'],
+    authorizedRoot: output, destinationPath: projectRoot,
+  });
+  await native('CreateProjectFromTemplate', { previewId: preview.previewId });
+  await native('OpenCreatedProject', { previewId: preview.previewId });
+  const formEntry = (await fs.readdir(projectRoot)).find(name => name.toLowerCase().endsWith('.dfm'));
+  if (!formEntry) throw new Error('The VCL fixture did not create a form resource.');
+  await native('NavigateToFile', { fileName: path.join(projectRoot, formEntry) });
+  let form;
+  for (let attempt = 0; attempt < 40; attempt++) {
+    form = await native('GetActiveForm');
+    if (form.available) break;
+    await delay(250);
+  }
+  const targets = [form.unitFileName, form.formFileName];
+  if (!form.available || targets.some(file => typeof file !== 'string' ||
+    !path.resolve(file).toLowerCase().startsWith(projectRoot.toLowerCase() + path.sep))) {
+    throw new Error('The disposable project did not expose its own live Form Designer.');
+  }
+  const diskBefore = await Promise.all(targets.map(file => fs.readFile(file)));
+  const editor = await editorFor(form.unitFileName);
+  const changed = editor.content.replace(/\bimplementation\b/iu,
+    'function RadIAProbeValue: Integer;\r\n\r\nimplementation')
+    .replace(/end\.\s*$/iu, 'function RadIAProbeValue: Integer;\r\nbegin\r\n' +
+      '  Result := 55;\r\nend;\r\n\r\nend.\r\n');
+  const patch = await native('PreparePatch', { targetFile: form.unitFileName, baseRevision: editor.revision,
+    originalText: editor.content, replacementText: changed });
+  const property = await native('PrepareComponentProperty', {
+    componentName: form.name, propertyName: 'Caption', value: 'RadIA in-memory Designer probe',
+  });
+  let patchApplied = false;
+  let propertyApplied = false;
+  try {
+    await native('ApplyPatch', { previewId: patch.previewId });
+    patchApplied = true;
+    await native('ApplyComponentProperty', { previewId: property.previewId });
+    propertyApplied = true;
+    const observed = await native('PrepareComponentProperty', {
+      componentName: form.name, propertyName: 'Caption', value: property.originalValue,
+    });
+    const current = await editorFor(form.unitFileName);
+    const diskAfter = await Promise.all(targets.map(file => fs.readFile(file)));
+    const diskUnchanged = diskAfter.every((bytes, index) => bytes.equals(diskBefore[index]));
+    const propertyChanged = observed.originalValue === 'RadIA in-memory Designer probe';
+    const pascalChanged = current.content.includes('function RadIAProbeValue: Integer;');
+    const stage = path.join(output, 'designer', 'verification');
+    await fs.mkdir(stage, { recursive: true });
+    await fs.writeFile(path.join(stage, path.basename(form.unitFileName)), '\ufeff' + current.content, 'utf8');
+    await fs.writeFile(path.join(stage, path.basename(form.formFileName)), diskBefore[1]);
+    const program = `program DesignerProbe;\n{$APPTYPE CONSOLE}\nuses ${editor.unitName} in ` +
+      `'${path.basename(form.unitFileName)}';\nbegin\nWriteln(${editor.unitName}.RadIAProbeValue);\nend.\n`;
+    const programPath = path.join(stage, 'DesignerProbe.dpr');
+    await fs.writeFile(programPath, program, 'utf8');
+    const compiled = await command(compiler, ['-B', '-Q', `-E${stage}`, `-N0${stage}`,
+      `-U${stage};${path.join(delphiRoot, 'lib', 'Win32', 'release')}`, programPath]);
+    await fs.writeFile(path.join(stage, 'compiler.log'), compiled.stdout + compiled.stderr);
+    const executed = compiled.code === 0 ? await command(path.join(stage, 'DesignerProbe.exe'), [],
+      { deadlineMs: 10000 }) : null;
+    const executionPassed = executed?.code === 0 && executed.stdout.trim() === '55';
+    await fs.writeFile(path.join(output, 'designer-probe.json'), JSON.stringify({
+      targets, diskUnchanged, propertyChanged, pascalChanged, executionPassed,
+      propertyPreview: property, observedProperty: observed, verificationOutput: executed?.stdout ?? '',
+      scopeNote: 'Pascal compiled in an independent copy with the original DFM; live Caption verified separately. ' +
+        'No task file was saved and no IDE project build was invoked.',
+    }, null, 2));
+    if (!diskUnchanged || !propertyChanged || !pascalChanged || !executionPassed) {
+      throw new Error('Native in-memory PAS/DFM probe failed.');
+    }
+    log('Verified: Pascal and live Designer edits coexist in memory without changing either task file on disk.');
+  } finally {
+    if (propertyApplied) await native('RevertComponentProperty', { previewId: property.previewId });
+    if (patchApplied) await native('RevertPatch', { previewId: patch.previewId });
+  }
+}
+
 async function validateFixtureCompilation() {
   const observations = [];
   for (let taskId = 0; taskId < 8; taskId++) {
@@ -790,7 +870,9 @@ if (process.argv.includes('--validate-fixtures')) {
 try {
   await buildHarnesses();
   await startIDE();
-  if (batchPersistenceProbe) {
+  if (designerProbe) {
+    await probeDesigner();
+  } else if (batchPersistenceProbe) {
     await probeBatchPersistence();
   } else if (fixtureProbe) {
     await probeFixtures();
