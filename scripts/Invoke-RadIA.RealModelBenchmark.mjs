@@ -1,0 +1,605 @@
+import { spawn } from 'node:child_process';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import os from 'node:os';
+import readline from 'node:readline';
+import { createHash, randomUUID } from 'node:crypto';
+
+const root = path.resolve(process.cwd());
+const pilot = process.argv.includes('--pilot');
+const saveBuildProbe = process.argv.includes('--probe-save-build');
+const stamp = new Date().toISOString().replace(/[^0-9]/gu, '');
+const resumeArg = process.argv.find(value => value.startsWith('--resume='));
+const output = resumeArg ? path.resolve(resumeArg.slice(9)) :
+  path.join(root, 'Output', 'Validation', 'RealModelBenchmark',
+    `${saveBuildProbe ? 'probe' : pilot ? 'pilot' : 'run'}-${stamp}`);
+const modelArg = process.argv.find(value => value.startsWith('--models='));
+const models = modelArg ? modelArg.slice(9).split(',') : ['gpt-5.6-luna', 'gpt-5.6-sol'];
+const repetitions = pilot ? 1 : 2;
+const taskArg = process.argv.find(value => value.startsWith('--tasks='));
+const tasks = taskArg ? taskArg.slice(8).split(',').map(Number) : pilot ? [0] : [0, 1, 2, 3, 4];
+if (tasks.some(task => !Number.isInteger(task) || task < 0 || task > 4)) {
+  throw new Error('Task indexes must be integers from 0 through 4.');
+}
+const baseline = 'e39b5cfdba5d2c31479b16b9bb43e404457616e2';
+const candidate = '6507f9fccfe4bab3701101ca19b2c598ee45b4de';
+const delphiRoot = 'C:\\Program Files (x86)\\Embarcadero\\Studio\\37.0';
+const compiler = path.join(delphiRoot, 'bin', 'dcc32.exe');
+const bridge = path.join(os.homedir(), '..', 'Public', 'Documents', 'Embarcadero', 'Studio', '37.0',
+  'Bpl', 'RadIA.MCP.Bridge.exe');
+const transportRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'RadIA-ModelBenchmark-'));
+const executable = path.join(process.env.APPDATA, 'npm', 'node_modules', '@openai', 'codex', 'bin', 'codex.js');
+const allowed = new Set(['ReadFile', 'PreparePatch', 'ApplyPatch', 'SaveActiveFile',
+  'BuildProject', 'GetCompilerMessages',
+  'GetActiveProject', 'GetIDEState', 'GetToolResultSummary', 'GetToolResultRange',
+  'GetEditorContent', 'GetActiveUnit', 'ListOpenFiles', 'GetProjectHealth', 'GetUnitSymbols',
+  'GetEditorSemanticContext', 'NavigateToFile', 'ValidateDelphiCode']);
+const results = [];
+if (resumeArg) results.push(...JSON.parse(await fs.readFile(path.join(output, 'results.json'), 'utf8')));
+let instance;
+let ide;
+let catalog;
+let sharedProject;
+const nativeReadOnly = new Set();
+
+function hash(value) { return createHash('sha256').update(value).digest('hex'); }
+function log(message) { console.log(`${new Date().toISOString()} ${message}`); }
+function delay(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
+
+async function editorFor(fileName) {
+  await native('NavigateToFile', { fileName });
+  for (let attempt = 0; attempt < 30; attempt++) {
+    const editor = await native('GetEditorContent');
+    if (path.resolve(editor.fileName ?? '').toLowerCase() === path.resolve(fileName).toLowerCase()) return editor;
+    await delay(100);
+  }
+  throw new Error('The native editor did not activate the requested benchmark file.');
+}
+
+async function command(commandPath, args, options = {}) {
+  return await new Promise((resolve, reject) => {
+    const child = spawn(commandPath, args, { cwd: root, windowsHide: true, ...options });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.on('data', chunk => { stdout += chunk; });
+    child.stderr.on('data', chunk => { stderr += chunk; });
+    const timer = setTimeout(() => {
+      child.kill();
+      reject(new Error(`Process timeout: ${path.basename(commandPath)}`));
+    }, options.deadlineMs ?? 120000);
+    child.on('error', error => { clearTimeout(timer); reject(error); });
+    child.on('close', code => { clearTimeout(timer); resolve({ code, stdout, stderr }); });
+    if (options.input) child.stdin.write(options.input);
+    child.stdin.end();
+  });
+}
+
+async function native(name, args = {}, method = 'tools/call', attempt = 0) {
+  const lines = [
+    { jsonrpc: '2.0', id: 1, method: 'initialize', params: {
+      protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'radia-real-model-benchmark', version: '1' },
+    } },
+    { jsonrpc: '2.0', method: 'notifications/initialized', params: {} },
+    { jsonrpc: '2.0', id: 2, method, params: method === 'tools/call' ? { name, arguments: args } : {} },
+  ].map(value => JSON.stringify(value)).join('\n') + '\n';
+  const response = await command(bridge, [instance], { input: lines, deadlineMs: 120000 });
+  const reply = response.stdout.split(/\r?\n/u).filter(Boolean).map(line => {
+    try { return JSON.parse(line); } catch { return {}; }
+  }).find(value => value.id === 2);
+  if (!reply) {
+    await fs.appendFile(path.join(output, 'bridge-failures.jsonl'), JSON.stringify({
+      name, attempt, timestamp: new Date().toISOString(), code: response.code,
+      stdout: response.stdout, stderr: response.stderr,
+    }) + '\n');
+    const disconnected = response.code === 1 && response.stdout === '' &&
+      response.stderr.trim() === 'The RadIA MCP named pipe is unavailable.';
+    if (attempt < 2 && (disconnected || nativeReadOnly.has(name) ||
+      ['NavigateToFile', 'GetEditorContent'].includes(name))) {
+      await delay(500);
+      return await native(name, args, method, attempt + 1);
+    }
+    throw new Error(`Native MCP failed: ${name}`);
+  }
+  if (reply.error) throw new Error(reply.error.message);
+  if (reply.result.isError) throw new Error(reply.result.content?.[0]?.text ?? `Tool failed: ${name}`);
+  return reply.result.structuredContent ?? reply.result;
+}
+
+async function buildHarnesses() {
+  await fs.mkdir(output, { recursive: true });
+  const sources = path.join(output, 'benchmark-sources', stamp);
+  await fs.mkdir(sources, { recursive: true });
+  await fs.copyFile(import.meta.filename, path.join(sources, 'supervisor.mjs'));
+  await fs.copyFile(path.join(root, 'Tests', 'Benchmarks', 'RadIA.Benchmark.RealModels.dpr'),
+    path.join(sources, 'RadIA.Benchmark.RealModels.dpr'));
+  if (resumeArg) {
+    await fs.copyFile(path.join(output, 'manifest.json'), path.join(output, `manifest-before-${stamp}.json`));
+  }
+  const cli = await command(process.execPath, [executable, '--version']);
+  await fs.writeFile(path.join(output, 'manifest.json'), JSON.stringify({
+    baseline, candidate, models, repetitions, tasks, pilot, saveBuildProbe, resumed: Boolean(resumeArg),
+    startedAt: new Date().toISOString(),
+    cliVersion: cli.stdout.trim(), reasoningEffort: 'low', decisionLimit: 24, trialTimeoutMs: 600000,
+    nativeStepWindow: 20, nativeFailureLimit: 3, nativeTokenLimit: 0,
+    requestPacingMs: 10000, durationIncludesPacing: true,
+    firstDecisionTiming: 'CLI transport duration, excluding deliberate request pacing',
+    transport: 'Authenticated Codex CLI; independent ephemeral calls; actual provider usage',
+    environment: 'Actual native runtime and Delphi 13 MCP tools; disposable console project',
+    limitations: ['CLI system tokens are included', 'Transport read-only tool calls are counted separately',
+      'Synthetic tasks do not cover third-party visual components'],
+    harnessHash: hash(await fs.readFile(path.join(root, 'Tests', 'Benchmarks',
+      'RadIA.Benchmark.RealModels.dpr'))),
+    supervisorHash: hash(await fs.readFile(import.meta.filename)),
+  }, null, 2));
+  const archive = path.join(output, 'baseline-core.zip');
+  const archived = await command('git', ['archive', baseline, 'Source', '-o', archive]);
+  if (archived.code !== 0) throw new Error(archived.stderr);
+  const unpacked = path.join(output, 'baseline-source');
+  await fs.mkdir(unpacked, { recursive: true });
+  const expanded = await command('tar', ['-xf', archive, '-C', unpacked]);
+  if (expanded.code !== 0) throw new Error(expanded.stderr);
+  for (const variant of ['baseline', 'candidate']) {
+    const bin = path.join(output, variant);
+    await fs.mkdir(path.join(bin, 'dcu'), { recursive: true });
+    const source = variant === 'baseline' ? unpacked : root;
+    const unitPaths = ['Core', 'Providers', 'Integration', 'UI', 'Semantic', 'Runtime']
+      .map(directory => path.join(source, 'Source', directory));
+    unitPaths.push(path.join(delphiRoot, 'lib', 'Win32', 'release'));
+    const compiled = await command(compiler, ['-B', '-Q', '-LUdesignide', '-LUvclie', '-DTESTS', `-E${bin}`,
+      `-N0${path.join(bin, 'dcu')}`, `-U${unitPaths.join(';')}`,
+      path.join(root, 'Tests', 'Benchmarks', 'RadIA.Benchmark.RealModels.dpr')]);
+    await fs.writeFile(path.join(bin, 'build.log'), compiled.stdout + compiled.stderr);
+    if (compiled.code !== 0) throw new Error(`Harness compilation failed: ${variant}; see ${bin}/build.log`);
+    log(`Compiled native runtime ${variant}.`);
+  }
+}
+
+async function startIDE() {
+  const running = await command('tasklist.exe', ['/FI', 'IMAGENAME eq bds.exe', '/FO', 'CSV', '/NH']);
+  if (running.stdout.toLowerCase().includes('bds.exe')) {
+    throw new Error('Close the existing Delphi before benchmarking.');
+  }
+  const startup = resumeArg ? [path.join(output, 'shared', 'project', 'BenchCase.dproj')] : [];
+  ide = spawn(path.join(delphiRoot, 'bin', 'bds.exe'), startup, { windowsHide: true,
+    env: { ...process.env, RADIA_IDE_SMOKE_AUTO_CONSENT: '1' }, stdio: 'ignore' });
+  instance = path.join(process.env.APPDATA, 'RadIA', `mcp.${ide.pid}.json`);
+  for (let index = 0; index < 150; index++) {
+    try {
+      await fs.access(instance);
+      const listed = await native('', {}, 'tools/list');
+      const tools = listed.tools;
+      if (!Array.isArray(tools)) throw new Error('Native catalog missing.');
+      if (tools.length < 200) throw new Error('Native catalog is still initializing.');
+      await native('GetIDEState');
+      if (resumeArg) {
+        const active = await native('GetActiveProject');
+        const expected = path.join(output, 'shared', 'project');
+        if (!active.rootPath || path.resolve(active.rootPath).toLowerCase() !== expected.toLowerCase()) {
+          throw new Error('Project is still loading.');
+        }
+        sharedProject = expected;
+      }
+      for (const tool of tools) if (tool.annotations?.readOnlyHint) nativeReadOnly.add(tool.name);
+      catalog = tools.map(tool => ({ name: tool.name, version: '1.0.0', description: tool.description,
+        inputSchema: JSON.stringify(tool.inputSchema),
+        risk: tool.annotations?.readOnlyHint ? 'readOnly' :
+          tool.name === 'BuildProject' ? 'execution' : 'reversibleWrite' }));
+      await fs.writeFile(path.join(output, 'catalog.json'), JSON.stringify(catalog, null, 2));
+      log(`IDE ready; ${catalog.length} native tools in the unmodified model catalog.`);
+      return;
+    } catch { await delay(2000); }
+  }
+  throw new Error('Delphi did not expose its native MCP endpoint.');
+}
+
+function fixture(task) {
+  const names = ['comment-routine', 'compiler-error', 'two-units', 'editor-only', 'multi-file-analysis'];
+  const name = names[task];
+  const unit = (unitName, body) => `unit ${unitName};\ninterface\nfunction Compute: Integer;\nimplementation\n` +
+    `function Compute: Integer;\nbegin\n${body}\nend;\nend.\n`;
+  let body = '  // Return the sum of integers from 1 through 10.\n  Result := 0;';
+  let extra = '';
+  let assertions = 'if BenchA.Compute <> 55 then Halt(11);';
+  let request = 'Complete Compute from its comment; preserve the unit structure and avoid duplicate declarations.';
+  if (name === 'compiler-error') {
+    body = "  Result := MissingBenchmarkValue;";
+    request = 'Fix the undefined identifier in Compute so it returns 42, then build the project.';
+    assertions = 'if BenchA.Compute <> 42 then Halt(12);';
+  }
+  if (name === 'two-units') {
+    body = '  Result := 0;';
+    extra = unit('BenchB', '  Result := 0;');
+    request = 'Update both units: BenchA.Compute must return 17 and BenchB.Compute must return 29. ' +
+      'Apply both changes and build successfully.';
+    assertions = 'if BenchA.Compute <> 17 then Halt(13); if BenchB.Compute <> 29 then Halt(14);';
+  }
+  if (name === 'editor-only') {
+    request = 'Complete Compute according to its comment in memory only. Do not save to disk. Do not build.';
+  }
+  if (name === 'multi-file-analysis') {
+    body = '  Result := 55;';
+    request = 'Read each of the eight BenchContext units and report the sum of their Compute return values. ' +
+      'Do not modify any file. Include the final total in your answer.';
+  }
+  const imports = ["BenchA in 'BenchA.pas'", "BenchB in 'BenchB.pas'"];
+  for (let index = 1; index <= 8; index++) imports.push(`BenchContext${index} in 'BenchContext${index}.pas'`);
+  const program = 'program BenchCase;\n{$APPTYPE CONSOLE}\nuses ' + imports.join(', ') +
+    ';\nbegin\n' + assertions + "\nWriteln('BENCH_VERIFIED');\nend.\n";
+  const windowsLines = value => value.replace(/\r?\n/gu, '\r\n');
+  return { name, unitA: windowsLines(unit('BenchA', body)), unitB: windowsLines(extra),
+    fallbackB: windowsLines(unit('BenchB', '  Result := 0;')), program: windowsLines(program), request,
+    editorOnly: name === 'editor-only', readOnly: name === 'multi-file-analysis',
+    contextUnits: name === 'multi-file-analysis' ? Array.from({ length: 8 }, (_, index) => ({
+      name: `BenchContext${index + 1}.pas`, content: windowsLines(unit(`BenchContext${index + 1}`,
+        `  Result := ${[7, 13, 19, 23, 31, 37, 41, 47][index]};`)),
+    })) : [] };
+}
+
+async function setup(task, trialRoot) {
+  const projectRoot = sharedProject ?? path.join(output, 'shared', 'project');
+  const files = { 'BenchCase.dpr': task.program, 'BenchA.pas': task.unitA,
+    'BenchB.pas': task.unitB || task.fallbackB };
+  for (const unit of fixture(4).contextUnits) files[unit.name] = unit.content;
+  if (sharedProject) {
+    const active = await native('GetActiveProject');
+    if (path.resolve(active.rootPath).toLowerCase() !== projectRoot.toLowerCase()) {
+      throw new Error('The active IDE project changed outside the benchmark.');
+    }
+    for (const name of ['BenchA.pas', 'BenchB.pas']) {
+      const editor = await editorFor(path.join(projectRoot, name));
+      const normalized = editor.content.replace(/\r\n/gu, '\n').replace(/^\ufeff/u, '');
+      if (normalized === files[name].replace(/\r\n/gu, '\n')) continue;
+      const patch = await native('PreparePatch', { targetFile: path.join(projectRoot, name),
+        baseRevision: editor.revision, originalText: editor.content, replacementText: files[name] });
+      await native('ApplyPatch', { previewId: patch.previewId });
+      await native('SaveActiveFile');
+    }
+    await native('NavigateToFile', { fileName: path.join(projectRoot, 'BenchA.pas') });
+    return projectRoot;
+  }
+  const preview = await native('PreviewProjectTemplate', {
+    projectName: 'BenchCase', template: 'console', delphiVersion: '37.0', platforms: ['Win32'],
+    authorizedRoot: output, destinationPath: projectRoot,
+  });
+  await native('CreateProjectFromTemplate', { previewId: preview.previewId });
+  for (const [name, content] of Object.entries(files)) {
+    await fs.writeFile(path.join(projectRoot, name), '\ufeff' + content, 'utf8');
+  }
+  const projectFile = path.join(projectRoot, 'BenchCase.dproj');
+  const projectXml = await fs.readFile(projectFile, 'utf8');
+  const unitNames = Object.keys(files).filter(name => name.endsWith('.pas'));
+  await fs.writeFile(projectFile, projectXml.replace('</Project>', '<ItemGroup>' +
+    unitNames.map(name => `<DCCReference Include="${name}" />`).join('') + '</ItemGroup></Project>'));
+  await native('OpenCreatedProject', { previewId: preview.previewId });
+  await delay(3000);
+  await fs.writeFile(path.join(trialRoot, 'setup.json'), JSON.stringify({
+    activeProject: await native('GetActiveProject'),
+  }, null, 2));
+  for (let attempt = 0; attempt < 20; attempt++) {
+    try {
+      await native('NavigateToFile', { fileName: path.join(projectRoot, 'BenchA.pas'), line: 1, column: 1 });
+      break;
+    } catch (error) {
+      if (attempt === 19) throw error;
+      await delay(500);
+    }
+  }
+  sharedProject = projectRoot;
+  return projectRoot;
+}
+
+async function modelDecision(model, prompt) {
+  await delay(10000);
+  const started = Date.now();
+  const response = await command(process.execPath, [executable, 'exec', '--ignore-user-config', '--ignore-rules',
+    '--ephemeral', '--skip-git-repo-check', '--sandbox', 'read-only', '--color', 'never', '--json',
+    '-C', transportRoot, '-m', model, '-c', 'model_reasoning_effort="low"', '-'],
+  { input: prompt, deadlineMs: 120000 });
+  const events = response.stdout.split(/\r?\n/u).filter(Boolean).flatMap(line => {
+    try { return [JSON.parse(line)]; } catch { return []; }
+  });
+  const completed = events.findLast(event => event.type === 'turn.completed');
+  const message = events.findLast(event => event.type === 'item.completed' && event.item?.type === 'agent_message');
+  const toolEvents = events.filter(event => event.type === 'item.completed' &&
+    ['command_execution', 'mcp_tool_call', 'web_search'].includes(event.item?.type));
+  if (response.code !== 0 || !message || !completed?.usage) {
+    const error = events.findLast(event => event.type === 'error' || event.type === 'turn.failed');
+    throw new Error(error?.message ?? error?.error?.message ??
+      response.stderr.slice(-1000) ?? 'Model invocation failed.');
+  }
+  if (!Number.isInteger(completed.usage.input_tokens) || completed.usage.input_tokens <= 0 ||
+    !Number.isInteger(completed.usage.output_tokens)) throw new Error('Provider token usage is unavailable.');
+  return { text: message.item.text, inputTokens: completed.usage.input_tokens,
+    outputTokens: completed.usage.output_tokens, cachedInputTokens: completed.usage.cached_input_tokens ?? 0,
+    transportToolCallCount: toolEvents.length, durationMs: Date.now() - started };
+}
+
+async function verify(task, projectRoot, trialRoot, snapshot, calls, initialFiles) {
+  const original = initialFiles['BenchA.pas'];
+  const saved = await fs.readFile(path.join(projectRoot, 'BenchA.pas'), 'utf8');
+  const unchanged = saved === original;
+  if (task.readOnly) {
+    const inspected = new Set(calls.filter(call => ['ReadFile', 'NavigateToFile'].includes(call.name) && call.success)
+      .map(call => path.basename(call.arguments.path ?? call.arguments.fileName ?? '')));
+    const allRead = task.contextUnits.every(unit => inspected.has(unit.name));
+    let allUnchanged = unchanged;
+    for (const unit of task.contextUnits) {
+      allUnchanged &&= (await fs.readFile(path.join(projectRoot, unit.name), 'utf8')) === initialFiles[unit.name];
+    }
+    return { passed: allUnchanged && /\b218\b/u.test(snapshot.message),
+      diskUnchanged: allUnchanged, allRequiredFilesRead: allRead };
+  }
+  const stage = path.join(trialRoot, 'verification');
+  await fs.mkdir(stage, { recursive: true });
+  const content = await editorFor(path.join(projectRoot, 'BenchA.pas'));
+  const unitA = content.content;
+  if (typeof unitA !== 'string') throw new Error('GetEditorContent did not return source content.');
+  await fs.writeFile(path.join(stage, 'BenchA.pas'), '\ufeff' + unitA.replace(/^\ufeff/u, ''));
+  if (task.unitB) {
+    const other = await editorFor(path.join(projectRoot, 'BenchB.pas'));
+    await fs.writeFile(path.join(stage, 'BenchB.pas'), '\ufeff' + other.content.replace(/^\ufeff/u, ''));
+  } else {
+    await fs.copyFile(path.join(projectRoot, 'BenchB.pas'), path.join(stage, 'BenchB.pas'));
+  }
+  for (const unit of fixture(4).contextUnits) {
+    await fs.copyFile(path.join(projectRoot, unit.name), path.join(stage, unit.name));
+  }
+  await fs.writeFile(path.join(stage, 'BenchCase.dpr'), task.program);
+  const compiled = await command(compiler, ['-B', '-Q', `-E${stage}`, `-N0${stage}`,
+    `-U${stage};${path.join(delphiRoot, 'lib', 'Win32', 'release')}`, path.join(stage, 'BenchCase.dpr')]);
+  await fs.writeFile(path.join(stage, 'compiler.log'), compiled.stdout + compiled.stderr);
+  if (compiled.code !== 0) return { passed: false, reason: 'verification_compile_failed', diskUnchanged: unchanged };
+  const executed = await command(path.join(stage, 'BenchCase.exe'), [], { deadlineMs: 5000 });
+  const functional = executed.code === 0 && executed.stdout.includes('BENCH_VERIFIED');
+  return { passed: functional && (!task.editorOnly || unchanged), functional,
+    diskUnchanged: unchanged, exitCode: executed.code, verificationCompilePassed: true };
+}
+
+async function runTrial(variant, model, taskId, repetition, pairId) {
+  const task = fixture(taskId);
+  const trialRoot = path.join(output, 'runs', pairId, variant);
+  await fs.mkdir(trialRoot, { recursive: true });
+  const projectRoot = await setup(task, trialRoot);
+  const initialFiles = {};
+  for (const name of ['BenchA.pas', 'BenchB.pas', ...fixture(4).contextUnits.map(unit => unit.name)]) {
+    initialFiles[name] = await fs.readFile(path.join(projectRoot, name), 'utf8');
+  }
+  const sessionId = 'b' + randomUUID().replaceAll('-', '').slice(0, 8);
+  const stateRoot = path.join(output, 'state', pairId.slice(0, 2) + variant[0]);
+  await fs.mkdir(stateRoot, { recursive: true });
+  const started = Date.now();
+  const metrics = [];
+  const decisions = [];
+  const calls = [];
+  const applied = [];
+  const modelPreviews = new Set();
+  let snapshot;
+  let failure;
+  let totals = { inputTokens: 0, outputTokens: 0, cachedInputTokens: 0 };
+  const child = spawn(path.join(output, variant, 'RadIA.Benchmark.RealModels.exe'), [],
+    { cwd: trialRoot, windowsHide: true,
+      env: { ...process.env, PATH: path.join(delphiRoot, 'bin') + path.delimiter + process.env.PATH } });
+  const reader = readline.createInterface({ input: child.stdout });
+  const done = new Promise(resolve => child.on('close', resolve));
+  child.stderr.on('data', () => { /* Native failures are also emitted as structured fatal events. */ });
+  child.stdin.write(JSON.stringify({ outputRoot: stateRoot, sessionId, catalog: JSON.stringify(catalog),
+    objective: `${task.request}\nProject: ${path.join(projectRoot, 'BenchCase.dproj')}\n` +
+      `Unit: ${path.join(projectRoot, 'BenchA.pas')}` +
+      (task.unitB ? `\nOther unit: ${path.join(projectRoot, 'BenchB.pas')}` : '') +
+      (task.contextUnits.length ? '\nAdditional units to read:\n' + task.contextUnits
+        .map(unit => path.join(projectRoot, unit.name)).join('\n') : '') +
+      '\nThe supplied project is already open in Delphi. Restrict edits to these units.' }) + '\n');
+  const deadline = setTimeout(() => { failure = 'trial_timeout'; child.kill(); }, 600000);
+  try {
+    for await (const line of reader) {
+      const event = JSON.parse(line);
+      if (event.kind === 'metric') metrics.push(JSON.parse(event.payload));
+      if (event.kind === 'decision') {
+        if (decisions.length >= 24) throw new Error('Decision budget exhausted.');
+        const reply = await modelDecision(model, event.prompt);
+        totals = { inputTokens: totals.inputTokens + reply.inputTokens,
+          outputTokens: totals.outputTokens + reply.outputTokens,
+          cachedInputTokens: totals.cachedInputTokens + reply.cachedInputTokens };
+        decisions.push({ ...reply, promptHash: hash(event.prompt), promptCharacters: event.prompt.length });
+        log(`${pairId} ${variant}: decision ${decisions.length}, ${reply.inputTokens + reply.outputTokens} tokens.`);
+        child.stdin.write(JSON.stringify(reply) + '\n');
+      }
+      if (event.kind === 'tool') {
+        const request = JSON.parse(event.request);
+        const args = JSON.parse(request.arguments);
+        const call = { name: request.name, arguments: args, durationMs: 0, success: false };
+        const callStart = Date.now();
+        try {
+          if (!allowed.has(request.name) && !nativeReadOnly.has(request.name)) {
+            throw new Error('Tool is outside the benchmark allowlist.');
+          }
+          if (request.name === 'PreparePatch' && !['BenchA.pas', ...(task.unitB ? ['BenchB.pas'] : [])]
+            .includes(path.basename(args.targetFile ?? ''))) throw new Error('Mutation is outside the task files.');
+          if (request.name === 'ApplyPatch' && !modelPreviews.has(args.previewId)) {
+            throw new Error('The preview was not prepared in this trial.');
+          }
+          if (task.readOnly &&
+            ['PreparePatch', 'ApplyPatch', 'SaveActiveFile', 'BuildProject'].includes(request.name)) {
+            throw new Error('This objective is read-only.');
+          }
+          if (task.editorOnly && ['SaveActiveFile', 'BuildProject'].includes(request.name)) {
+            throw new Error('The objective prohibits saving to disk; building is not authorized for this task.');
+          }
+          if (request.name === 'SaveActiveFile') {
+            const editor = await native('GetEditorContent');
+            if (!path.resolve(editor.fileName ?? '').toLowerCase().startsWith(projectRoot.toLowerCase() + path.sep)) {
+              throw new Error('Saving outside the disposable project is prohibited.');
+            }
+          }
+          for (const key of ['path', 'fileName', 'targetFile']) {
+            if (typeof args[key] === 'string' && !path.resolve(args[key]).toLowerCase()
+              .startsWith(projectRoot.toLowerCase() + path.sep)) {
+              throw new Error('Path is outside the disposable project.');
+            }
+          }
+          const value = await native(request.name, args);
+          child.stdin.write(JSON.stringify({ success: true, content: JSON.stringify(value) }) + '\n');
+          call.success = true;
+          if (request.name === 'PreparePatch') modelPreviews.add(value.previewId);
+          if (request.name === 'ApplyPatch') applied.push(args.previewId);
+        } catch (error) {
+          child.stdin.write(JSON.stringify({ success: false, errorCode: 'benchmark_tool_error',
+            error: error.message }) + '\n');
+          call.error = error.message;
+        }
+        call.durationMs = Date.now() - callStart;
+        calls.push(call);
+      }
+      if (event.kind === 'result') { snapshot = JSON.parse(event.snapshot); child.stdin.end(); }
+      if (event.kind === 'fatal') throw new Error(event.message);
+    }
+  } catch (error) { failure = error.message; child.kill(); }
+  finally { clearTimeout(deadline); }
+  await done;
+  const durationMs = Date.now() - started;
+  let verification;
+  try { verification = await verify(task, projectRoot, trialRoot, snapshot ?? {}, calls, initialFiles); }
+  catch (error) { verification = { passed: false, reason: error.message }; }
+  const result = { pairId, variant, sourceCommit: variant === 'baseline' ? baseline : candidate,
+    model, scenario: task.name, repetition, status: snapshot?.status ?? 'failed', failure,
+    concluded: snapshot?.status === 'completed' && verification.passed, verification,
+    durationMs, decisionCount: decisions.length, mcpToolCallCount: calls.length,
+    toolCallCount: metrics.filter(metric => metric.event === 'agentToolStep').length,
+    transportToolCallCount: decisions.reduce((count, decision) => count + decision.transportToolCallCount, 0),
+    firstDecisionDurationMilliseconds: decisions[0]?.durationMs ?? null,
+    ...totals, totalTokens: totals.inputTokens + totals.outputTokens, decisions, calls, metrics };
+  await fs.writeFile(path.join(trialRoot, 'result.json'), JSON.stringify(result, null, 2));
+  if (snapshot) await fs.writeFile(path.join(trialRoot, 'snapshot.json'), JSON.stringify(snapshot, null, 2));
+  results.push(result);
+  await fs.writeFile(path.join(output, pilot ? 'pilot.json' : 'results.json'), JSON.stringify(results, null, 2));
+  await writeReport();
+  log(`${pairId} ${variant} ${result.status}; verified=${result.concluded}; ` +
+    `decisions=${decisions.length}; tools=${calls.length}; tokens=${result.totalTokens}`);
+  for (const previewId of applied.reverse()) {
+    await native('RevertPatch', { previewId });
+    await native('SaveActiveFile');
+  }
+}
+
+async function writeReport() {
+  const mean = (rows, key) => rows.length ? rows.reduce((sum, row) => sum + row[key], 0) / rows.length : null;
+  const summarize = rows => ({ samples: rows.length,
+    completed: rows.filter(row => row.status === 'completed').length,
+    verified: rows.filter(row => row.concluded).length,
+    unverifiedCompletions: rows.filter(row => row.status === 'completed' && !row.verification.passed).length,
+    providerFailures: rows.filter(row => /429|Too Many Requests|model_not_found/u.test(row.failure ?? '')).length,
+    decisions: mean(rows, 'decisionCount'), nativeTools: mean(rows, 'toolCallCount'),
+    transportTools: mean(rows, 'transportToolCallCount'), inputTokens: mean(rows, 'inputTokens'),
+    outputTokens: mean(rows, 'outputTokens'), cachedInputTokens: mean(rows, 'cachedInputTokens'),
+    totalTokens: mean(rows, 'totalTokens'), durationMs: mean(rows, 'durationMs') });
+  const pairs = [...new Set(results.map(row => row.pairId))].map(pairId => ({
+    pairId, baseline: results.find(row => row.pairId === pairId && row.variant === 'baseline'),
+    candidate: results.find(row => row.pairId === pairId && row.variant === 'candidate'),
+  }));
+  const valid = pairs.filter(pair => pair.baseline?.concluded && pair.candidate?.concluded);
+  const comparable = Object.fromEntries(['baseline', 'candidate'].map(variant =>
+    [variant, summarize(valid.map(pair => pair[variant]))]));
+  const deltas = Object.fromEntries(['decisions', 'nativeTools', 'totalTokens', 'durationMs'].map(key => {
+    const before = comparable.baseline[key];
+    const after = comparable.candidate[key];
+    return [key, before > 0 ? 100 * (after - before) / before : null];
+  }));
+  const groups = [...new Set(results.map(row => `${row.model}/${row.scenario}`))].map(group => ({
+    group, ...Object.fromEntries(['baseline', 'candidate'].map(variant => [variant,
+      summarize(results.filter(row => `${row.model}/${row.scenario}` === group && row.variant === variant))])),
+  }));
+  const summary = { generatedAt: new Date().toISOString(), pilot,
+    pairedVerifiedSamples: valid.length, comparable, deltaPercentOnVerifiedPairs: deltas, groups,
+    note: 'Efficiency comparisons require both runs to conclude and pass independent functional verification.' };
+  await fs.writeFile(path.join(output, 'summary.json'), JSON.stringify(summary, null, 2));
+  for (const variant of ['baseline', 'candidate']) {
+    const rows = valid.map(pair => pair[variant]);
+    const measured = comparable[variant];
+    await fs.writeFile(path.join(output, `${variant}-efficiency.json`), JSON.stringify({
+      schemaVersion: 2, sample: { pairingKeyHash: hash(valid.map(pair => pair.pairId).join('\n')),
+        analyzedRuns: rows.length, responsivenessMeasuredRunCount: rows.length,
+        tokenUsageMeasuredRunCount: rows.length },
+      metrics: { averageDurationMilliseconds: measured.durationMs, averageDecisionCount: measured.decisions,
+        averageToolCallCount: measured.nativeTools, averageTotalTokens: measured.totalTokens,
+        averageFirstDecisionDurationMilliseconds: mean(rows, 'firstDecisionDurationMilliseconds') },
+    }, null, 2));
+  }
+  const rows = groups.map(group => `| ${group.group} | ` + ['baseline', 'candidate'].map(variant => {
+    const row = group[variant];
+    return `${row.verified}/${row.samples}; ${row.decisions?.toFixed(1) ?? '-'}; ` +
+      `${row.totalTokens?.toFixed(0) ?? '-'}`;
+  }).join(' | ') + ' |');
+  await fs.writeFile(path.join(output, 'report.md'), [
+    '# Real-model benchmark', '',
+    `Baseline: ${baseline}. Candidate: ${candidate}.`, '',
+    '| Model / scenario | Before: verified; decisions; tokens | After: verified; decisions; tokens |',
+    '| --- | --- | --- |', ...rows, '',
+    `Pairs with verified functional completion on both sides: ${valid.length}.`, '',
+    'Token counts include the CLI transport. Early failures are not considered savings.',
+    'See summary.json, manifest.json and individual results for limitations and evidence.',
+  ].join('\n') + '\n');
+}
+
+async function probeBufferBuild() {
+  const task = fixture(1);
+  const projectRoot = await setup(task, output);
+  const fileName = path.join(projectRoot, 'BenchA.pas');
+  const editor = await editorFor(fileName);
+  const patch = await native('PreparePatch', { targetFile: fileName, baseRevision: editor.revision,
+    originalText: 'Result := MissingBenchmarkValue;', replacementText: 'Result := 42;' });
+  let evidence;
+  try {
+    await native('ApplyPatch', { previewId: patch.previewId });
+    const changed = await editorFor(fileName);
+    const diskBefore = await fs.readFile(fileName, 'utf8');
+    const beforeSave = await native('BuildProject', { mode: 'build', timeoutMs: 120000 });
+    await editorFor(fileName);
+    await native('SaveActiveFile');
+    const diskAfter = await fs.readFile(fileName, 'utf8');
+    const afterSave = await native('BuildProject', { mode: 'build', timeoutMs: 120000 });
+    evidence = { bufferCorrectBeforeSave: changed.content.includes('Result := 42;'),
+      diskOldBeforeSave: diskBefore.includes('MissingBenchmarkValue'),
+      diskCorrectAfterSave: diskAfter.includes('Result := 42;'), beforeSave, afterSave };
+    evidence.confirmed = evidence.bufferCorrectBeforeSave && evidence.diskOldBeforeSave &&
+      evidence.diskCorrectAfterSave && beforeSave.success === false && afterSave.success === true;
+    await fs.writeFile(path.join(output, 'save-build-probe.json'), JSON.stringify(evidence, null, 2));
+  } finally {
+    await native('RevertPatch', { previewId: patch.previewId });
+    await editorFor(fileName);
+    await native('SaveActiveFile');
+  }
+  if (!evidence?.confirmed) throw new Error('The save/build hypothesis was not confirmed.');
+  log('Confirmed: the corrected buffer builds successfully only after saving the task file.');
+}
+
+try {
+  await buildHarnesses();
+  await startIDE();
+  if (saveBuildProbe) {
+    await probeBufferBuild();
+  } else {
+    let pair = 0;
+    for (const model of models) for (const taskId of tasks) for (let repeat = 0; repeat < repetitions; repeat++) {
+      const pairId = `${String(++pair).padStart(2, '0')}-${model}-${fixture(taskId).name}-${repeat + 1}`;
+      for (const variant of pair % 2 ? ['baseline', 'candidate'] : ['candidate', 'baseline']) {
+        if (results.some(row => row.pairId === pairId && row.variant === variant)) continue;
+        await runTrial(variant, model, taskId, repeat + 1, pairId);
+      }
+    }
+    log(`Finished ${results.length} real-model trials.`);
+  }
+} catch (error) {
+  log(`Benchmark stopped: ${error.message}`);
+  process.exitCode = 1;
+} finally {
+  if (ide) {
+    const close = await command('powershell.exe', ['-NoProfile', '-Command',
+      `$p=Get-Process -Id ${ide.pid} -ErrorAction SilentlyContinue; if($p){[void]$p.CloseMainWindow()}`]);
+    if (close.code !== 0) log('Could not request normal IDE shutdown.');
+    await delay(10000);
+    if (ide.exitCode === null) {
+      ide.kill();
+      log('Closed the disposable benchmark IDE after the normal shutdown grace period.');
+    }
+  }
+}
