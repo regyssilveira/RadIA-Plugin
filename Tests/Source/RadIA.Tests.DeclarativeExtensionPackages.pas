@@ -71,7 +71,9 @@ type
     [Test]
     procedure ReadsInstallsAndRemovesResourcePackage;
     [Test]
-    procedure FailedResourceUpdateRestoresPreviousVersion;
+    [TestCase('OrdinaryRejection', 'False')]
+    [TestCase('ReloadFailureAfterRestore', 'True')]
+    procedure FailedResourceUpdateRestoresPreviousVersion(const AFailReload: Boolean);
     [Test]
     procedure RejectsUnsafeResourcePath;
     [Test]
@@ -91,6 +93,15 @@ uses
   RadIA.Core.DeclarativeExtensions,
   RadIA.Core.ExtensionPublisherTrust,
   RadIA.Core.RsaSignature;
+
+type
+  TRadIAFailingReloadExtensionManager = class(TRadIADeclarativeExtensionManager)
+  private
+    FFailNextReload: Boolean;
+  public
+    procedure Reload(const AReservedCommands: TArray<string>); override;
+    property FailNextReload: Boolean read FFailNextReload write FFailNextReload;
+  end;
 
 const
   CPackageManifest =
@@ -139,6 +150,16 @@ const
     '7bgAR3fxh2QheD491kCwJK+YXoQMgIhphQGBzZkHu5vftuWGO/kTprhQBl' +
     '23wrQXVT8YuFItlMEVU3cnHpE1yezzwoKxUEIkuZMXGFRzXAZsetufPSgx' +
     '8gaYutTgVnViUcfoLdFSG+vjpQUZt27ItYn/m2WuNXQc57MdAL2vw==';
+
+procedure TRadIAFailingReloadExtensionManager.Reload(const AReservedCommands: TArray<string>);
+begin
+  if FFailNextReload then
+  begin
+    FFailNextReload := False;
+    raise EWriteError.Create('Injected reload failure after resource restore.');
+  end;
+  inherited Reload(AReservedCommands);
+end;
 
 function TRadIADeclarativeExtensionPackageTests.CreatePackage(
   const AManifestContent: string;
@@ -498,12 +519,12 @@ begin
 end;
 
 procedure TRadIADeclarativeExtensionPackageTests.
-  FailedResourceUpdateRestoresPreviousVersion;
+  FailedResourceUpdateRestoresPreviousVersion(const AFailReload: Boolean);
 var
   LCommand: TRadIADeclarativeCommand;
   LExtensionId: string;
   LInstallDirectory: string;
-  LManager: TRadIADeclarativeExtensionManager;
+  LManager: TRadIAFailingReloadExtensionManager;
   LMessage: string;
   LOriginalPackage: string;
   LReplacementPackage: string;
@@ -514,7 +535,7 @@ begin
     TEncoding.UTF8.GetBytes('# Original architecture')
   );
   LInstallDirectory := TPath.Combine(FDirectory, 'rollback-installed');
-  LManager := TRadIADeclarativeExtensionManager.Create(LInstallDirectory);
+  LManager := TRadIAFailingReloadExtensionManager.Create(LInstallDirectory);
   try
     Assert.IsTrue(
       TRadIADeclarativeExtensionPackageInstaller.Install(
@@ -526,6 +547,7 @@ begin
       ),
       LMessage
     );
+    LManager.FailNextReload := AFailReload;
     LReplacementPackage := CreateResourcePackage(
       'knowledge/team/replacement.md',
       TEncoding.UTF8.GetBytes('# Invalid replacement')
@@ -546,7 +568,8 @@ begin
       ),
       'knowledge\team\architecture.md'
     );
-    Assert.IsTrue(TFile.Exists(LResourceFile), 'The original resource must survive a failed replacement: ' + LMessage);
+    Assert.IsTrue(TFile.Exists(LResourceFile),
+      'The original resource must survive a failed replacement: ' + LMessage);
     Assert.IsTrue(LManager.TryResolve('/team-architecture', LCommand),
       'The original command must resolve after resource rollback: ' + LMessage);
     Assert.AreEqual('# Original architecture', LCommand.Prompt);

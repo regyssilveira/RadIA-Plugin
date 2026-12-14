@@ -164,6 +164,10 @@ recentStepsCharacters and summaryCharacters. Section sizes count serialized JSON
 They are diagnostic character counts and must not be interpreted as provider token counts. The instruction envelope
 includes fixed labels and format-repair instructions when used. No section contents are logged.
 
+Balanced compaction keeps successful editor reads of up to 4096 serialized characters inline when the
+unhalved per-result context allocation permits it. This avoids an extra model request merely to recover a
+small source read. Large results and tight context budgets still use recoverable artifact envelopes.
+
 Use scripts/Measure-RadIA.DecisionContext.ps1 -LogPath <log> to aggregate decision section sizes.
 Missing metrics remain unavailable. Context subsections must not be added to the context total.
 

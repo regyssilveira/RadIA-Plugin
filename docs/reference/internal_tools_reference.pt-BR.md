@@ -555,5 +555,9 @@ Veja os limites de codificação legada no [guia de refatoração semântica](..
 A escrita de patches no editor preserva o sufixo inalterado e o final da última linha, substituindo somente o intervalo
 de bytes UTF-8 alterado nos limites dos caracteres. A revisão exata continua sendo conferida antes e depois da escrita.
 
+Na compactação Balanced, resultados pequenos e bem-sucedidos de GetEditorContent ficam no contexto até 4096 caracteres
+serializados quando a alocação por resultado, antes da redução desse perfil, permite. Leituras maiores e orçamentos
+restritos continuam usando recuperação por artefato. Isso evita outra decisão do modelo para recuperar uma leitura pequena.
+
 Alterações em fontes e no Designer invalidam validações e leituras reutilizáveis anteriores. Reverter
 um buffer não o salva; reversões agrupadas e FireDAC exigem gravação explícita antes do build em disco.

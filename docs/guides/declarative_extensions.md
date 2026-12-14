@@ -175,6 +175,8 @@ to 20 MiB, and declared paths to 240 characters. Updates clean-replace obsolete 
 failed `contentFile` load or activation restores both the previous manifest and resources. Removing
 an extension also removes its `.resources/<ExtensionId>` directory.
 
+If cleanup or reload must be retried after a rejected update, previously restored resources remain intact.
+
 Without resources, the first command creates an unsigned version 1 package. To create a signed
 version 2 package, use
 an RSA certificate with at least 2,048 bits and a private key in `Cert:\CurrentUser\My`:

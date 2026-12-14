@@ -69,3 +69,6 @@ O catálogo e os pacotes são baixados em background, sem bloquear a thread visu
 lembrada em `%USERPROFILE%\RadIA\extension-catalog.json`; credenciais em URL são recusadas e não são
 armazenadas. O pacote só segue para a instalação compartilhada depois de todas as verificações,
 portanto o fluxo local e o remoto aplicam a mesma política de confiança.
+
+Atualizações rejeitadas preservam o manifesto e os recursos anteriores. Repetir a limpeza ou o recarregamento após
+restaurar os recursos não remove os arquivos restaurados. A proteção vale para pacotes locais e do catálogo.

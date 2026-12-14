@@ -1947,6 +1947,11 @@ begin
   if (AProfile = cpOff) or (Length(Result) <= AResultBudget) or
     (AStep.ResultArtifactId = '') then
     Exit;
+  // A bounded source read is cheaper inline than another model turn to recover its artifact.
+  if AStep.Success and SameText(AStep.ToolName, 'GetEditorContent') and
+    (AProfile = cpBalanced) and (AResultBudget > 512) and
+    (Length(Result) <= Min(4096, AResultBudget * 2)) then
+    Exit;
   LEnvelopeJson := TJSONObject.Create;
   try
     LEnvelopeJson.AddPair('compactedHistory', TJSONBool.Create(True));

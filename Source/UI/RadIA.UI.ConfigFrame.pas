@@ -1431,7 +1431,8 @@ begin
   );
   SetControlsHint(
     [FCmbResultCompactionProfile],
-    'Control internal agent result compaction. Balanced is the recommended default.'
+    'Control internal agent result compaction. Balanced is the recommended default. ' +
+    'Small editor reads stay inline when the context budget permits; large results remain recoverable.'
   );
   SetControlsHint(
     [FEdtMaximumDecisionContext],

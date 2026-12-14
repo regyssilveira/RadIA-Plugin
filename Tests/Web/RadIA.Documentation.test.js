@@ -1505,6 +1505,28 @@ test('equivalent patch completion documents revision and success boundaries', ()
   }
 });
 
+test('bounded editor reads document Balanced recovery and global budget boundaries', () => {
+  for (const suffix of ['', '.pt-BR']) {
+    for (const name of ['guides/agent_result_compaction', 'reference/internal_tools_reference']) {
+      const content = fs.readFileSync(`docs/${name}${suffix}.md`, 'utf8');
+      assert.match(content, /4096/u);
+      assert.match(content, /Balanced/u);
+      assert.match(content, /tight context budgets|orçamentos restritos|orçamentos\s+restritos/u);
+    }
+  }
+});
+
+test('extension update recovery documents preservation across cleanup retries', () => {
+  for (const suffix of ['', '.pt-BR']) {
+    for (const name of ['guides/declarative_extensions', 'reference/extension_catalog']) {
+      const content = fs.readFileSync(`docs/${name}${suffix}.md`, 'utf8');
+      assert.match(content, /cleanup or reload|limpeza ou o recarregamento/u);
+      assert.match(content, /restored resources|restored files|recursos já restaurados|arquivos restaurados/u);
+      assert.match(content, /remain intact|does not remove|permanecem intactos|não remove/u);
+    }
+  }
+});
+
 test('closed-file encoding documentation explains preservation and legacy limits', () => {
   for (const suffix of ['', '.pt-BR']) {
     const guide = fs.readFileSync(`docs/guides/semantic_refactoring${suffix}.md`, 'utf8');

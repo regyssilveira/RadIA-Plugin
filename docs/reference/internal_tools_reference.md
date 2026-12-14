@@ -554,5 +554,9 @@ page when unmarked bytes are not lossless UTF-8. Transactional writes reject cha
 Editor patch writes preserve the unchanged suffix and its final-line representation by replacing only the changed
 UTF-8 byte range at character boundaries. Exact revision checks remain required before and after the write.
 
+With Balanced result compaction, small successful GetEditorContent results stay inline up to 4096 serialized
+characters when the unhalved per-result allocation permits. Larger reads and tight context budgets still use
+artifact recovery. This avoids recovering a small source read through another model decision.
+
 Source and Designer mutations invalidate earlier validation and reusable reads. Reverting a buffer
 does not persist it; grouped and FireDAC reversals require explicit saving before a disk build.

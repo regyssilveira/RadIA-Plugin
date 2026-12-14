@@ -228,6 +228,13 @@ type
     [Test]
     procedure TestDecisionContextBudgetUsesRecoverableEnvelopes;
     [Test]
+    [TestCase('SmallEditorRead', 'GetEditorContent,3800,120000,True')]
+    [TestCase('LargeEditorRead', 'GetEditorContent,10000,120000,False')]
+    [TestCase('TightContext', 'GetEditorContent,3800,16000,False')]
+    [TestCase('OtherTool', 'ListOpenFiles,3800,120000,False')]
+    procedure TestBalancedSourceReadAvoidsUnnecessaryRecovery(const AToolName: string;
+      const AContentLength, AContextLimit: Integer; const AInline: Boolean);
+    [Test]
     procedure TestDecisionContextBudgetAcrossRequiredStepCounts;
     [Test]
     procedure TestContinuesAfterSuccessfulStepWindow;
@@ -349,6 +356,7 @@ uses
   System.JSON,
   System.Math,
   System.SyncObjs,
+  Winapi.Windows,
   RadIA.Core.AgentDiagnostic,
   RadIA.Core.AgentController,
   RadIA.Core.ChatMessage,
@@ -3775,6 +3783,67 @@ begin
     Assert.DoesNotContain(LStoreObject.SnapshotJson, 'resultCompaction');
   finally
     LRuntime.Free;
+  end;
+end;
+
+procedure TTestRadIAAgentRuntime.TestBalancedSourceReadAvoidsUnnecessaryRecovery(const AToolName: string;
+  const AContentLength, AContextLimit: Integer; const AInline: Boolean);
+var
+  LPreviousProfile, LContent, LDirectory: string;
+  LExecutor: IRadIAToolExecutor;
+  LProvider: IRadIAAgentDecisionProvider;
+  LProviderObject: TRadIAMockAgentDecisionProvider;
+  LStore: IRadIAAgentCheckpointStore;
+  LResultStore: IRadIAAgentResultStore;
+  LRuntime: TRadIAAgentRuntime;
+  LContext, LResultJson: TJSONObject;
+  LSteps: TJSONArray;
+begin
+  LPreviousProfile := System.SysUtils.GetEnvironmentVariable('RADIA_RESULT_COMPACTION_PROFILE');
+  Winapi.Windows.SetEnvironmentVariable('RADIA_RESULT_COMPACTION_PROFILE', 'Balanced');
+  try
+    LContent := 'SOURCE_BEGIN' + StringOfChar('x', AContentLength - 22) + 'SOURCE_END';
+    LExecutor := TRadIAMockAgentToolExecutor.Create(
+      TRadIAToolResult.Succeeded('{"content":"' + LContent + '","truncated":false}'));
+    LProviderObject := TRadIAMockAgentDecisionProvider.Create([
+      TRadIAAgentDecision.Plan('Read the source.', '[{"title":"Read the source"}]'),
+      TRadIAAgentDecision.CallTool(AToolName, '{}'),
+      TRadIAAgentDecision.Complete('Read.')]);
+    LProvider := LProviderObject;
+    LStore := TRadIAMemoryAgentCheckpointStore.Create;
+    LDirectory := TPath.Combine(TPath.GetTempPath, 'RadIA-BoundedRead-' + TGUID.NewGuid.ToString);
+    LResultStore := TRadIAAgentFileResultStore.Create(LDirectory);
+    LRuntime := TRadIAAgentRuntime.Create(LExecutor, LProvider, LStore, nil, nil, LResultStore);
+    try
+      LRuntime.Start('Analyze without changes.', 'bounded-source', 'project',
+        TRadIAAgentLimits.Create(20, 3, 60000, 0, 0, AContextLimit));
+      LRuntime.Resume('bounded-source');
+      Assert.IsTrue(Length(LProviderObject.ContextJson) <= AContextLimit);
+      LContext := TJSONObject.ParseJSONValue(LProviderObject.ContextJson) as TJSONObject;
+      try
+        LSteps := LContext.GetValue<TJSONArray>('steps');
+        if AInline then
+        begin
+          LResultJson := TJSONObject.ParseJSONValue(
+            TJSONObject(LSteps.Items[0]).GetValue<string>('result')) as TJSONObject;
+          try
+            Assert.AreEqual(LContent, LResultJson.GetValue<string>('content', ''))
+          finally
+            LResultJson.Free;
+          end;
+        end
+        else
+          Assert.IsTrue(TJSONObject(LSteps.Items[0]).GetValue<Boolean>('compactedHistory', False));
+      finally
+        LContext.Free;
+      end;
+    finally
+      LRuntime.Free;
+      if TDirectory.Exists(LDirectory) then
+        TDirectory.Delete(LDirectory, True);
+    end;
+  finally
+    Winapi.Windows.SetEnvironmentVariable('RADIA_RESULT_COMPACTION_PROFILE', PChar(LPreviousProfile));
   end;
 end;
 

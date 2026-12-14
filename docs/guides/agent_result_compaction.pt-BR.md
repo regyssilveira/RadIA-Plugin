@@ -168,6 +168,10 @@ recentStepsCharacters e summaryCharacters. Os tamanhos contam caracteres JSON se
 delimitadores. São contagens de diagnóstico e não representam tokens reportados pelo provedor. O envelope inclui
 rótulos fixos e instruções de recuperação de formato quando utilizadas. O conteúdo das seções não é registrado.
 
+A compactação Balanced mantém leituras bem-sucedidas do editor de até 4096 caracteres serializados no contexto
+quando a alocação por resultado, antes da redução desse perfil, permite. Isso evita uma nova chamada ao modelo
+apenas para recuperar uma leitura pequena. Resultados grandes e orçamentos restritos continuam usando artefatos.
+
 Use scripts/Measure-RadIA.DecisionContext.ps1 -LogPath <log> para agregar os tamanhos das seções.
 Métricas ausentes ficam indisponíveis. As subseções não devem ser somadas ao total do contexto.
 
