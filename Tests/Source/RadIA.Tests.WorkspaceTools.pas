@@ -18,7 +18,6 @@ type
   private
     FSaveCalls: Integer;
   public
-    property SaveCalls: Integer read FSaveCalls;
     function GetIDEState: TRadIAIDEState;
     function GetActiveProject: TRadIAProjectSnapshot;
     function GetActiveUnit: string;
@@ -37,6 +36,7 @@ type
     function ReadContent(const AFileName: string; const AMaxCharacters: Integer): TRadIAEditorContent;
     function ApplyContent(const AFileName, AExpectedRevision, ANewContent: string;
       out AAppliedRevision: string): Boolean;
+    property SaveCalls: Integer read FSaveCalls;
   end;
 
   [TestFixture]

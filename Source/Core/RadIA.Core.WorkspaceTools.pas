@@ -542,10 +542,10 @@ begin
     raise EArgumentException.Create('Every task file requires an expected revision.');
   for LIndex := 0 to High(ATargets) do
   begin
-    if not (LRevisions.Items[LIndex] is TJSONString) or (LRevisions.Items[LIndex].Value = '') then
+    if not (LRevisions[LIndex] is TJSONString) or (LRevisions[LIndex].Value = '') then
       raise EArgumentException.Create('Expected revisions must be non-empty strings.');
     LContent := AReader.ReadContent(ATargets[LIndex], 1);
-    if LContent.Revision <> LRevisions.Items[LIndex].Value then
+    if LContent.Revision <> LRevisions[LIndex].Value then
       raise EArgumentException.Create('A task buffer revision changed before saving.');
   end;
 end;

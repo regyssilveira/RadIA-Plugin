@@ -440,6 +440,11 @@ begin
     'After a successful save, build immediately without re-reading unchanged source. ' +
     'For editor-only changes, complete after applying the requested patch; stale compiler messages ' +
     'from earlier builds do not validate the new buffer.';
+  Result := Result +
+    ' A final BuildProject, or final ApplyPatch/ApplyMultiFilePatch for editor-only work, may include ' +
+    'an optional completionMessage in the tool decision. Use it only when this is the last operation ' +
+    'needed for the entire objective. The runtime completes only after tool success and all completion ' +
+    'checks pass. Otherwise it continues normally. Do not claim unobserved warning counts or test results.';
   if not APlanApproved then
     Result := Result +
       'Before the first tool call, return a concise, objective-specific plan for approval. ' +
@@ -489,6 +494,28 @@ begin
       'Use the unchanged CURRENT_STATE; do not repeat an already applied mutation. No markdown or trailing braces.';
 end;
 
+procedure RadIANormalizeCatalogSchema(const ATool: TJSONObject; const AName: string);
+var
+  LValue: TJSONValue;
+  LSchema: TJSONValue;
+  LPair: TJSONPair;
+begin
+  LValue := ATool.GetValue(AName);
+  if not (LValue is TJSONString) then
+    Exit;
+  LSchema := TJSONObject.ParseJSONValue(LValue.Value);
+  try
+    if not (LSchema is TJSONObject) then
+      Exit;
+    LPair := ATool.RemovePair(AName);
+    LPair.Free;
+    ATool.AddPair(AName, LSchema);
+    LSchema := nil;
+  finally
+    LSchema.Free;
+  end;
+end;
+
 function TRadIAAgentServiceDecisionProvider.BuildRelevantToolCatalog(
   const AContextJson: string
 ): string;
@@ -525,6 +552,8 @@ begin
       LValue := TJSONObject.ParseJSONValue(LItem.ToJSON);
       LPair := TJSONObject(LValue).RemovePair('version');
       LPair.Free;
+      RadIANormalizeCatalogSchema(TJSONObject(LValue), 'inputSchema');
+      RadIANormalizeCatalogSchema(TJSONObject(LValue), 'outputSchema');
       LFiltered.AddElement(LValue);
     end;
     if LFiltered.Count > 0 then
@@ -939,7 +968,8 @@ begin
         raise EConvertError.Create(
           'Agent tool decision does not contain arguments.'
         );
-      Exit(TRadIAAgentDecision.CallTool(LToolName, LArguments.ToJSON));
+      Exit(TRadIAAgentDecision.CallToolWithCompletion(LToolName, LArguments.ToJSON,
+        LJson.GetValue<string>('completionMessage', '')));
     end;
 
     LMessage := Trim(LJson.GetValue<string>('message', ''));

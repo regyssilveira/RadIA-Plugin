@@ -42,6 +42,7 @@ type
     FArgumentsJson: string;
     FMessage: string;
     FPlanJson: string;
+    FCompletionMessage: string;
   public
     class function Plan(
       const AMessage: string;
@@ -54,6 +55,8 @@ type
     class function Complete(
       const AMessage: string
     ): TRadIAAgentDecision; static;
+    class function CallToolWithCompletion(const AToolName, AArgumentsJson,
+      ACompletionMessage: string): TRadIAAgentDecision; static;
     class function Fail(
       const AMessage: string
     ): TRadIAAgentDecision; static;
@@ -62,6 +65,7 @@ type
     property ArgumentsJson: string read FArgumentsJson;
     property Message: string read FMessage;
     property PlanJson: string read FPlanJson;
+    property CompletionMessage: string read FCompletionMessage;
   end;
 
   TRadIAAgentLimits = record
@@ -530,6 +534,7 @@ type
     function ProjectCreationAllowsCompletion(
       out AMessage: string
     ): Boolean;
+    function TryCompleteToolResult(const ADecision: TRadIAAgentDecision; const ASucceeded: Boolean): Boolean;
     function TryCompleteValidatedProjectCreation(
       const AToolName: string
     ): Boolean;
@@ -659,6 +664,13 @@ begin
   Result.FKind := adToolCall;
   Result.FToolName := AToolName;
   Result.FArgumentsJson := AArgumentsJson;
+end;
+
+class function TRadIAAgentDecision.CallToolWithCompletion(const AToolName, AArgumentsJson,
+  ACompletionMessage: string): TRadIAAgentDecision;
+begin
+  Result := CallTool(AToolName, AArgumentsJson);
+  Result.FCompletionMessage := Trim(ACompletionMessage);
 end;
 
 class function TRadIAAgentDecision.Complete(
@@ -1766,10 +1778,10 @@ var
 begin
   Result := TJSONArray.Create;
   LCharacters := 0;
-  LFirstStep := FSteps.Count - 32;
+  LFirstStep := FSteps.Count - 36;
   if LFirstStep < 0 then
     LFirstStep := 0;
-  for LIndex := FSteps.Count - 1 downto LFirstStep do
+  for LIndex := FSteps.Count - 5 downto LFirstStep do
   begin
     if not FSteps[LIndex].Success then
       Continue;
@@ -1993,6 +2005,7 @@ begin
       Result.AddPair('success', TJSONBool.Create(AStep.Success));
       Result.AddPair('compactedHistory', TJSONBool.Create(True));
       Result.AddPair('artifactId', AStep.ResultArtifactId);
+      AddAgentCriticalResultFields(Result, AStep.ResultJson);
       Exit;
     end;
     Result.AddPair('result', LCompactedResult);
@@ -3191,9 +3204,30 @@ begin
   end;
   if not CheckExecutionContract then
     Exit(True);
+  if TryCompleteToolResult(ADecision, LResult.Success) then
+    Exit(True);
   if TryCompleteValidatedProjectCreation(ADecision.ToolName) then
     Exit(True);
   NotifyAndCheckpoint;
+  Result := True;
+end;
+
+function TRadIAAgentRuntime.TryCompleteToolResult(const ADecision: TRadIAAgentDecision;
+  const ASucceeded: Boolean): Boolean;
+var
+  LValidationMessage: string;
+begin
+  Result := False;
+  if not ASucceeded or (FStatus <> asRunning) or (ADecision.CompletionMessage = '') then
+    Exit;
+  if (TInterlocked.CompareExchange(FCancelRequested, 0, 0) <> 0) or
+    (TInterlocked.CompareExchange(FPauseRequested, 0, 0) <> 0) then
+    Exit;
+  if IndexText(ADecision.ToolName, ['BuildProject', 'ApplyPatch', 'ApplyMultiFilePatch']) < 0 then
+    Exit;
+  if not ValidationAllowsCompletion(LValidationMessage) then
+    Exit;
+  ChangeStatus(asCompleted, ADecision.CompletionMessage);
   Result := True;
 end;
 

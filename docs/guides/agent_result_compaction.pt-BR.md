@@ -180,3 +180,7 @@ cenários com --tasks=2. Esses projetos de console não certificam forms herdado
 Execute node scripts/Invoke-RadIA.RealModelBenchmark.mjs --validate-fixtures para compilar os oito projetos
 iniciais sem abrir o Delphi nem chamar modelos. Sete devem compilar. O cenário compiler-error deve falhar
 por MissingBenchmarkValue. O teste também confere que todos os cenários usam o mesmo programa.
+
+O catálogo normaliza schemas JSON em texto para objetos, preservando suas definições.
+A memória de evidências guarda etapas anteriores às quatro recentes, evitando repetir seus metadados.
+Checkpoints e interface mantêm o histórico completo. As referências permitem recuperar resultados anteriores.

@@ -1481,6 +1481,16 @@ test('real-model benchmark guidance requires native completion and complete sour
   }
 });
 
+test('conditional tool completion documents validation and compatibility', () => {
+  for (const suffix of ['', '.pt-BR']) {
+    const content = fs.readFileSync(`docs/guides/autonomous_execution_contract${suffix}.md`, 'utf8');
+    assert.match(content, /completionMessage/u);
+    assert.match(content, /tool success|após sucesso/u);
+    assert.match(content, /completion check|validações de\s+conclusão/u);
+    assert.match(content, /separate completion decision|decisão separada/u);
+  }
+});
+
 test('compact footer documentation covers default state and narrow advanced entry point', () => {
   for (const suffix of ['', '.pt-BR']) {
     for (const name of ['guides/user_guide_chat_sessions', 'reference/settings_reference']) {

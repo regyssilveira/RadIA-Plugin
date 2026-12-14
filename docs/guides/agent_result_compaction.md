@@ -176,3 +176,7 @@ two models and two revisions produce 64 trials and up to 32 verified pairs. A pi
 Run node scripts/Invoke-RadIA.RealModelBenchmark.mjs --validate-fixtures to compile all eight initial
 fixtures without opening Delphi or calling models. Seven must compile. The compiler-error fixture must
 fail specifically for MissingBenchmarkValue. The probe also checks that every scenario uses the same program.
+
+Decision catalogs normalize JSON schema strings into schema objects while retaining their definitions.
+Evidence memory holds older steps beyond the four recent steps, avoiding duplicate metadata for those steps.
+Checkpoints and the UI retain complete history. Recovery references remain available for older results.

@@ -72,3 +72,8 @@ For multiple known buffers, the agent can use the existing PrepareMultiFilePatch
 transaction tools, followed by SaveTaskFiles and the required build. Every transaction file remains
 subject to revision checks and task persistence validation. A successful RevertMultiFilePatch clears
 the corresponding outstanding persistence requirement. Editor-only tasks apply without saving or building.
+
+A tool decision may supply completionMessage for the final BuildProject or buffer patch application.
+The runtime uses it only after tool success, with no pending cancellation or pause, and after every
+completion check passes. Missing build or test evidence keeps execution active. Other tools and older
+providers continue to use a separate completion decision. The message must not claim unobserved details.

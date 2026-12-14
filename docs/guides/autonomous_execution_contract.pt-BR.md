@@ -72,3 +72,8 @@ Para vários buffers conhecidos, o agente pode usar PrepareMultiFilePatch e Appl
 de SaveTaskFiles e do build exigido. Cada arquivo continua sujeito à conferência de revisão e persistência
 da tarefa. RevertMultiFilePatch bem-sucedido encerra a pendência de persistência dos arquivos revertidos.
 Tarefas somente em memória aplicam as alterações sem salvar nem compilar.
+
+A decisão da última chamada BuildProject ou aplicação de patch pode incluir completionMessage.
+A mensagem só é usada após sucesso, sem cancelamento ou pausa pendente e com todas as validações de
+conclusão aprovadas. Build ou testes ainda exigidos mantêm a execução ativa. Outras ferramentas e
+provedores anteriores continuam com decisão separada. A mensagem não deve afirmar detalhes não observados.

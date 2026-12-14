@@ -281,6 +281,11 @@ type
     procedure TestBatchPartialSaveKeepsBuildBlocked;
     [Test]
     procedure TestMultiFilePatchRequiresAllFilesSaved;
+    [TestCase('Success', 'True')]
+    [TestCase('Failure', 'False')]
+    procedure TestToolCompletionRequiresSuccessfulApplication(const ASuccess: Boolean);
+    [Test]
+    procedure TestToolCompletionCannotSkipRequiredBuild;
     [Test]
     procedure TestCompactionPreservesPinnedPersistenceMetadata;
     [Test]
@@ -1740,6 +1745,55 @@ begin
   end;
 end;
 
+procedure TTestRadIAAgentRuntime.TestToolCompletionRequiresSuccessfulApplication(const ASuccess: Boolean);
+var
+  LExecutor: IRadIAToolExecutor;
+  LProvider: IRadIAAgentDecisionProvider;
+  LRuntime: TRadIAAgentRuntime;
+  LToolResult: TRadIAToolResult;
+begin
+  if ASuccess then
+    LToolResult := TRadIAToolResult.Succeeded('{}')
+  else
+    LToolResult := TRadIAToolResult.Failed('apply_failed', 'Application failed.');
+  LExecutor := TRadIAMockAgentToolExecutor.Create(LToolResult);
+  LProvider := TRadIAMockAgentDecisionProvider.Create([
+    TRadIAAgentDecision.Plan('Edit.', '[{"title":"Apply the requested edit"}]'),
+    TRadIAAgentDecision.CallToolWithCompletion('ApplyPatch', '{"previewId":"reviewed"}', 'Applied.'),
+    TRadIAAgentDecision.Fail('Application failed.')]);
+  LRuntime := NewRuntime(LExecutor, LProvider, TRadIAMemoryAgentCheckpointStore.Create);
+  try
+    LRuntime.Start('Edit in memory only.', 'tool-completion', 'project', TRadIAAgentLimits.Default);
+    if ASuccess then
+      Assert.AreEqual(asCompleted, LRuntime.Resume('tool-completion').Status)
+    else
+      Assert.AreEqual(asFailed, LRuntime.Resume('tool-completion').Status);
+  finally
+    LRuntime.Free;
+  end;
+end;
+
+procedure TTestRadIAAgentRuntime.TestToolCompletionCannotSkipRequiredBuild;
+var
+  LExecutor: IRadIAToolExecutor;
+  LProvider: IRadIAAgentDecisionProvider;
+  LRuntime: TRadIAAgentRuntime;
+begin
+  LExecutor := TRadIAMockAgentToolExecutor.Create(TRadIAToolResult.Succeeded('{}'));
+  LProvider := TRadIAMockAgentDecisionProvider.Create([
+    TRadIAAgentDecision.Plan('Correct.', '[{"title":"Correct and build"}]'),
+    TRadIAAgentDecision.CallToolWithCompletion('ApplyPatch', '{"previewId":"reviewed"}', 'Done.'),
+    TRadIAAgentDecision.Fail('Build still required.')]);
+  LRuntime := NewRuntime(LExecutor, LProvider, TRadIAMemoryAgentCheckpointStore.Create);
+  try
+    LRuntime.Start('Correct and build the unit.', 'required-build', 'project', TRadIAAgentLimits.Default);
+    Assert.AreEqual(asFailed, LRuntime.Resume('required-build').Status);
+    Assert.Contains(LRuntime.SnapshotJson, '"buildPassed":false');
+  finally
+    LRuntime.Free;
+  end;
+end;
+
 procedure TTestRadIAAgentRuntime.TestCompactionPreservesPinnedPersistenceMetadata;
 var
   LRoot: string;
@@ -1876,7 +1930,7 @@ begin
     TRadIAAgentProviderSettings.Default(
       '[{"name":"ReadFile","version":"1.0.0",' +
       '"description":"Read a source file.","risk":"readOnly",' +
-      '"inputSchema":"{}"}]'
+      '"inputSchema":"{\"type\":\"object\",\"required\":[\"path\"]}"}]'
     )
   );
 
@@ -1885,7 +1939,7 @@ begin
 
   Assert.Contains(LApprovedPrompt, '"name":"ReadFile"');
   Assert.Contains(LApprovedPrompt, '"risk":"readOnly"');
-  Assert.Contains(LApprovedPrompt, '"inputSchema":');
+  Assert.Contains(LApprovedPrompt, '"inputSchema":{"type":"object","required":["path"]}');
   Assert.DoesNotContain(LApprovedPrompt, '"version":"1.0.0"');
   Assert.DoesNotContain(LApprovedPrompt, 'Before the first tool call');
   Assert.DoesNotContain(LApprovedPrompt, 'PreviewProjectTemplate');
