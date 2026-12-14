@@ -1469,6 +1469,17 @@ test('agent persistence and bounded decision repair are documented in both langu
   }
 });
 
+test('real-model benchmark guidance requires native completion and complete source reads', () => {
+  for (const suffix of ['', '.pt-BR']) {
+    const content = fs.readFileSync(`docs/guides/agent_result_compaction${suffix}.md`, 'utf8');
+    assert.match(content, /Invoke-RadIA\.RealModelBenchmark\.mjs --repetitions=1/u);
+    assert.match(content, /native build executable|executável\s+gerado no build nativo/u);
+    assert.match(content, /without truncation|sem truncamento/u);
+    assert.match(content, /Fewer than 20 verified|Menos de 20 pares verificados/u);
+    assert.match(content, /never counted as savings|sem serem contabilizados como economia/u);
+  }
+});
+
 test('compact footer documentation covers default state and narrow advanced entry point', () => {
   for (const suffix of ['', '.pt-BR']) {
     for (const name of ['guides/user_guide_chat_sessions', 'reference/settings_reference']) {

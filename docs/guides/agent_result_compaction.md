@@ -129,6 +129,18 @@ powershell.exe -ExecutionPolicy Bypass -File scripts\Test-RadIA.ResultCompaction
 
 Historical viability evidence remains available through Git history and GitHub Releases.
 
+For actual model calls through the installed Codex CLI and Delphi 13 native tools, run
+`node scripts/Invoke-RadIA.RealModelBenchmark.mjs --repetitions=1` with Delphi closed first.
+The supervisor opens its disposable project and tests comment completion, compiler repair, two-unit
+edits, editor-only completion, and eight-file analysis. It requires authenticated CLI access and records
+reported input, output, and cached tokens; deliberate request pacing is included in elapsed time.
+Build tasks require saved buffers to match disk and the native build executable to pass assertions.
+Compiling a separate copy of editor buffers alone does not prove that the IDE built the edited files.
+Editor-only tasks must leave disk unchanged. Analysis must read all required files without truncation.
+Provider rate limits and IDE interruptions remain explicit failures; they are never counted as savings.
+Only pairs with verified completion on both sides enter efficiency comparisons. Fewer than 20 verified
+pairs leave the formal efficiency gate unapproved; do not reduce its threshold or count failed builds.
+
 The decision context retains four recent steps and up to 32 references to successful evidence.
 Equivalent read arguments are normalized; ReadFile and SearchInFiles can reuse earlier evidence until
 a recorded mutation or failure invalidates it. Status polling does not count as progress. Completion

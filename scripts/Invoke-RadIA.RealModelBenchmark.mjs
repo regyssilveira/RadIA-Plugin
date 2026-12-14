@@ -135,6 +135,7 @@ async function buildHarnesses() {
   const cli = await command(process.execPath, [executable, '--version']);
   await fs.writeFile(path.join(output, 'manifest.json'), JSON.stringify({
     baseline, candidate, models, repetitions, tasks, variants, pilot, saveBuildProbe, resumed: Boolean(resumeArg),
+    verifierVersion: 'native-executable-v2',
     startedAt: new Date().toISOString(),
     cliVersion: cli.stdout.trim(), reasoningEffort: 'low', decisionLimit: 24, trialTimeoutMs: 600000,
     nativeStepWindow: 20, nativeFailureLimit: 3, nativeTokenLimit: 0,
@@ -336,19 +337,14 @@ async function verify(task, projectRoot, trialRoot, snapshot, calls, initialFile
   const saved = await fs.readFile(path.join(projectRoot, 'BenchA.pas'), 'utf8');
   const unchanged = saved === original;
   if (task.readOnly) {
-    const inspected = new Set(calls.filter(call => call.success).flatMap(call => {
-      if (call.name === 'GetEditorContent' && Array.isArray(call.arguments.fileNames)) {
-        return call.arguments.fileNames.map(file => path.basename(file));
-      }
-      return ['ReadFile', 'NavigateToFile'].includes(call.name) ?
-        [path.basename(call.arguments.path ?? call.arguments.fileName ?? '')] : [];
-    }));
+    const inspected = new Set(calls.filter(call => call.success)
+      .flatMap(call => call.filesRead ?? []).map(file => path.basename(file)));
     const allRead = task.contextUnits.every(unit => inspected.has(unit.name));
     let allUnchanged = unchanged;
     for (const unit of task.contextUnits) {
       allUnchanged &&= (await fs.readFile(path.join(projectRoot, unit.name), 'utf8')) === initialFiles[unit.name];
     }
-    return { passed: allUnchanged && /\b218\b/u.test(snapshot.message),
+    return { passed: allRead && allUnchanged && /\b218\b/u.test(snapshot.message),
       diskUnchanged: allUnchanged, allRequiredFilesRead: allRead };
   }
   const stage = path.join(trialRoot, 'verification');
@@ -356,9 +352,15 @@ async function verify(task, projectRoot, trialRoot, snapshot, calls, initialFile
   const content = await editorFor(path.join(projectRoot, 'BenchA.pas'));
   const unitA = content.content;
   if (typeof unitA !== 'string') throw new Error('GetEditorContent did not return source content.');
+  const normalize = value => value.replace(/^\ufeff/u, '');
+  let savedBuffersMatch = normalize(saved) === normalize(unitA);
+  await fs.writeFile(path.join(stage, 'disk-BenchA.pas'), saved);
   await fs.writeFile(path.join(stage, 'BenchA.pas'), '\ufeff' + unitA.replace(/^\ufeff/u, ''));
   if (task.unitB) {
     const other = await editorFor(path.join(projectRoot, 'BenchB.pas'));
+    const savedOther = await fs.readFile(path.join(projectRoot, 'BenchB.pas'), 'utf8');
+    savedBuffersMatch &&= normalize(savedOther) === normalize(other.content);
+    await fs.writeFile(path.join(stage, 'disk-BenchB.pas'), savedOther);
     await fs.writeFile(path.join(stage, 'BenchB.pas'), '\ufeff' + other.content.replace(/^\ufeff/u, ''));
   } else {
     await fs.copyFile(path.join(projectRoot, 'BenchB.pas'), path.join(stage, 'BenchB.pas'));
@@ -373,7 +375,23 @@ async function verify(task, projectRoot, trialRoot, snapshot, calls, initialFile
   if (compiled.code !== 0) return { passed: false, reason: 'verification_compile_failed', diskUnchanged: unchanged };
   const executed = await command(path.join(stage, 'BenchCase.exe'), [], { deadlineMs: 5000 });
   const functional = executed.code === 0 && executed.stdout.includes('BENCH_VERIFIED');
-  return { passed: functional && (!task.editorOnly || unchanged), functional,
+  let nativeBuildVerified = task.editorOnly;
+  if (!task.editorOnly) {
+    const builds = calls.filter(call => call.name === 'BuildProject' && call.success);
+    const binary = path.join(projectRoot, 'bin', 'Win32', 'Debug', 'BenchCase.exe');
+    try {
+      const metadata = await fs.stat(binary);
+      const firstBuild = Date.parse(builds[0]?.startedAt ?? '');
+      if (metadata.mtimeMs >= firstBuild - 2000) {
+        const nativeExecution = await command(binary, [], { deadlineMs: 5000 });
+        nativeBuildVerified = nativeExecution.code === 0 && nativeExecution.stdout.includes('BENCH_VERIFIED');
+        await fs.writeFile(path.join(stage, 'native-build-execution.json'),
+          JSON.stringify(nativeExecution, null, 2));
+      }
+    } catch { nativeBuildVerified = false; }
+  }
+  return { passed: functional && (task.editorOnly ? unchanged : savedBuffersMatch && nativeBuildVerified),
+    functional, savedBuffersMatch, nativeBuildVerified,
     diskUnchanged: unchanged, exitCode: executed.code, verificationCompilePassed: true };
 }
 
@@ -432,7 +450,8 @@ async function runTrial(variant, model, taskId, repetition, pairId) {
       if (event.kind === 'tool') {
         const request = JSON.parse(event.request);
         const args = JSON.parse(request.arguments);
-        const call = { name: request.name, arguments: args, durationMs: 0, success: false };
+        const call = { name: request.name, arguments: args, durationMs: 0, success: false,
+          startedAt: new Date().toISOString() };
         const callStart = Date.now();
         try {
           if (!allowed.has(request.name) && !nativeReadOnly.has(request.name)) {
@@ -468,6 +487,11 @@ async function runTrial(variant, model, taskId, repetition, pairId) {
             }
           }
           const value = await native(request.name, args);
+          if (['GetEditorContent', 'ReadFile'].includes(request.name)) {
+            call.filesRead = (Array.isArray(value.files) ? value.files : [value])
+              .filter(file => typeof file.content === 'string' && !file.truncated)
+              .map(file => file.fileName ?? file.path ?? args.path).filter(Boolean);
+          }
           child.stdin.write(JSON.stringify({ success: true, content: JSON.stringify(value) }) + '\n');
           call.success = true;
           if (request.name === 'PreparePatch') modelPreviews.add(value.previewId);
