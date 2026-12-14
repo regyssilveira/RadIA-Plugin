@@ -552,5 +552,8 @@ As leituras de arquivos fechados preservam marcas de UTF-8 ou UTF-16 e usam a p�
 quando bytes sem marca não são UTF-8 sem perda. Gravações transacionais rejeitam perda de caracteres.
 Veja os limites de codificação legada no [guia de refatoração semântica](../guides/semantic_refactoring.pt-BR.md).
 
+A escrita de patches no editor preserva o sufixo inalterado e o final da última linha, substituindo somente o intervalo
+de bytes UTF-8 alterado nos limites dos caracteres. A revisão exata continua sendo conferida antes e depois da escrita.
+
 Alterações em fontes e no Designer invalidam validações e leituras reutilizáveis anteriores. Reverter
 um buffer não o salva; reversões agrupadas e FireDAC exigem gravação explícita antes do build em disco.

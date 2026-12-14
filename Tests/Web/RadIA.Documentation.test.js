@@ -1516,6 +1516,8 @@ test('closed-file encoding documentation explains preservation and legacy limits
       assert.match(content, /reject.*character loss|rejeitam.*perda de caracteres|perderia caracteres/u);
     }
     assert.match(guide, /Other legacy code pages|outras páginas de código legadas/u);
+    assert.match(guide, /unchanged suffix|sufixo inalterado/u);
+    assert.match(guide, /LF or CRLF|LF ou CRLF/u);
     assert.match(guide, /in Delphi first|primeiro o arquivo no Delphi/u);
   }
 });

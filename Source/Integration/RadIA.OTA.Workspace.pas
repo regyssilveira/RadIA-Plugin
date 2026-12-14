@@ -64,6 +64,7 @@ uses
   ToolsAPI,
   Winapi.Windows,
   RadIA.Core.Types,
+  RadIA.Core.EditorTextChange,
   RadIA.Core.TransactionalTextFiles,
   RadIA.OTA.TextReader;
 
@@ -252,19 +253,6 @@ begin
     Result := LModule.FileName;
 end;
 
-function PrepareEditorWriterContent(const AContent: string): string;
-begin
-  Result := AContent;
-  if Result.EndsWith(sLineBreak) then
-    Delete(
-      Result,
-      Length(Result) - Length(sLineBreak) + 1,
-      Length(sLineBreak)
-    )
-  else if Result.EndsWith(#10) then
-    Delete(Result, Length(Result), 1);
-end;
-
 function ReplaceEditorContent(
   const ASourceEditor: IOTASourceEditor;
   const AContent: string
@@ -272,20 +260,20 @@ function ReplaceEditorContent(
 var
   LCurrentContent: string;
   LEditWriter: IOTAEditWriter;
-  LUtf8Bytes: TBytes;
-  LUtf8Text: UTF8String;
+  LChange: TRadIAEditorTextChange;
 begin
   Result := False;
   LCurrentContent := ReadRadIAEditReaderText(ASourceEditor.CreateReader);
-  LUtf8Bytes := TEncoding.UTF8.GetBytes(LCurrentContent);
+  if LCurrentContent = AContent then
+    Exit(True);
+  LChange := TRadIAEditorTextChange.Create(LCurrentContent, AContent);
   LEditWriter := ASourceEditor.CreateUndoableWriter;
   if not Assigned(LEditWriter) then
     Exit;
-  LEditWriter.CopyTo(0);
-  if Length(LUtf8Bytes) > 0 then
-    LEditWriter.DeleteTo(Length(LUtf8Bytes));
-  LUtf8Text := UTF8Encode(PrepareEditorWriterContent(AContent));
-  LEditWriter.Insert(PAnsiChar(LUtf8Text));
+  // Preserve the unchanged suffix, including the editor's original final-line representation.
+  LEditWriter.CopyTo(LChange.StartByte);
+  LEditWriter.DeleteTo(LChange.EndByte);
+  LEditWriter.Insert(PAnsiChar(LChange.Replacement));
   LEditWriter := nil;
   Result := True;
 end;

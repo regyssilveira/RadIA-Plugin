@@ -128,3 +128,7 @@ Closed-file text reads recognize UTF-8 and UTF-16 byte-order marks. Without a ma
 lossless UTF-8 first, then the Windows default ANSI code page. Transactional writes preserve the detected
 encoding and byte-order mark and reject content that cannot round-trip without character loss.
 Other legacy code pages require opening the file with the correct encoding in Delphi first.
+
+Editor patches replace only the changed UTF-8 byte range at character boundaries. The unchanged suffix,
+including LF or CRLF endings and an unchanged final line without a line break, stays in the buffer.
+The applied content must still match the reviewed revision exactly; concurrent edits remain rejected.

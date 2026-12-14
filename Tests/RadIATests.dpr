@@ -303,6 +303,8 @@ uses
   RadIA.Core.Localizer in '..\Source\Core\RadIA.Core.Localizer.pas',
   RadIA.OTA.Adapter in '..\Source\Integration\RadIA.OTA.Adapter.pas',
   RadIA.OTA.Workspace in '..\Source\Integration\RadIA.OTA.Workspace.pas',
+  RadIA.Core.EditorTextChange in '..\Source\Core\RadIA.Core.EditorTextChange.pas',
+  RadIA.Tests.EditorTextChange in 'Source\RadIA.Tests.EditorTextChange.pas',
   RadIA.OTA.Designer in '..\Source\Integration\RadIA.OTA.Designer.pas',
   RadIA.OTA.Debugger in '..\Source\Integration\RadIA.OTA.Debugger.pas',
   RadIA.OTA.RuntimeProcess in '..\Source\Integration\RadIA.OTA.RuntimeProcess.pas',

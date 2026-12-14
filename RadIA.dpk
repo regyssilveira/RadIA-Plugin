@@ -304,6 +304,7 @@ contains
   RadIA.OTA.ProjectOpening in 'Source\Integration\RadIA.OTA.ProjectOpening.pas',
   RadIA.OTA.ProjectFiles in 'Source\Integration\RadIA.OTA.ProjectFiles.pas',
   RadIA.OTA.Workspace in 'Source\Integration\RadIA.OTA.Workspace.pas',
+  RadIA.Core.EditorTextChange in 'Source\Core\RadIA.Core.EditorTextChange.pas',
   RadIA.OTA.IDENavigation in 'Source\Integration\RadIA.OTA.IDENavigation.pas',
   RadIA.OTA.Designer in 'Source\Integration\RadIA.OTA.Designer.pas',
   RadIA.OTA.Debugger in 'Source\Integration\RadIA.OTA.Debugger.pas',

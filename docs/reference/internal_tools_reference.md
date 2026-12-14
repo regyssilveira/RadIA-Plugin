@@ -551,5 +551,8 @@ Closed-file text reads preserve UTF-8 or UTF-16 byte-order marks and use the Win
 page when unmarked bytes are not lossless UTF-8. Transactional writes reject character loss. See the
 [semantic refactoring guide](../guides/semantic_refactoring.md) for legacy encoding limits.
 
+Editor patch writes preserve the unchanged suffix and its final-line representation by replacing only the changed
+UTF-8 byte range at character boundaries. Exact revision checks remain required before and after the write.
+
 Source and Designer mutations invalidate earlier validation and reusable reads. Reverting a buffer
 does not persist it; grouped and FireDAC reversals require explicit saving before a disk build.
