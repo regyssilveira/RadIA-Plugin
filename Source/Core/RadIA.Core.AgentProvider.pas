@@ -385,6 +385,7 @@ begin
     'Return one JSON object and no markdown. Valid responses are: ' +
     '{"kind":"plan","steps":[{"title":"objective-specific step"}]}, ' +
     '{"kind":"tool","tool":"ToolName","arguments":{}}, ' +
+    '{"kind":"tool","tool":"BuildProject","arguments":{},"completionMessage":"Work completed and built."}, ' +
     '{"kind":"complete","message":"summary"}, or ' +
     '{"kind":"fail","message":"reason"}. ' +
     'Prefer read-only inspection before mutation. Mutating and execution tools ' +
@@ -441,8 +442,8 @@ begin
     'For editor-only changes, complete after applying the requested patch; stale compiler messages ' +
     'from earlier builds do not validate the new buffer.';
   Result := Result +
-    ' A final BuildProject, or final ApplyPatch/ApplyMultiFilePatch for editor-only work, may include ' +
-    'an optional completionMessage in the tool decision. Use it only when this is the last operation ' +
+    ' For the final BuildProject, or final ApplyPatch/ApplyMultiFilePatch for editor-only work, include ' +
+    'completionMessage in the tool decision when this is the last operation ' +
     'needed for the entire objective. The runtime completes only after tool success and all completion ' +
     'checks pass. Otherwise it continues normally. Do not claim unobserved warning counts or test results.';
   if not APlanApproved then

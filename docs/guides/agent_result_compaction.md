@@ -180,3 +180,7 @@ fail specifically for MissingBenchmarkValue. The probe also checks that every sc
 Decision catalogs normalize JSON schema strings into schema objects while retaining their definitions.
 Evidence memory holds older steps beyond the four recent steps, avoiding duplicate metadata for those steps.
 Checkpoints and the UI retain complete history. Recovery references remain available for older results.
+
+The --probe-batch-persistence mode verifies an initially closed task file. It checks that applying a
+transaction leaves disk unchanged, grouped saving preserves the active editor, and the native executable
+returns the expected values. This probe uses native tools without model calls.

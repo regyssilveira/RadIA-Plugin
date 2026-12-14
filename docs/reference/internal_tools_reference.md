@@ -534,3 +534,8 @@ SaveTaskFiles saves up to 16 task buffers using matching fileNames and expectedR
 All revisions are checked before writing. Each returned files entry reports saved and revision.
 A false aggregate saved flag requires inspecting partial results before building.
 The Delphi adapter checks each revision and saves on the IDE main thread without editor navigation.
+
+Native patch application opens closed text modules without showing or activating their editor.
+It changes buffers and does not fall back to writing a closed file directly. Grouped persistence saves
+the target module without navigation. A modified associated editor outside the target causes that save
+to be declined. An already persisted closed file is accepted only when its disk revision matches.

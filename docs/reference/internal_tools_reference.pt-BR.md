@@ -535,3 +535,8 @@ SaveTaskFiles grava até 16 buffers da tarefa com arrays correspondentes fileNam
 Todas as revisões são conferidas antes da gravação. Cada item de files informa saved e revision.
 Se o indicador saved geral for falso, confira os resultados parciais antes de compilar.
 O adaptador Delphi confere a revisão e grava na thread principal, sem navegar entre editores.
+
+A aplicação nativa abre módulos de texto fechados sem mostrar nem ativar seu editor.
+Ela altera buffers e não grava diretamente um arquivo fechado. A persistência agrupada salva o módulo
+alvo sem navegação. Outro editor associado modificado faz a gravação desse alvo ser recusada.
+Um arquivo fechado já persistido só é aceito quando sua revisão em disco corresponde à esperada.

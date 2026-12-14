@@ -9,11 +9,12 @@ const root = path.resolve(process.cwd());
 const pilot = process.argv.includes('--pilot');
 const saveBuildProbe = process.argv.includes('--probe-save-build');
 const fixtureProbe = process.argv.includes('--probe-fixtures');
+const batchPersistenceProbe = process.argv.includes('--probe-batch-persistence');
 const stamp = new Date().toISOString().replace(/[^0-9]/gu, '');
 const resumeArg = process.argv.find(value => value.startsWith('--resume='));
 const output = resumeArg ? path.resolve(resumeArg.slice(9)) :
   path.join(root, 'Output', 'Validation', 'RealModelBenchmark',
-    `${saveBuildProbe ? 'probe' : pilot ? 'pilot' : 'run'}-${stamp}`);
+    `${saveBuildProbe || fixtureProbe || batchPersistenceProbe ? 'probe' : pilot ? 'pilot' : 'run'}-${stamp}`);
 const modelArg = process.argv.find(value => value.startsWith('--models='));
 const models = modelArg ? modelArg.slice(9).split(',') : ['gpt-5.6-luna', 'gpt-5.6-sol'];
 const repeatArg = process.argv.find(value => value.startsWith('--repetitions='));
@@ -717,6 +718,44 @@ async function probeFixtures() {
   log('Confirmed: scenario transitions synchronize both units and the actual project program.');
 }
 
+async function probeBatchPersistence() {
+  const task = fixture(2);
+  const projectRoot = await setup(task, output);
+  const targets = ['BenchA.pas', 'BenchB.pas'].map(name => path.join(projectRoot, name));
+  const initial = await Promise.all(targets.map(file => fs.readFile(file, 'utf8')));
+  const activeBefore = (await native('GetEditorContent')).fileName;
+  const openBefore = await native('ListOpenFiles');
+  const initiallyClosedTarget = !openBefore.items.some(file =>
+    path.resolve(file).toLowerCase() === targets[1].toLowerCase());
+  if (!initiallyClosedTarget) throw new Error('The batch probe requires a closed second task file.');
+  const buffers = await native('GetEditorContent', { fileNames: targets });
+  const prepared = await native('PrepareMultiFilePatch', { files: buffers.files.map((file, index) => ({
+    targetFile: file.fileName, baseRevision: file.revision,
+    proposedContent: file.content.replace('Result := 0;', `Result := ${index ? 29 : 17};`),
+  })) });
+  try {
+    const applied = await native('ApplyMultiFilePatch', { previewId: prepared.previewId });
+    const afterApply = await Promise.all(targets.map(file => fs.readFile(file, 'utf8')));
+    const diskUnchangedUntilSave = afterApply.every((content, index) => content === initial[index]);
+    const saved = await native('SaveTaskFiles', { fileNames: targets,
+      expectedRevisions: applied.files.map(file => file.proposedRevision) });
+    const activeAfter = (await native('GetEditorContent')).fileName;
+    const build = await native('BuildProject', { mode: 'build', timeoutMs: 120000 });
+    const executed = await command(path.join(projectRoot, 'bin', 'Win32', 'Debug', 'BenchCase.exe'), [],
+      { deadlineMs: 5000 });
+    const evidence = { openBefore, initiallyClosedTarget, diskUnchangedUntilSave, saved, build,
+      activeEditorPreserved: activeBefore === activeAfter,
+      nativeExecutionPassed: executionMatches(task, executed) };
+    await fs.writeFile(path.join(output, 'batch-persistence-probe.json'), JSON.stringify(evidence, null, 2));
+    if (!diskUnchangedUntilSave || !saved.saved || !evidence.activeEditorPreserved ||
+      !evidence.nativeExecutionPassed) throw new Error('Native batch persistence probe failed.');
+    log('Verified: closed-file edits stay in buffers; grouped save persists both without changing the active editor.');
+  } finally {
+    await native('RevertMultiFilePatch', { previewId: prepared.previewId });
+    for (const target of targets) { await editorFor(target); await native('SaveActiveFile'); }
+  }
+}
+
 async function validateFixtureCompilation() {
   const observations = [];
   for (let taskId = 0; taskId < 8; taskId++) {
@@ -751,7 +790,9 @@ if (process.argv.includes('--validate-fixtures')) {
 try {
   await buildHarnesses();
   await startIDE();
-  if (fixtureProbe) {
+  if (batchPersistenceProbe) {
+    await probeBatchPersistence();
+  } else if (fixtureProbe) {
     await probeFixtures();
   } else if (saveBuildProbe) {
     await probeBufferBuild();

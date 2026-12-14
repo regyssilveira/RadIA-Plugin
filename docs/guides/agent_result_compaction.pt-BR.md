@@ -184,3 +184,7 @@ por MissingBenchmarkValue. O teste também confere que todos os cenários usam o
 O catálogo normaliza schemas JSON em texto para objetos, preservando suas definições.
 A memória de evidências guarda etapas anteriores às quatro recentes, evitando repetir seus metadados.
 Checkpoints e interface mantêm o histórico completo. As referências permitem recuperar resultados anteriores.
+
+O modo --probe-batch-persistence confere um arquivo da tarefa inicialmente fechado. Ele verifica que
+a aplicação mantém o disco intacto, a gravação agrupada preserva o editor ativo e o executável nativo
+retorna os valores esperados. O teste usa ferramentas nativas sem chamadas a modelos.
