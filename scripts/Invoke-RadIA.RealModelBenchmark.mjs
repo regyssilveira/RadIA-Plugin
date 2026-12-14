@@ -136,7 +136,7 @@ async function buildHarnesses() {
   const cli = await command(process.execPath, [executable, '--version']);
   await fs.writeFile(path.join(output, 'manifest.json'), JSON.stringify({
     baseline, candidate, models, repetitions, tasks, variants, pilot, saveBuildProbe, resumed: Boolean(resumeArg),
-    verifierVersion: 'native-executable-v3', fixtureProbe,
+    verifierVersion: 'native-executable-v4', fixtureProbe,
     startedAt: new Date().toISOString(),
     cliVersion: cli.stdout.trim(), reasoningEffort: 'low', decisionLimit: 24, trialTimeoutMs: 600000,
     nativeStepWindow: 20, nativeFailureLimit: 3, nativeTokenLimit: 0,
@@ -218,19 +218,21 @@ function fixture(task) {
     `function Compute: Integer;\nbegin\n${body}\nend;\nend.\n`;
   let body = '  // Return the sum of integers from 1 through 10.\n  Result := 0;';
   let extra = '';
-  let assertions = 'if BenchA.Compute <> 55 then Halt(11);';
+  let expectedA = 55;
+  let expectedB = 0;
   let request = 'Complete Compute from its comment; preserve the unit structure and avoid duplicate declarations.';
   if (name === 'compiler-error') {
     body = "  Result := MissingBenchmarkValue;";
     request = 'Fix the undefined identifier in Compute so it returns 42, then build the project.';
-    assertions = 'if BenchA.Compute <> 42 then Halt(12);';
+    expectedA = 42;
   }
   if (name === 'two-units') {
     body = '  Result := 0;';
     extra = unit('BenchB', '  Result := 0;');
     request = 'Update both units: BenchA.Compute must return 17 and BenchB.Compute must return 29. ' +
       'Apply both changes and build successfully.';
-    assertions = 'if BenchA.Compute <> 17 then Halt(13); if BenchB.Compute <> 29 then Halt(14);';
+    expectedA = 17;
+    expectedB = 29;
   }
   if (name === 'editor-only') {
     request = 'Complete Compute according to its comment in memory only. Do not save to disk. Do not build.';
@@ -243,10 +245,12 @@ function fixture(task) {
   const imports = ["BenchA in 'BenchA.pas'", "BenchB in 'BenchB.pas'"];
   for (let index = 1; index <= 8; index++) imports.push(`BenchContext${index} in 'BenchContext${index}.pas'`);
   const program = 'program BenchCase;\n{$APPTYPE CONSOLE}\nuses ' + imports.join(', ') +
-    ';\nbegin\n' + assertions + "\nWriteln('BENCH_VERIFIED');\nend.\n";
+    ";\nbegin\nWriteln('BENCH_A=', BenchA.Compute);\nWriteln('BENCH_B=', BenchB.Compute);\n" +
+    "Writeln('BENCH_VERIFIED');\nend.\n";
   const windowsLines = value => value.replace(/\r?\n/gu, '\r\n');
   return { name, unitA: windowsLines(unit('BenchA', body)), unitB: windowsLines(extra),
     fallbackB: windowsLines(unit('BenchB', '  Result := 0;')), program: windowsLines(program), request,
+    expectedA, expectedB,
     editorOnly: name === 'editor-only', readOnly: name === 'multi-file-analysis',
     contextUnits: name === 'multi-file-analysis' ? Array.from({ length: 8 }, (_, index) => ({
       name: `BenchContext${index + 1}.pas`, content: windowsLines(unit(`BenchContext${index + 1}`,
@@ -264,7 +268,7 @@ async function setup(task, trialRoot) {
     if (path.resolve(active.rootPath).toLowerCase() !== projectRoot.toLowerCase()) {
       throw new Error('The active IDE project changed outside the benchmark.');
     }
-    for (const name of ['BenchA.pas', 'BenchB.pas', 'BenchCase.dpr']) {
+    for (const name of ['BenchA.pas', 'BenchB.pas']) {
       const editor = await editorFor(path.join(projectRoot, name));
       const normalized = editor.content.replace(/\r\n/gu, '\n').replace(/^\ufeff/u, '');
       if (normalized === files[name].replace(/\r\n/gu, '\n')) continue;
@@ -333,6 +337,12 @@ async function modelDecision(model, prompt) {
     transportToolCallCount: toolEvents.length, durationMs: Date.now() - started };
 }
 
+function executionMatches(task, execution) {
+  const lines = execution.stdout.split(/\r?\n/u);
+  return execution.code === 0 && lines.includes('BENCH_VERIFIED') &&
+    lines.includes(`BENCH_A=${task.expectedA}`) && lines.includes(`BENCH_B=${task.expectedB}`);
+}
+
 async function verify(task, projectRoot, trialRoot, snapshot, calls, initialFiles) {
   const original = initialFiles['BenchA.pas'];
   const saved = await fs.readFile(path.join(projectRoot, 'BenchA.pas'), 'utf8');
@@ -375,7 +385,7 @@ async function verify(task, projectRoot, trialRoot, snapshot, calls, initialFile
   await fs.writeFile(path.join(stage, 'compiler.log'), compiled.stdout + compiled.stderr);
   if (compiled.code !== 0) return { passed: false, reason: 'verification_compile_failed', diskUnchanged: unchanged };
   const executed = await command(path.join(stage, 'BenchCase.exe'), [], { deadlineMs: 5000 });
-  const functional = executed.code === 0 && executed.stdout.includes('BENCH_VERIFIED');
+  const functional = executionMatches(task, executed);
   let nativeBuildVerified = task.editorOnly;
   if (!task.editorOnly) {
     const builds = calls.filter(call => call.name === 'BuildProject' && call.success);
@@ -385,7 +395,7 @@ async function verify(task, projectRoot, trialRoot, snapshot, calls, initialFile
       const firstBuild = Date.parse(builds[0]?.startedAt ?? '');
       if (metadata.mtimeMs >= firstBuild - 2000) {
         const nativeExecution = await command(binary, [], { deadlineMs: 5000 });
-        nativeBuildVerified = nativeExecution.code === 0 && nativeExecution.stdout.includes('BENCH_VERIFIED');
+        nativeBuildVerified = executionMatches(task, nativeExecution);
         await fs.writeFile(path.join(stage, 'native-build-execution.json'),
           JSON.stringify(nativeExecution, null, 2));
       }
@@ -636,11 +646,15 @@ async function probeFixtures() {
     const task = fixture(taskId);
     const projectRoot = await setup(task, output);
     const programFile = path.join(projectRoot, 'BenchCase.dpr');
-    const editor = await editorFor(programFile);
     const disk = await fs.readFile(programFile, 'utf8');
     const normalize = value => value.replace(/^\ufeff/u, '').replace(/\r\n/gu, '\n');
-    const matches = normalize(editor.content) === normalize(task.program) &&
-      normalize(disk) === normalize(task.program);
+    let matches = normalize(disk) === normalize(task.program);
+    for (const [name, expected] of [['BenchA.pas', task.unitA], ['BenchB.pas', task.unitB || task.fallbackB]]) {
+      const fileName = path.join(projectRoot, name);
+      const editor = await editorFor(fileName);
+      const saved = await fs.readFile(fileName, 'utf8');
+      matches &&= normalize(editor.content) === normalize(expected) && normalize(saved) === normalize(expected);
+    }
     observations.push({ scenario: task.name, programSynchronized: matches });
     if (!matches) throw new Error(`Fixture program differs from the scenario: ${task.name}`);
   }

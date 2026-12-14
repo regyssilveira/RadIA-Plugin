@@ -132,8 +132,8 @@ Evidências históricas de viabilidade permanecem disponíveis no histórico Git
 
 Para chamadas reais de modelos pelo Codex CLI instalado e ferramentas nativas do Delphi 13, execute
 `node scripts/Invoke-RadIA.RealModelBenchmark.mjs --repetitions=1` com o Delphi inicialmente fechado.
-Use primeiro `--probe-fixtures` para verificar as transições sem chamar modelos; o teste confirma que
-as units e o programa do projeto correspondem ao cenário tanto no editor quanto no disco.
+Use primeiro `--probe-fixtures` para verificar as transições sem chamar modelos; o teste confere as
+units no editor e no disco. O programa fixo informa os dois valores para asserções independentes.
 O supervisor abre um projeto descartável e testa conclusão por comentário, reparo de compilação,
 alteração de duas units, conclusão somente em memória e análise de oito arquivos. É necessária uma
 autenticação válida no CLI. O relatório registra tokens de entrada, saída e cache reportados pelo

@@ -131,8 +131,8 @@ Historical viability evidence remains available through Git history and GitHub R
 
 For actual model calls through the installed Codex CLI and Delphi 13 native tools, run
 `node scripts/Invoke-RadIA.RealModelBenchmark.mjs --repetitions=1` with Delphi closed first.
-Use `--probe-fixtures` first to check scenario transitions without calling a model; this verifies that
-the units and project program match each scenario in both the editor and disk.
+Use `--probe-fixtures` first to check scenario transitions without calling a model; this verifies the
+units in the editor and disk. The fixed project program reports both values for independent assertions.
 The supervisor opens its disposable project and tests comment completion, compiler repair, two-unit
 edits, editor-only completion, and eight-file analysis. It requires authenticated CLI access and records
 reported input, output, and cached tokens; deliberate request pacing is included in elapsed time.
