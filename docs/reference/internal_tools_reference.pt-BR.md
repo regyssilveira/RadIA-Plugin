@@ -543,3 +543,7 @@ Um arquivo fechado já persistido só é aceito quando sua revisão em disco cor
 
 SaveActiveFile com expectedRevision usa a persistência com conferência de revisão na IDE quando disponível.
 Chamadas sem revisão mantêm o comportamento existente. A gravação fixada rejeita edição concorrente do buffer.
+
+As leituras de arquivos fechados preservam marcas de UTF-8 ou UTF-16 e usam a página ANSI padrão do Windows
+quando bytes sem marca não são UTF-8 sem perda. Gravações transacionais rejeitam perda de caracteres.
+Veja os limites de codificação legada no [guia de refatoração semântica](../guides/semantic_refactoring.pt-BR.md).

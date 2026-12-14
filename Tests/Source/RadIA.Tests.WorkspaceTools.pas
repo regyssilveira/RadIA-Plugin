@@ -19,6 +19,7 @@ type
   private
     FSaveCalls: Integer;
     FAtomicSaveCalls: Integer;
+    FRejectAtomicSave: Boolean;
   public
     function GetIDEState: TRadIAIDEState;
     function GetActiveProject: TRadIAProjectSnapshot;
@@ -41,6 +42,7 @@ type
       out AAppliedRevision: string): Boolean;
     property SaveCalls: Integer read FSaveCalls;
     property AtomicSaveCalls: Integer read FAtomicSaveCalls;
+    property RejectAtomicSave: Boolean read FRejectAtomicSave write FRejectAtomicSave;
   end;
 
   [TestFixture]
@@ -73,6 +75,8 @@ type
     procedure TestBatchSaveRejectsStaleRevisionBeforeAnyWrite;
     [Test]
     procedure TestSaveRejectsChangedFileOrRevision;
+    [Test]
+    procedure TestSaveDoesNotFallBackAfterAtomicRevisionFailure;
     [Test]
     procedure TestGroupedReadsPreserveScopeAndCharacterBudget;
     [Test]
@@ -226,6 +230,8 @@ end;
 function TRadIAFakeWorkspaceFacade.SaveFileAtRevision(const AFileName, AExpectedRevision: string): Boolean;
 begin
   Inc(FAtomicSaveCalls);
+  if FRejectAtomicSave then
+    Exit(False);
   if SameText(AFileName, 'C:\Sample\Sample.Unit.pas') then
     Result := AExpectedRevision = 'revision-1'
   else
@@ -351,6 +357,19 @@ begin
   Assert.IsTrue(LResult.Success, LResult.ErrorMessage);
   Assert.Contains(LResult.ContentJson, '"saved":true');
   Assert.Contains(LResult.ContentJson, 'Sample.Unit.pas');
+  Assert.AreEqual<Integer>(0, FWorkspaceObject.AtomicSaveCalls);
+end;
+
+procedure TTestRadIAWorkspaceTools.TestSaveDoesNotFallBackAfterAtomicRevisionFailure;
+var
+  LResult: TRadIAToolResult;
+begin
+  FWorkspaceObject.RejectAtomicSave := True;
+  LResult := ExecuteTool('SaveActiveFile', '{"expectedRevision":"revision-1"}');
+  Assert.IsFalse(LResult.Success);
+  Assert.AreEqual('editor_save_failed', LResult.ErrorCode);
+  Assert.AreEqual<Integer>(1, FWorkspaceObject.AtomicSaveCalls);
+  Assert.AreEqual<Integer>(0, FWorkspaceObject.SaveCalls);
 end;
 
 procedure TTestRadIAWorkspaceTools.TestBatchSaveReportsPartialFailure;

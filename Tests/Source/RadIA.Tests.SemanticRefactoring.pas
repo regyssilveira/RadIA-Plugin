@@ -39,6 +39,12 @@ type
     [Test]
     procedure ClosedUtf8FilePreservesPreambleAndPreconditions;
     [Test]
+    procedure ClosedAnsiFilePreservesCharactersAndBytes;
+    [Test]
+    procedure ClosedUtf16FilePreservesPreambleAndCharacters;
+    [Test]
+    procedure ClosedFileRejectsLossyEncodingWithoutChangingDisk;
+    [Test]
     procedure PreparesAppliesAndRevertsChangeSignature;
     [Test]
     procedure RejectsAmbiguousChangeSignatureCall;
@@ -1137,6 +1143,64 @@ begin
   finally
     LRoot.Free;
   end;
+end;
+
+procedure TRadIASemanticRefactoringTests.ClosedAnsiFilePreservesCharactersAndBytes;
+var
+  LFileName: string;
+  LContent: string;
+  LOriginal: string;
+  LRevision: string;
+  LAppliedRevision: string;
+begin
+  LFileName := TPath.Combine(FRootPath, 'AnsiUnit.pas');
+  LOriginal := 'unit AnsiUnit; // ' + Char($E9) + Char($E7) + Char($E3);
+  TFile.WriteAllBytes(LFileName, TEncoding.Default.GetBytes(LOriginal));
+  Assert.IsTrue(TRadIATransactionalTextFile.Read(LFileName, LContent));
+  Assert.AreEqual(LOriginal, LContent);
+  LRevision := THashSHA2.GetHashString(LContent);
+  LContent := LContent + sLineBreak + 'interface';
+  Assert.IsTrue(TRadIATransactionalTextFile.Apply(LFileName, LRevision, LContent, LAppliedRevision));
+  Assert.AreEqual<Int64>(TEncoding.Default.GetByteCount(LContent), TFile.GetSize(LFileName));
+  Assert.AreEqual(LContent, TEncoding.Default.GetString(TFile.ReadAllBytes(LFileName)));
+end;
+
+procedure TRadIASemanticRefactoringTests.ClosedUtf16FilePreservesPreambleAndCharacters;
+var
+  LFileName: string;
+  LContent: string;
+  LOriginal: string;
+  LBytes: TBytes;
+  LAppliedRevision: string;
+begin
+  LFileName := TPath.Combine(FRootPath, 'UnicodeUnit.pas');
+  LOriginal := 'unit UnicodeUnit; // ' + Char($6F22) + Char($E9);
+  TFile.WriteAllBytes(LFileName, TEncoding.Unicode.GetPreamble + TEncoding.Unicode.GetBytes(LOriginal));
+  Assert.IsTrue(TRadIATransactionalTextFile.Read(LFileName, LContent));
+  Assert.AreEqual(LOriginal, LContent);
+  Assert.IsTrue(TRadIATransactionalTextFile.Apply(
+    LFileName, THashSHA2.GetHashString(LContent), LContent + sLineBreak + 'interface', LAppliedRevision));
+  LBytes := TFile.ReadAllBytes(LFileName);
+  Assert.AreEqual<Integer>($FF, LBytes[0]);
+  Assert.AreEqual<Integer>($FE, LBytes[1]);
+  Assert.AreEqual(LOriginal + sLineBreak + 'interface', TEncoding.Unicode.GetString(LBytes, 2, Length(LBytes) - 2));
+end;
+
+procedure TRadIASemanticRefactoringTests.ClosedFileRejectsLossyEncodingWithoutChangingDisk;
+var
+  LFileName: string;
+  LOriginal: string;
+  LProposed: string;
+  LAppliedRevision: string;
+begin
+  LFileName := TPath.Combine(FRootPath, 'LosslessUnit.pas');
+  LOriginal := 'unit LosslessUnit;';
+  TFile.WriteAllBytes(LFileName, TEncoding.UTF8.GetBytes(LOriginal));
+  LProposed := LOriginal + Char($D800);
+  Assert.IsFalse(TRadIATransactionalTextFile.Apply(
+    LFileName, THashSHA2.GetHashString(LOriginal), LProposed, LAppliedRevision));
+  Assert.AreEqual(LOriginal, TFile.ReadAllText(LFileName, TEncoding.UTF8));
+  Assert.AreEqual<Integer>(0, Length(TDirectory.GetFiles(FRootPath, '*.tmp')));
 end;
 
 procedure TRadIASemanticRefactoringTests.TearDown;

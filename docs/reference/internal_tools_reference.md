@@ -542,3 +542,7 @@ to be declined. An already persisted closed file is accepted only when its disk 
 
 SaveActiveFile with expectedRevision uses the IDE's revision-checked persistence operation when available.
 Calls without a revision retain the existing save behavior. A pinned save rejects a concurrent buffer edit.
+
+Closed-file text reads preserve UTF-8 or UTF-16 byte-order marks and use the Windows default ANSI code
+page when unmarked bytes are not lossless UTF-8. Transactional writes reject character loss. See the
+[semantic refactoring guide](../guides/semantic_refactoring.md) for legacy encoding limits.

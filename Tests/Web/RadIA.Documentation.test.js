@@ -1491,6 +1491,21 @@ test('conditional tool completion documents validation and compatibility', () =>
   }
 });
 
+test('closed-file encoding documentation explains preservation and legacy limits', () => {
+  for (const suffix of ['', '.pt-BR']) {
+    const guide = fs.readFileSync(`docs/guides/semantic_refactoring${suffix}.md`, 'utf8');
+    const reference = fs.readFileSync(`docs/reference/internal_tools_reference${suffix}.md`, 'utf8');
+    for (const content of [guide, reference]) {
+      for (const encoding of ['UTF-8', 'UTF-16', 'ANSI', 'Windows']) {
+        assert.ok(content.includes(encoding));
+      }
+      assert.match(content, /reject.*character loss|rejeitam.*perda de caracteres|perderia caracteres/u);
+    }
+    assert.match(guide, /Other legacy code pages|outras páginas de código legadas/u);
+    assert.match(guide, /in Delphi first|primeiro o arquivo no Delphi/u);
+  }
+});
+
 test('compact footer documentation covers default state and narrow advanced entry point', () => {
   for (const suffix of ['', '.pt-BR']) {
     for (const name of ['guides/user_guide_chat_sessions', 'reference/settings_reference']) {
