@@ -540,3 +540,6 @@ A aplicação nativa abre módulos de texto fechados sem mostrar nem ativar seu 
 Ela altera buffers e não grava diretamente um arquivo fechado. A persistência agrupada salva o módulo
 alvo sem navegação. Outro editor associado modificado faz a gravação desse alvo ser recusada.
 Um arquivo fechado já persistido só é aceito quando sua revisão em disco corresponde à esperada.
+
+SaveActiveFile com expectedRevision usa a persistência com conferência de revisão na IDE quando disponível.
+Chamadas sem revisão mantêm o comportamento existente. A gravação fixada rejeita edição concorrente do buffer.

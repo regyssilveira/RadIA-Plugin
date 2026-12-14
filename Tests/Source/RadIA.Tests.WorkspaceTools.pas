@@ -13,10 +13,12 @@ type
     TInterfacedObject,
     IRadIAWorkspaceFacade,
     IRadIAEditorMutationFacade,
-    IRadIAEditorPersistenceFacade
+    IRadIAEditorPersistenceFacade,
+    IRadIARevisionPersistenceFacade
   )
   private
     FSaveCalls: Integer;
+    FAtomicSaveCalls: Integer;
   public
     function GetIDEState: TRadIAIDEState;
     function GetActiveProject: TRadIAProjectSnapshot;
@@ -32,11 +34,13 @@ type
       const AMaxCount: Integer
     ): TArray<TRadIACompilerMessage>;
     function SaveFile(const AFileName: string): Boolean;
+    function SaveFileAtRevision(const AFileName, AExpectedRevision: string): Boolean;
     function ReloadFile(const AFileName: string): Boolean;
     function ReadContent(const AFileName: string; const AMaxCharacters: Integer): TRadIAEditorContent;
     function ApplyContent(const AFileName, AExpectedRevision, ANewContent: string;
       out AAppliedRevision: string): Boolean;
     property SaveCalls: Integer read FSaveCalls;
+    property AtomicSaveCalls: Integer read FAtomicSaveCalls;
   end;
 
   [TestFixture]
@@ -219,6 +223,17 @@ end;
 
 { TTestRadIAWorkspaceTools }
 
+function TRadIAFakeWorkspaceFacade.SaveFileAtRevision(const AFileName, AExpectedRevision: string): Boolean;
+begin
+  Inc(FAtomicSaveCalls);
+  if SameText(AFileName, 'C:\Sample\Sample.Unit.pas') then
+    Result := AExpectedRevision = 'revision-1'
+  else
+    Result := AExpectedRevision = 'live-revision';
+  if Result then
+    Result := SaveFile(AFileName);
+end;
+
 function TTestRadIAWorkspaceTools.ExecuteTool(
   const AName: string;
   const AArgumentsJson: string
@@ -373,6 +388,7 @@ begin
   Assert.AreEqual('precondition_failed', LResult.ErrorCode);
   LResult := ExecuteTool('SaveActiveFile', '{"expectedRevision":"revision-1"}');
   Assert.IsTrue(LResult.Success, LResult.ErrorMessage);
+  Assert.AreEqual<Integer>(1, FWorkspaceObject.AtomicSaveCalls);
 end;
 
 procedure TTestRadIAWorkspaceTools.TestGroupedReadsPreserveScopeAndCharacterBudget;

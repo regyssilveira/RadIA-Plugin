@@ -67,7 +67,7 @@ type
     procedure ValidateTaskSaveRevisions(const AInput: TJSONObject; const ATargets: TArray<string>;
       const AReader: IRadIAEditorMutationFacade);
     function ValidateSaveTarget(const AArguments: string;
-      const AContent: TRadIAEditorContent): TRadIAToolResult;
+      const AContent: TRadIAEditorContent; out AExpectedRevision: string): TRadIAToolResult;
     function ExecuteGetEditorSelection: TRadIAToolResult;
     function ExecuteGetCursorPosition: TRadIAToolResult;
     function ExecuteGetCompilerMessages(
@@ -472,20 +472,19 @@ begin
 end;
 
 function TRadIAWorkspaceTool.ValidateSaveTarget(const AArguments: string;
-  const AContent: TRadIAEditorContent): TRadIAToolResult;
+  const AContent: TRadIAEditorContent; out AExpectedRevision: string): TRadIAToolResult;
 var
   LJson: TJSONObject;
   LFileName: string;
-  LRevision: string;
 begin
   LJson := TJSONObject.ParseJSONValue(AArguments) as TJSONObject;
   try
     LFileName := LJson.GetValue<string>('fileName', '');
-    LRevision := LJson.GetValue<string>('expectedRevision', '');
+    AExpectedRevision := LJson.GetValue<string>('expectedRevision', '');
     if (LFileName <> '') and not SameFileName(LFileName, AContent.FileName) then
       Exit(TRadIAToolResult.Failed('active_file_changed',
         'The active file differs from the requested save target. Navigate to the task file first.'));
-    if (LRevision <> '') and not SameText(LRevision, AContent.Revision) then
+    if (AExpectedRevision <> '') and not SameText(AExpectedRevision, AContent.Revision) then
       Exit(TRadIAToolResult.Failed('precondition_failed',
         'The editor revision changed before saving. Read the current task buffer again.'));
     Result := TRadIAToolResult.Succeeded('{}');
@@ -499,6 +498,9 @@ var
   LContent: TRadIAEditorContent;
   LJson: TJSONObject;
   LPersistence: IRadIAEditorPersistenceFacade;
+  LRevisionPersistence: IRadIARevisionPersistenceFacade;
+  LExpectedRevision: string;
+  LSaved: Boolean;
 begin
   if not Supports(FWorkspace, IRadIAEditorPersistenceFacade, LPersistence) then
     Exit(TRadIAToolResult.Failed(
@@ -511,10 +513,14 @@ begin
       'active_file_unavailable',
       'No active editor file is available to save.'
     ));
-  Result := ValidateSaveTarget(ARequest.ArgumentsJson, LContent);
+  Result := ValidateSaveTarget(ARequest.ArgumentsJson, LContent, LExpectedRevision);
   if not Result.Success then
     Exit;
-  if not LPersistence.SaveFile(LContent.FileName) then
+  if (LExpectedRevision <> '') and Supports(FWorkspace, IRadIARevisionPersistenceFacade, LRevisionPersistence) then
+    LSaved := LRevisionPersistence.SaveFileAtRevision(LContent.FileName, LExpectedRevision)
+  else
+    LSaved := LPersistence.SaveFile(LContent.FileName);
+  if not LSaved then
     Exit(TRadIAToolResult.Failed(
       'editor_save_failed',
       'The Delphi IDE could not save the active editor file.'

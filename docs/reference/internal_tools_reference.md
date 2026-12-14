@@ -539,3 +539,6 @@ Native patch application opens closed text modules without showing or activating
 It changes buffers and does not fall back to writing a closed file directly. Grouped persistence saves
 the target module without navigation. A modified associated editor outside the target causes that save
 to be declined. An already persisted closed file is accepted only when its disk revision matches.
+
+SaveActiveFile with expectedRevision uses the IDE's revision-checked persistence operation when available.
+Calls without a revision retain the existing save behavior. A pinned save rejects a concurrent buffer edit.
