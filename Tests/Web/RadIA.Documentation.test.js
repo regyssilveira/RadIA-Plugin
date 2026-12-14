@@ -1473,6 +1473,7 @@ test('real-model benchmark guidance requires native completion and complete sour
   for (const suffix of ['', '.pt-BR']) {
     const content = fs.readFileSync(`docs/guides/agent_result_compaction${suffix}.md`, 'utf8');
     assert.match(content, /Invoke-RadIA\.RealModelBenchmark\.mjs --repetitions=1/u);
+    assert.match(content, /--probe-fixtures/u);
     assert.match(content, /native build executable|executável\s+gerado no build nativo/u);
     assert.match(content, /without truncation|sem truncamento/u);
     assert.match(content, /Fewer than 20 verified|Menos de 20 pares verificados/u);
