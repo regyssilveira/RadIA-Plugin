@@ -358,6 +358,7 @@ begin
     var
       LContent: string;
       LOriginalLength: Integer;
+      LRevision: string;
       LSourceEditor: IOTASourceEditor;
       LTruncated: Boolean;
     begin
@@ -371,6 +372,7 @@ begin
         LSourceEditor.CreateReader
       );
       LOriginalLength := Length(LContent);
+      LRevision := THashSHA2.GetHashString(LContent);
       LTruncated := (AMaxCharacters > 0) and
         (LOriginalLength > AMaxCharacters);
       if LTruncated then
@@ -379,7 +381,7 @@ begin
         TPath.GetFileNameWithoutExtension(AFileName),
         AFileName,
         LContent,
-        THashSHA2.GetHashString(LContent),
+        LRevision,
         LOriginalLength,
         LTruncated
       );

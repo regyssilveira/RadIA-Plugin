@@ -35,6 +35,12 @@ into broader limits.
 
 ## Live editor changes and disk builds
 
+For several known files, `GetEditorContent` accepts `fileNames` (1–16 files) without changing the
+active editor. It prefers live buffers and permits only open files or active-project units.
+`maxTotalCharacters` bounds source content across the response (default 32768, maximum 65536);
+`maxCharacters` still bounds each file. Check each revision, `truncated` and `remainingFileNames`
+before treating the read as complete. Calls without `fileNames` retain the active-buffer behavior.
+
 For a known file, the native agent uses `NavigateToFile` and `GetEditorContent` to read its exact
 buffer and revision, without indexing the project just to reconstruct source. After applying a task
 patch that requires a build, it saves only the affected task files through `SaveActiveFile` before

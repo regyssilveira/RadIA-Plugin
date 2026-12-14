@@ -33,7 +33,7 @@ Groups with `Prepare`, `Apply` and `Revert` follow this cycle:
 |`GetActiveUnit`|Identifies the active unit in the editor.|When the request refers to the file or code the user is viewing.|
 |`ListOpenFiles`|Lists open files and available buffers.|To locate live context or avoid reading an outdated copy of the disk.|
 |`ListProjectUnits`|Lists the units belonging to the active project.|In architectural analysis, dependency search and multi-file planning.|
-|`GetEditorContent`|Reads the live contents of an IDE buffer.|Before analyzing or preparing a change, including when there are unsaved changes.|
+|`GetEditorContent`|Reads the active buffer, or up to 16 named workspace buffers without navigation.|Before analysis or patch preparation. Optional fileNames and maxTotalCharacters group live reads; only open files and active-project units are allowed, with explicit truncation.|
 |`SaveActiveFile`|Saves the task buffer through the IDE; optional fileName and expectedRevision pin the target.|After an approved task change that must be persisted before build or tests. Rejects a different active file or stale revision; never use for editor-only objectives.|
 |`GetEditorSelection`|Reads the current editor selection.|In actions directed at a snippet, such as explaining, reviewing, testing or refactoring.|
 |`GetCursorPosition`|Returns cursor file, row and column.|To contextualize errors, symbols, insertions and anchored revisions.|

@@ -1712,6 +1712,8 @@ begin
   Assert.Contains(LServiceObject.Prompt, 'CURRENT_STATE:');
   Assert.Contains(LServiceObject.Prompt, '{"objective":"Inspect"}');
   Assert.Contains(LServiceObject.Prompt, 'TOOLS:' + sLineBreak + '[]');
+  Assert.Contains(LServiceObject.Prompt, '{"kind":"plan","steps":');
+  Assert.Contains(LServiceObject.Prompt, 'initial tool catalog is intentionally empty');
   Assert.AreEqual(0, LServiceObject.HistoryMessageCount);
   Assert.Contains(
     LServiceObject.Prompt,

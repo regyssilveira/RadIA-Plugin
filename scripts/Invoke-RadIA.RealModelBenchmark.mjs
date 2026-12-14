@@ -336,8 +336,13 @@ async function verify(task, projectRoot, trialRoot, snapshot, calls, initialFile
   const saved = await fs.readFile(path.join(projectRoot, 'BenchA.pas'), 'utf8');
   const unchanged = saved === original;
   if (task.readOnly) {
-    const inspected = new Set(calls.filter(call => ['ReadFile', 'NavigateToFile'].includes(call.name) && call.success)
-      .map(call => path.basename(call.arguments.path ?? call.arguments.fileName ?? '')));
+    const inspected = new Set(calls.filter(call => call.success).flatMap(call => {
+      if (call.name === 'GetEditorContent' && Array.isArray(call.arguments.fileNames)) {
+        return call.arguments.fileNames.map(file => path.basename(file));
+      }
+      return ['ReadFile', 'NavigateToFile'].includes(call.name) ?
+        [path.basename(call.arguments.path ?? call.arguments.fileName ?? '')] : [];
+    }));
     const allRead = task.contextUnits.every(unit => inspected.has(unit.name));
     let allUnchanged = unchanged;
     for (const unit of task.contextUnits) {
@@ -452,6 +457,11 @@ async function runTrial(variant, model, taskId, repetition, pairId) {
             if (typeof args[key] === 'string' && !path.resolve(args[key]).toLowerCase()
               .startsWith(projectRoot.toLowerCase() + path.sep)) {
               throw new Error('Path is outside the disposable project.');
+            }
+          }
+          for (const fileName of args.fileNames ?? []) {
+            if (!path.resolve(projectRoot, fileName).toLowerCase().startsWith(projectRoot.toLowerCase() + path.sep)) {
+              throw new Error('Grouped read is outside the disposable project.');
             }
           }
           const value = await native(request.name, args);

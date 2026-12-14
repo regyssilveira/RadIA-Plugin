@@ -61,6 +61,8 @@ type
       const AProjectCreation: Boolean
     ): string;
     function BuildRelevantToolCatalog(const AContextJson: string): string;
+    class function IncludeCatalogTool(const AName, AObjective, AContextJson: string): Boolean; static;
+    class function RepairPrompt(const APrompt: string; const ARepairFormat: Boolean): string; static;
     class function ContainsAny(
       const AText: string;
       const AValues: array of string
@@ -357,6 +359,7 @@ begin
     'Choose exactly one next action for the objective and current state. ' +
     'Use only a tool from the supplied catalog. Never invent a tool. ' +
     'Return one JSON object and no markdown. Valid responses are: ' +
+    '{"kind":"plan","steps":[{"title":"objective-specific step"}]}, ' +
     '{"kind":"tool","tool":"ToolName","arguments":{}}, ' +
     '{"kind":"complete","message":"summary"}, or ' +
     '{"kind":"fail","message":"reason"}. ' +
@@ -394,7 +397,9 @@ begin
     ' For an explicit file or routine edit, use GetEditorContent for its exact ' +
     'buffer text and revision. Do not index or search the project just to read a known editor file. ' +
     'Navigate only if the returned fileName differs from the requested target. For read-only multi-file ' +
-    'analysis, bounded grouped index results are appropriate when the relevant files have no unsaved changes. ' +
+    'analysis of known files, use one GetEditorContent call with fileNames and maxTotalCharacters. ' +
+    'This reads live buffers without per-file navigation. Use grouped index searches for discovery, ' +
+    'not to read each already identified file separately. Honor truncated and remainingFileNames. ' +
     'Never reconstruct originalText or baseRevision from partial search snippets. ' +
     'Before BuildProject after editor changes, navigate to each file changed by this task and call ' +
     'SaveActiveFile with fileName and expectedRevision from the applied patch or fresh buffer. ' +
@@ -409,6 +414,8 @@ begin
   if not APlanApproved then
     Result := Result +
       'Before the first tool call, return a concise, objective-specific plan for approval. ' +
+      'The initial tool catalog is intentionally empty; plan without executing tools. ' +
+      'The relevant tool definitions will be supplied after plan approval. ' +
       'If CURRENT_STATE.plan is empty, return kind plan with a steps array. ' +
       'Cover the requested outcome, inspection, implementation, and validation. ' +
       'Preserve every explicit functional requirement from CURRENT_STATE.objective. ' +
@@ -427,12 +434,37 @@ begin
     'CURRENT_STATE:' + sLineBreak + AContextJson;
 end;
 
+class function TRadIAAgentServiceDecisionProvider.IncludeCatalogTool(
+  const AName, AObjective, AContextJson: string): Boolean;
+begin
+  Result := IsResultRecoveryTool(AName) and AContextJson.Contains('"fullResultAvailable":true');
+  if not Result then
+    if AContextJson.Contains('Create a Delphi project from the user requirements.') then
+      Result := IsProjectCreationTool(AName)
+    else
+      Result := IsRelevantTool(AName, AObjective);
+  if SameText(AName, 'BuildProject') and AContextJson.Contains('"requireBuild":false') then
+    Exit(False);
+  if SameText(AName, 'SaveActiveFile') and
+    TRadIAAgentExecutionContract.IsEditorOnlyObjective(AObjective) then
+    Exit(False);
+end;
+
+class function TRadIAAgentServiceDecisionProvider.RepairPrompt(
+  const APrompt: string; const ARepairFormat: Boolean): string;
+begin
+  Result := APrompt;
+  if ARepairFormat then
+    Result := Result + sLineBreak +
+      'FORMAT REPAIR: the previous response was not a valid decision. Return exactly one valid JSON object. ' +
+      'Use the unchanged CURRENT_STATE; do not repeat an already applied mutation. No markdown or trailing braces.';
+end;
+
 function TRadIAAgentServiceDecisionProvider.BuildRelevantToolCatalog(
   const AContextJson: string
 ): string;
 var
   LFiltered: TJSONArray;
-  LInclude: Boolean;
   LIndex: Integer;
   LItem: TJSONObject;
   LName: string;
@@ -459,22 +491,7 @@ begin
         Continue;
       LItem := TJSONObject(LSource[LIndex]);
       LName := LItem.GetValue<string>('name', '');
-      LInclude := IsResultRecoveryTool(LName) and AContextJson.Contains(
-        '"fullResultAvailable":true'
-      );
-      if not LInclude and AContextJson.Contains(
-        'Create a Delphi project from the user requirements.'
-      ) then
-        LInclude := IsProjectCreationTool(LName)
-      else if not LInclude then
-        LInclude := IsRelevantTool(LName, LObjective);
-      if not LInclude then
-        Continue;
-      if SameText(LName, 'BuildProject') and
-        AContextJson.Contains('"requireBuild":false') then
-        Continue;
-      if SameText(LName, 'SaveActiveFile') and
-        TRadIAAgentExecutionContract.IsEditorOnlyObjective(LObjective) then
+      if not IncludeCatalogTool(LName, LObjective, AContextJson) then
         Continue;
       LValue := TJSONObject.ParseJSONValue(LItem.ToJSON);
       LPair := TJSONObject(LValue).RemovePair('version');
@@ -754,10 +771,7 @@ begin
     LObjective.Contains('Create a Delphi project from the user requirements.')
   );
   LMetric.CatalogCharacters := Length(LCatalog);
-  if ARepairFormat then
-    LPrompt := LPrompt + sLineBreak +
-      'FORMAT REPAIR: the previous response was not a valid decision. Return exactly one valid JSON object. ' +
-      'Use the unchanged CURRENT_STATE; do not repeat an already applied mutation. No markdown or trailing braces.';
+  LPrompt := RepairPrompt(LPrompt, ARepairFormat);
   LMetric.PromptCharacters := Length(LPrompt);
   LWatch := TStopwatch.StartNew;
   LState := TRadIAAgentProviderWaitState.Create;

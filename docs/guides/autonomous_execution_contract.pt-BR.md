@@ -36,6 +36,12 @@ limites mais amplos.
 
 ## Buffers vivos e compilação em disco
 
+Para vários arquivos conhecidos, `GetEditorContent` aceita `fileNames` (1–16 arquivos) sem trocar
+o editor ativo. Prefere buffers vivos e permite somente arquivos abertos ou units do projeto ativo.
+`maxTotalCharacters` limita o conteúdo de código acumulado (padrão 32768, máximo 65536);
+`maxCharacters` continua limitando cada arquivo. Confira as revisões, `truncated` e
+`remainingFileNames` antes de considerar a leitura completa. Sem `fileNames`, permanece a leitura do buffer ativo.
+
 Para um arquivo conhecido, o agente nativo usa `NavigateToFile` e `GetEditorContent` para ler o buffer
 e sua revisão exatos, sem indexar o projeto apenas para reconstruir o código. Após aplicar um patch
 que exige build, grava somente os arquivos da tarefa com `SaveActiveFile` antes de `BuildProject`.

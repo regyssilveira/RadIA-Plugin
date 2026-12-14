@@ -361,7 +361,7 @@ type
     ): Boolean;
     function CanContinueLoop: Boolean;
     function HasRecentStepProgress: Boolean;
-    function IsNovelSuccessfulStep(const AIndex: Integer): Boolean;
+    function IsNovelSuccessfulStep(const AIndex: NativeInt): Boolean;
     function StepProgressFingerprint(
       const AStep: TRadIAAgentStep
     ): string;
@@ -1757,7 +1757,7 @@ procedure AddAgentCriticalResultFields(const AEnvelope: TJSONObject; const AResu
 
 function TRadIAAgentRuntime.BuildEvidenceMemory: TJSONArray;
 var
-  LIndex: Integer;
+  LIndex: NativeInt;
   LItem: TJSONObject;
   LCharacters: Integer;
   LItemCharacters: Integer;
@@ -2640,12 +2640,12 @@ begin
 end;
 
 function TRadIAAgentRuntime.IsNovelSuccessfulStep(
-  const AIndex: Integer
+  const AIndex: NativeInt
 ): Boolean;
 var
   LCurrentStep: TRadIAAgentStep;
   LFingerprint: string;
-  LIndex: Integer;
+  LIndex: NativeInt;
   LPriorStep: TRadIAAgentStep;
 begin
   Result := False;

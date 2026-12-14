@@ -33,7 +33,7 @@ Os grupos com `Prepare`, `Apply` e `Revert` seguem este ciclo:
 | `GetActiveUnit` | Identifica a unit ativa no editor. | Quando a solicitação se refere ao arquivo ou código que o usuário está vendo. |
 | `ListOpenFiles` | Lista arquivos abertos e buffers disponíveis. | Para localizar contexto vivo ou evitar ler uma cópia desatualizada do disco. |
 | `ListProjectUnits` | Lista as units pertencentes ao projeto ativo. | Em análises de arquitetura, busca de dependências e planejamento multi-arquivo. |
-| `GetEditorContent` | Lê o conteúdo vivo de um buffer da IDE. | Antes de analisar ou preparar uma alteração, inclusive quando há mudanças não salvas. |
+| `GetEditorContent` | Lê o buffer ativo ou até 16 buffers nomeados do workspace sem navegação. | Antes da análise ou preparação de patch. fileNames e maxTotalCharacters opcionais agrupam leituras vivas; permite somente arquivos abertos e units do projeto ativo, com truncamento explícito. |
 | `SaveActiveFile` | Salva o buffer da tarefa pela IDE; fileName e expectedRevision opcionais fixam o alvo. | Após uma alteração aprovada que exige persistência antes do build ou teste. Rejeita outro arquivo ativo ou revisão antiga; não usar em objetivos somente em memória. |
 | `GetEditorSelection` | Lê a seleção atual do editor. | Em ações direcionadas a um trecho, como explicar, revisar, testar ou refatorar. |
 | `GetCursorPosition` | Retorna arquivo, linha e coluna do cursor. | Para contextualizar erros, símbolos, inserções e revisões ancoradas. |

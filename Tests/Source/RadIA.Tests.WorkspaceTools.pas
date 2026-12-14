@@ -12,6 +12,7 @@ type
   TRadIAFakeWorkspaceFacade = class(
     TInterfacedObject,
     IRadIAWorkspaceFacade,
+    IRadIAEditorMutationFacade,
     IRadIAEditorPersistenceFacade
   )
   public
@@ -30,6 +31,9 @@ type
     ): TArray<TRadIACompilerMessage>;
     function SaveFile(const AFileName: string): Boolean;
     function ReloadFile(const AFileName: string): Boolean;
+    function ReadContent(const AFileName: string; const AMaxCharacters: Integer): TRadIAEditorContent;
+    function ApplyContent(const AFileName, AExpectedRevision, ANewContent: string;
+      out AAppliedRevision: string): Boolean;
   end;
 
   [TestFixture]
@@ -57,6 +61,8 @@ type
     procedure TestSaveActiveFileUsesPersistence;
     [Test]
     procedure TestSaveRejectsChangedFileOrRevision;
+    [Test]
+    procedure TestGroupedReadsPreserveScopeAndCharacterBudget;
     [Test]
     procedure TestGetCompilerMessagesReturnsStructuredMessages;
     [Test]
@@ -113,6 +119,23 @@ function TRadIAFakeWorkspaceFacade.GetCursorPosition:
   TRadIAEditorPosition;
 begin
   Result := TRadIAEditorPosition.Create(42, 7);
+end;
+
+function TRadIAFakeWorkspaceFacade.ReadContent(const AFileName: string;
+  const AMaxCharacters: Integer): TRadIAEditorContent;
+var
+  LContent: string;
+begin
+  LContent := 'live buffer';
+  Result := TRadIAEditorContent.Create('Sample.Unit', AFileName,
+    Copy(LContent, 1, AMaxCharacters), 'live-revision', Length(LContent), Length(LContent) > AMaxCharacters);
+end;
+
+function TRadIAFakeWorkspaceFacade.ApplyContent(const AFileName, AExpectedRevision, ANewContent: string;
+  out AAppliedRevision: string): Boolean;
+begin
+  AAppliedRevision := '';
+  Result := False; // This read-only test facade never applies mutations.
 end;
 
 function TRadIAFakeWorkspaceFacade.GetEditorContent(
@@ -316,6 +339,25 @@ begin
   Assert.AreEqual('precondition_failed', LResult.ErrorCode);
   LResult := ExecuteTool('SaveActiveFile', '{"expectedRevision":"revision-1"}');
   Assert.IsTrue(LResult.Success, LResult.ErrorMessage);
+end;
+
+procedure TTestRadIAWorkspaceTools.TestGroupedReadsPreserveScopeAndCharacterBudget;
+var
+  LResult: TRadIAToolResult;
+begin
+  LResult := ExecuteTool('GetEditorContent', '{"fileNames":["First.pas","Second.pas"]}');
+  Assert.IsTrue(LResult.Success, LResult.ErrorMessage);
+  Assert.Contains(LResult.ContentJson, 'live buffer');
+  Assert.Contains(LResult.ContentJson, 'live-revision');
+  Assert.Contains(LResult.ContentJson, 'Second.pas');
+  LResult := ExecuteTool('GetEditorContent',
+    '{"fileNames":["First.pas","Second.pas"],"maxTotalCharacters":3}');
+  Assert.IsTrue(LResult.Success, LResult.ErrorMessage);
+  Assert.IsTrue(LResult.Truncated);
+  Assert.Contains(LResult.ContentJson, '"content":"liv"');
+  Assert.Contains(LResult.ContentJson, 'remainingFileNames');
+  LResult := ExecuteTool('GetEditorContent', '{"fileNames":["C:\\Outside.pas"]}');
+  Assert.IsFalse(LResult.Success);
 end;
 
 procedure TTestRadIAWorkspaceTools.TestRegistersCompleteWorkspaceSlice;

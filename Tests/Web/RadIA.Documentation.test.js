@@ -1461,7 +1461,7 @@ test('agent persistence and bounded decision repair are documented in both langu
   for (const suffix of ['', '.pt-BR']) {
     const content = fs.readFileSync(`docs/guides/autonomous_execution_contract${suffix}.md`, 'utf8');
     for (const term of ['SaveActiveFile', 'GetEditorContent', 'fileName', 'expectedRevision',
-      'unsaved_task_buffers']) {
+      'unsaved_task_buffers', 'fileNames', 'maxTotalCharacters', 'remainingFileNames']) {
       assert.ok(content.includes(term), `Missing ${term} in ${suffix || 'English'}`);
     }
     assert.match(content, /at most one|no máximo uma/u);
