@@ -8,6 +8,7 @@ import { createHash, randomUUID } from 'node:crypto';
 const root = path.resolve(process.cwd());
 const pilot = process.argv.includes('--pilot');
 const saveBuildProbe = process.argv.includes('--probe-save-build');
+const fixtureProbe = process.argv.includes('--probe-fixtures');
 const stamp = new Date().toISOString().replace(/[^0-9]/gu, '');
 const resumeArg = process.argv.find(value => value.startsWith('--resume='));
 const output = resumeArg ? path.resolve(resumeArg.slice(9)) :
@@ -135,7 +136,7 @@ async function buildHarnesses() {
   const cli = await command(process.execPath, [executable, '--version']);
   await fs.writeFile(path.join(output, 'manifest.json'), JSON.stringify({
     baseline, candidate, models, repetitions, tasks, variants, pilot, saveBuildProbe, resumed: Boolean(resumeArg),
-    verifierVersion: 'native-executable-v2',
+    verifierVersion: 'native-executable-v3', fixtureProbe,
     startedAt: new Date().toISOString(),
     cliVersion: cli.stdout.trim(), reasoningEffort: 'low', decisionLimit: 24, trialTimeoutMs: 600000,
     nativeStepWindow: 20, nativeFailureLimit: 3, nativeTokenLimit: 0,
@@ -263,7 +264,7 @@ async function setup(task, trialRoot) {
     if (path.resolve(active.rootPath).toLowerCase() !== projectRoot.toLowerCase()) {
       throw new Error('The active IDE project changed outside the benchmark.');
     }
-    for (const name of ['BenchA.pas', 'BenchB.pas']) {
+    for (const name of ['BenchA.pas', 'BenchB.pas', 'BenchCase.dpr']) {
       const editor = await editorFor(path.join(projectRoot, name));
       const normalized = editor.content.replace(/\r\n/gu, '\n').replace(/^\ufeff/u, '');
       if (normalized === files[name].replace(/\r\n/gu, '\n')) continue;
@@ -629,10 +630,30 @@ async function probeBufferBuild() {
   log('Confirmed: the corrected buffer builds successfully only after saving the task file.');
 }
 
+async function probeFixtures() {
+  const observations = [];
+  for (const taskId of [0, 2, 1]) {
+    const task = fixture(taskId);
+    const projectRoot = await setup(task, output);
+    const programFile = path.join(projectRoot, 'BenchCase.dpr');
+    const editor = await editorFor(programFile);
+    const disk = await fs.readFile(programFile, 'utf8');
+    const normalize = value => value.replace(/^\ufeff/u, '').replace(/\r\n/gu, '\n');
+    const matches = normalize(editor.content) === normalize(task.program) &&
+      normalize(disk) === normalize(task.program);
+    observations.push({ scenario: task.name, programSynchronized: matches });
+    if (!matches) throw new Error(`Fixture program differs from the scenario: ${task.name}`);
+  }
+  await fs.writeFile(path.join(output, 'fixture-probe.json'), JSON.stringify(observations, null, 2));
+  log('Confirmed: scenario transitions synchronize both units and the actual project program.');
+}
+
 try {
   await buildHarnesses();
   await startIDE();
-  if (saveBuildProbe) {
+  if (fixtureProbe) {
+    await probeFixtures();
+  } else if (saveBuildProbe) {
     await probeBufferBuild();
   } else {
     let pair = 0;
