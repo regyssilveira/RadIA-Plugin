@@ -1253,8 +1253,10 @@ test('agent evidence reuse and completion recovery are documented in both langua
   const portuguese = fs.readFileSync(documentationPath('guides', 'agent_result_compaction.pt-BR.md'), 'utf8');
   assert.match(english, /32 references to successful evidence/u);
   assert.match(portuguese, /32 referências a evidências bem-sucedidas/u);
-  assert.match(english, /every prepared patch/u);
-  assert.match(portuguese, /Todas as prévias de patch/u);
+  assert.match(english, /every distinct prepared change/u);
+  assert.match(portuguese, /Cada alteração distinta preparada/u);
+  assert.match(english, /Equivalent previews count once only after a successful/u);
+  assert.match(portuguese, /Prévias equivalentes contam uma\s+única vez somente após uma aplicação bem-sucedida/u);
 });
 
 test('agent metrics documentation describes safe logging and unknown usage', () => {
@@ -1488,6 +1490,18 @@ test('conditional tool completion documents validation and compatibility', () =>
     assert.match(content, /tool success|após sucesso/u);
     assert.match(content, /completion check|validações de\s+conclusão/u);
     assert.match(content, /separate completion decision|decisão separada/u);
+  }
+});
+
+test('equivalent patch completion documents revision and success boundaries', () => {
+  for (const suffix of ['', '.pt-BR']) {
+    for (const name of ['guides/autonomous_execution_contract', 'reference/internal_tools_reference']) {
+      const content = fs.readFileSync(`docs/${name}${suffix}.md`, 'utf8');
+      assert.match(content, /base revisions|revisões-base/u);
+      assert.match(content, /proposed revisions|revisões propostas/u);
+      assert.match(content, /successful application|aplicação\s+bem-sucedida/u);
+      assert.match(content, /remain pending|still block completion|continuam pendentes|continuam bloqueando/u);
+    }
   }
 });
 

@@ -149,7 +149,9 @@ não reduza esse limite nem contabilize builds que falharam.
 O contexto de decisão mantém quatro etapas recentes e até 32 referências a evidências bem-sucedidas.
 Argumentos equivalentes de leitura são normalizados; ReadFile e SearchInFiles podem reutilizar evidências
 até uma mutação ou falha registrada invalidá-las. Consultas de status não contam como progresso.
-Todas as prévias de patch precisam ser aplicadas antes da conclusão. Um novo passo bem-sucedido com
+Cada alteração distinta preparada precisa ser aplicada antes da conclusão. Prévias equivalentes contam uma
+única vez somente após uma aplicação bem-sucedida: arquivos, revisões-base e revisões propostas devem coincidir.
+Alterações diferentes e prévias com metadados de revisão incompletos continuam pendentes. Um novo passo bem-sucedido com
 progresso reinicia a contagem de conclusões rejeitadas. A exigência de build segue o contrato de execução,
 inclusive nos fluxos em memória. A repetição manual de uma etapa continua executando a ferramenta.
 Pedidos explícitos como "não grave em disco" ou "sem salvar" desativam a exigência automática de build

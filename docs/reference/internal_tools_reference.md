@@ -237,6 +237,10 @@ passes `execution` classification and does not accept arbitrary names received f
 
 ## Multi-file patches
 
+The agent treats duplicate previews as one change only after a successful application with identical target files,
+base revisions and proposed revisions. Different or incompletely identified changes remain pending. A failed
+application never satisfies another preview. Retry using the exact identifier returned by the preparation tool.
+
 |Tool|What it does|When it is triggered|
 |---|---|---|
 |`PrepareMultiFilePatch`|Creates a single preview for coordinated changes across multiple files.|In refactorings that cross units or require related changes.|

@@ -238,6 +238,10 @@ passa pela classificação `execution` e não aceita nomes arbitrários recebido
 
 ## Patches de vários arquivos
 
+O agente considera prévias duplicadas como uma alteração somente após uma aplicação bem-sucedida com os mesmos
+arquivos, revisões-base e revisões propostas. Alterações diferentes ou sem identificação completa continuam pendentes.
+Uma aplicação que falhou nunca satisfaz outra prévia. Ao repetir, use o identificador exato retornado pela preparação.
+
 | Ferramenta | O que faz | Quando é acionada |
 |---|---|---|
 | `PrepareMultiFilePatch` | Cria um preview único para alterações coordenadas em vários arquivos. | Em refatorações que atravessam units ou exigem mudanças relacionadas. |

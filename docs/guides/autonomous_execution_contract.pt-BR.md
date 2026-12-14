@@ -82,3 +82,7 @@ A decisão da última chamada BuildProject ou aplicação de patch pode incluir 
 A mensagem só é usada após sucesso, sem cancelamento ou pausa pendente e com todas as validações de
 conclusão aprovadas. Build ou testes ainda exigidos mantêm a execução ativa. Outras ferramentas e
 provedores anteriores continuam com decisão separada. A mensagem não deve afirmar detalhes não observados.
+
+Repetir a preparação de uma alteração não exige aplicar prévias equivalentes duplicadas. Somente uma aplicação
+bem-sucedida com os mesmos arquivos, revisões-base e revisões propostas satisfaz essas prévias. Alterações diferentes,
+metadados incompletos e aplicações que falharam continuam bloqueando a conclusão. Copie o identificador exato ao repetir.

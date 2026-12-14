@@ -508,6 +508,10 @@ type
     function ExecuteSelectedTool(const ARequest: TRadIAToolRequest;
       out AExecuted: Boolean): TRadIAToolResult;
     function HasUnappliedPreparedPatch: Boolean;
+    class function PatchFileIdentity(const AFile: TJSONObject): string; static;
+    class function PreparedPatchIdentity(const AResultJson: string): string; static;
+    procedure RemoveAppliedPreviews(const AStep: TRadIAAgentStep;
+      const APending: TDictionary<string, string>);
     function GetPreparedPreviewId(const AResultJson: string): string;
     function HasSuccessfulToolStep(const AToolName: string): Boolean;
     function IsProjectCreationObjective: Boolean;
@@ -3512,10 +3516,10 @@ end;
 function TRadIAAgentRuntime.HasUnappliedPreparedPatch: Boolean;
 var
   LPreparePreviewId: string;
-  LPending: TList<string>;
+  LPending: TDictionary<string, string>;
   LStep: TRadIAAgentStep;
 begin
-  LPending := TList<string>.Create;
+  LPending := TDictionary<string, string>.Create;
   try
     for LStep in FSteps do
     begin
@@ -3526,17 +3530,99 @@ begin
         LPreparePreviewId := GetPreparedPreviewId(LStep.ResultJson)
       else if (IndexText(LStep.ToolName, ['ApplyPatch', 'ApplyMultiFilePatch']) >= 0) then
       begin
-        LPreparePreviewId := GetPreparedPreviewId(LStep.ArgumentsJson);
-        LPending.Remove(LPreparePreviewId);
+        RemoveAppliedPreviews(LStep, LPending);
         Continue;
       end;
-      if (LPreparePreviewId <> '') and not LPending.Contains(LPreparePreviewId) then
-        LPending.Add(LPreparePreviewId);
+      if LPreparePreviewId <> '' then
+        LPending.AddOrSetValue(LPreparePreviewId, PreparedPatchIdentity(LStep.ResultJson));
     end;
     Result := LPending.Count > 0;
   finally
     LPending.Free;
   end;
+end;
+
+class function TRadIAAgentRuntime.PatchFileIdentity(const AFile: TJSONObject): string;
+var
+  LIdentity: TJSONArray;
+  LTarget, LBase, LProposed: string;
+begin
+  Result := '';
+  LTarget := AFile.GetValue<string>('targetFile', '');
+  LBase := AFile.GetValue<string>('baseRevision', '');
+  LProposed := AFile.GetValue<string>('proposedRevision', '');
+  if (LTarget = '') or (LBase = '') or (LProposed = '') then
+    Exit;
+  LIdentity := TJSONArray.Create;
+  try
+    LIdentity.Add(LowerCase(StringReplace(LTarget, '/', '\', [rfReplaceAll])));
+    LIdentity.Add(LBase);
+    LIdentity.Add(LProposed);
+    Result := LIdentity.ToJSON;
+  finally
+    LIdentity.Free;
+  end;
+end;
+
+class function TRadIAAgentRuntime.PreparedPatchIdentity(const AResultJson: string): string;
+var
+  LJson: TJSONObject;
+  LFiles: TJSONArray;
+  LFile: TJSONValue;
+  LIdentity: string;
+  LIdentities: TStringList;
+begin
+  Result := '';
+  LJson := TJSONObject.ParseJSONValue(AResultJson) as TJSONObject;
+  try
+    if not Assigned(LJson) then
+      Exit;
+    if not LJson.TryGetValue<TJSONArray>('files', LFiles) then
+    begin
+      LIdentity := PatchFileIdentity(LJson);
+      if LIdentity <> '' then
+        Result := LIdentity + sLineBreak;
+      Exit;
+    end;
+    LIdentities := TStringList.Create;
+    try
+      LIdentities.Sorted := True;
+      LIdentities.CaseSensitive := True;
+      LIdentities.Duplicates := dupAccept;
+      for LFile in LFiles do
+      begin
+        if not (LFile is TJSONObject) then
+          Exit;
+        LIdentity := PatchFileIdentity(TJSONObject(LFile));
+        if (LIdentity = '') or (LIdentities.IndexOf(LIdentity) >= 0) then
+          Exit;
+        LIdentities.Add(LIdentity);
+      end;
+      Result := LIdentities.Text;
+    finally
+      LIdentities.Free;
+    end;
+  finally
+    LJson.Free;
+  end;
+end;
+
+procedure TRadIAAgentRuntime.RemoveAppliedPreviews(const AStep: TRadIAAgentStep;
+  const APending: TDictionary<string, string>);
+var
+  LPreviewId, LIdentity: string;
+  LEntry: TPair<string, string>;
+begin
+  LPreviewId := GetPreparedPreviewId(AStep.ArgumentsJson);
+  if not APending.TryGetValue(LPreviewId, LIdentity) then
+    Exit;
+  APending.Remove(LPreviewId);
+  if LIdentity.Trim = '' then
+    Exit;
+  // A successful application also satisfies earlier previews of this exact revision transition.
+  for LEntry in APending.ToArray do
+    if LEntry.Value = LIdentity then
+      APending.Remove(LEntry.Key);
 end;
 
 function TRadIAAgentRuntime.GetPreparedPreviewId(

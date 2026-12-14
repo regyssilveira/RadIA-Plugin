@@ -146,7 +146,9 @@ pairs leave the formal efficiency gate unapproved; do not reduce its threshold o
 The decision context retains four recent steps and up to 32 references to successful evidence.
 Equivalent read arguments are normalized; ReadFile and SearchInFiles can reuse earlier evidence until
 a recorded mutation or failure invalidates it. Status polling does not count as progress. Completion
-requires every prepared patch to be applied; a new successful progress step resets consecutive
+requires every distinct prepared change to be applied. Equivalent previews count once only after a successful
+application: the target files, base revisions and proposed revisions must all match. Different changes and
+previews with incomplete revision metadata remain pending. A new successful progress step resets consecutive
 completion rejections. Build requirements follow the execution contract, including in-memory workflows.
 Manual step replay continues to execute the tool.
 Explicit editor-only requests such as "in memory only" or "do not save to disk" disable the automatic

@@ -82,3 +82,7 @@ A tool decision may supply completionMessage for the final BuildProject or buffe
 The runtime uses it only after tool success, with no pending cancellation or pause, and after every
 completion check passes. Missing build or test evidence keeps execution active. Other tools and older
 providers continue to use a separate completion decision. The message must not claim unobserved details.
+
+Retrying a prepared change does not require applying duplicate equivalent previews. Only a successful application
+with matching target files, base revisions and proposed revisions satisfies those previews. Different changes,
+incomplete metadata and failed applications still block completion. Copy preview identifiers exactly when retrying.

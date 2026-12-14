@@ -434,6 +434,8 @@ begin
     'Inspect every returned file saved flag; retry only unsaved task files. This does not require navigation. ' +
     'For one file, use SaveActiveFile with fileName and expectedRevision; navigate only if it is inactive. ' +
     'After ApplyPatch, expectedRevision is proposedRevision, never baseRevision. ' +
+    'Copy preview identifiers and revisions exactly from tool results. If an identifier is rejected, ' +
+    'reuse the exact prepared identifier; do not prepare the same unchanged patch again merely to retry it. ' +
     'Save only task files, never unrelated dirty buffers. ' +
     'Saving is prohibited when the objective requires editor-only changes or no file modifications. ' +
     'A disk build cannot validate unsaved buffer changes. If the same build error persists, compare ' +

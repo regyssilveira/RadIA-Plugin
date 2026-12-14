@@ -189,6 +189,15 @@ type
     [Test]
     procedure TestMultiplePreparedPatchesMustAllBeApplied;
     [Test]
+    [TestCase('EquivalentSingle', 'single,True')]
+    [TestCase('EquivalentGroup', 'group,True')]
+    [TestCase('DifferentTarget', 'target,False')]
+    [TestCase('DifferentBase', 'base,False')]
+    [TestCase('DifferentProposed', 'proposed,False')]
+    [TestCase('MissingRevision', 'missing,False')]
+    [TestCase('PartialGroup', 'partial,False')]
+    procedure TestEquivalentPreparedPatchCompletion(const AScenario: string; const AEquivalent: Boolean);
+    [Test]
     procedure TestStatusPollingDoesNotExtendProgressWindow;
     [TestCase('Patch', 'ApplyPatch')]
     [TestCase('FireDAC', 'ApplyFireDACFix')]
@@ -3152,6 +3161,81 @@ begin
     Assert.AreEqual(asCompleted, LResult.Status);
     Assert.AreEqual('Both applied.', LResult.Message);
     Assert.AreEqual(4, LExecutorObject.CallCount);
+  finally
+    LRuntime.Free;
+  end;
+end;
+
+procedure TTestRadIAAgentRuntime.TestEquivalentPreparedPatchCompletion(
+  const AScenario: string; const AEquivalent: Boolean);
+var
+  LExecutorObject: TRadIAMockAgentToolExecutor;
+  LExecutor: IRadIAToolExecutor;
+  LProvider: IRadIAAgentDecisionProvider;
+  LStore: IRadIAAgentCheckpointStore;
+  LRuntime: TRadIAAgentRuntime;
+  LResult: TRadIAAgentRunResult;
+  LFirst, LSecond, LFileA, LFileB, LPrepareTool, LApplyTool: string;
+begin
+  LFileA := '{"targetFile":"A.pas","baseRevision":"old-a","proposedRevision":"new-a"}';
+  LFileB := '{"targetFile":"B.pas","baseRevision":"old-b","proposedRevision":"new-b"}';
+  LFirst := '{"previewId":"first",' + Copy(LFileA, 2, MaxInt);
+  LSecond := StringReplace(LFirst, 'first', 'second', []);
+  if AScenario = 'target' then
+    LSecond := StringReplace(LSecond, 'A.pas', 'Other.pas', []);
+  if AScenario = 'base' then
+    LSecond := StringReplace(LSecond, 'old-a', 'other-old', []);
+  if AScenario = 'proposed' then
+    LSecond := StringReplace(LSecond, 'new-a', 'other-new', []);
+  if AScenario = 'missing' then
+    LSecond := StringReplace(LSecond, ',"proposedRevision":"new-a"', '', []);
+  LPrepareTool := 'PreparePatch';
+  LApplyTool := 'ApplyPatch';
+  if (AScenario = 'group') or (AScenario = 'partial') then
+  begin
+    LPrepareTool := 'PrepareMultiFilePatch';
+    LApplyTool := 'ApplyMultiFilePatch';
+    LFirst := '{"previewId":"first","files":[' + LFileA + ',' + LFileB + ']}';
+    LSecond := '{"previewId":"second","files":[' + LFileB + ',' + LFileA + ']}';
+    if AScenario = 'partial' then
+      LSecond := '{"previewId":"second","files":[' + LFileA + ']}';
+  end;
+  LExecutorObject := TRadIAMockAgentToolExecutor.Create(TRadIAToolResult.Succeeded(LFirst));
+  LExecutorObject.OnExecute :=
+    procedure
+    begin
+      if LExecutorObject.CallCount = 2 then
+        LExecutorObject.ToolResult := TRadIAToolResult.Failed('unknown_preview', 'The preview was not prepared.')
+      else if LExecutorObject.CallCount = 3 then
+        LExecutorObject.ToolResult := TRadIAToolResult.Succeeded(LSecond);
+    end;
+  LExecutor := LExecutorObject;
+  LProvider := TRadIAMockAgentDecisionProvider.Create([
+    TRadIAAgentDecision.Plan('Apply the change.', '[{"title":"Apply the change"}]'),
+    TRadIAAgentDecision.CallTool(LPrepareTool, '{"targetFile":"A.pas"}'),
+    TRadIAAgentDecision.CallTool(LApplyTool, '{"previewId":"incorrect-id"}'),
+    TRadIAAgentDecision.CallTool(LPrepareTool, '{"targetFile":"A.pas","retry":true}'),
+    TRadIAAgentDecision.CallTool(LApplyTool, '{"previewId":"second"}'),
+    TRadIAAgentDecision.Complete('Replacement applied.'),
+    TRadIAAgentDecision.CallTool(LApplyTool, '{"previewId":"first"}'),
+    TRadIAAgentDecision.Complete('Both applied.')]);
+  LStore := TRadIAMemoryAgentCheckpointStore.Create;
+  LRuntime := NewRuntime(LExecutor, LProvider, LStore);
+  try
+    LRuntime.Start('Apply the change in memory only.', 'equivalent-preview', 'project',
+      TRadIAAgentLimits.Default, TRadIAAgentExecutionContract.Create(32, 20, 5, False, False, 'Apply the change.'));
+    LResult := LRuntime.Resume('equivalent-preview');
+    Assert.AreEqual(asCompleted, LResult.Status);
+    if AEquivalent then
+    begin
+      Assert.AreEqual('Replacement applied.', LResult.Message);
+      Assert.AreEqual(4, LExecutorObject.CallCount);
+    end
+    else
+    begin
+      Assert.AreEqual('Both applied.', LResult.Message);
+      Assert.AreEqual(5, LExecutorObject.CallCount);
+    end;
   finally
     LRuntime.Free;
   end;
