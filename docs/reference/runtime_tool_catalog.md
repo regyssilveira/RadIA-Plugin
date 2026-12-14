@@ -15,6 +15,7 @@ This list contains only the built-in tools registered by the current package. Ar
 | `ListProjectUnits` | Lists units owned by the active Delphi project. | `RadIA.Core.WorkspaceTools.pas` |
 | `GetEditorContent` | Reads the active buffer, or up to 16 workspace fileNames with live revisions and a total character budget. | `RadIA.Core.WorkspaceTools.pas` |
 | `SaveActiveFile` | Saves the active task buffer through the IDE; optional fileName and expectedRevision pin the target. | `RadIA.Core.WorkspaceTools.pas` |
+| `SaveTaskFiles` | Saves up to 16 task buffers after checking every revision. Reports per-file and aggregate saved status. | `RadIA.Core.WorkspaceTools.pas` |
 | `GetEditorSelection` | Returns the active editor selection and cursor position. | `RadIA.Core.WorkspaceTools.pas` |
 | `GetCursorPosition` | Returns the active editor cursor position. | `RadIA.Core.WorkspaceTools.pas` |
 | `GetCompilerMessages` | Returns structured compiler messages from the IDE. | `RadIA.Core.WorkspaceTools.pas` |
@@ -560,6 +561,6 @@ This list contains only the built-in tools registered by the current package. Ar
 ## Summary
 
 - Registered groups: 68
-- Registered built-in tools: 213
+- Registered built-in tools: 214
 - Extensions can register additional tools at runtime.
 - The `/tools` command remains authoritative for the active IDE instance.

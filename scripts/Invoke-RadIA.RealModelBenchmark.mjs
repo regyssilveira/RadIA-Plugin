@@ -41,7 +41,7 @@ const bridge = path.join(os.homedir(), '..', 'Public', 'Documents', 'Embarcadero
   'Bpl', 'RadIA.MCP.Bridge.exe');
 const transportRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'RadIA-ModelBenchmark-'));
 const executable = path.join(process.env.APPDATA, 'npm', 'node_modules', '@openai', 'codex', 'bin', 'codex.js');
-const allowed = new Set(['ReadFile', 'PreparePatch', 'ApplyPatch', 'SaveActiveFile',
+const allowed = new Set(['ReadFile', 'PreparePatch', 'ApplyPatch', 'SaveActiveFile', 'SaveTaskFiles',
   'BuildProject', 'GetCompilerMessages',
   'GetActiveProject', 'GetIDEState', 'GetToolResultSummary', 'GetToolResultRange',
   'GetEditorContent', 'GetActiveUnit', 'ListOpenFiles', 'GetProjectHealth', 'GetUnitSymbols',
@@ -474,10 +474,10 @@ async function runTrial(variant, model, taskId, repetition, pairId) {
             throw new Error('The preview was not prepared in this trial.');
           }
           if (task.readOnly &&
-            ['PreparePatch', 'ApplyPatch', 'SaveActiveFile', 'BuildProject'].includes(request.name)) {
+            ['PreparePatch', 'ApplyPatch', 'SaveActiveFile', 'SaveTaskFiles', 'BuildProject'].includes(request.name)) {
             throw new Error('This objective is read-only.');
           }
-          if (task.editorOnly && ['SaveActiveFile', 'BuildProject'].includes(request.name)) {
+          if (task.editorOnly && ['SaveActiveFile', 'SaveTaskFiles', 'BuildProject'].includes(request.name)) {
             throw new Error('The objective prohibits saving to disk; building is not authorized for this task.');
           }
           if (request.name === 'SaveActiveFile') {
@@ -495,6 +495,10 @@ async function runTrial(variant, model, taskId, repetition, pairId) {
           for (const fileName of args.fileNames ?? []) {
             if (!path.resolve(projectRoot, fileName).toLowerCase().startsWith(projectRoot.toLowerCase() + path.sep)) {
               throw new Error('Grouped read is outside the disposable project.');
+            }
+            if (request.name === 'SaveTaskFiles' &&
+              !['BenchA.pas', ...(task.unitB ? ['BenchB.pas'] : [])].includes(path.basename(fileName))) {
+              throw new Error('Grouped save is outside the task files.');
             }
           }
           const value = await native(request.name, args);

@@ -92,6 +92,11 @@ type
     function ReloadFile(const AFileName: string): Boolean;
   end;
 
+  IRadIARevisionPersistenceFacade = interface
+    ['{67180558-9F82-456D-959A-F6F1A7C04F8D}']
+    function SaveFileAtRevision(const AFileName, AExpectedRevision: string): Boolean;
+  end;
+
   IRadIAPatchService = interface
     ['{133C31E5-AF60-497D-838D-F35852ED8CBA}']
     function Prepare(

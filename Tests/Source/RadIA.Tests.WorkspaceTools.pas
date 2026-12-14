@@ -15,7 +15,10 @@ type
     IRadIAEditorMutationFacade,
     IRadIAEditorPersistenceFacade
   )
+  private
+    FSaveCalls: Integer;
   public
+    property SaveCalls: Integer read FSaveCalls;
     function GetIDEState: TRadIAIDEState;
     function GetActiveProject: TRadIAProjectSnapshot;
     function GetActiveUnit: string;
@@ -40,6 +43,7 @@ type
   TTestRadIAWorkspaceTools = class
   private
     FExecutor: IRadIAToolExecutor;
+    FWorkspaceObject: TRadIAFakeWorkspaceFacade;
     FRegistry: IRadIAToolRegistry;
     function ExecuteTool(
       const AName: string;
@@ -59,6 +63,10 @@ type
     procedure TestGetEditorContentReportsTruncation;
     [Test]
     procedure TestSaveActiveFileUsesPersistence;
+    [Test]
+    procedure TestBatchSaveReportsPartialFailure;
+    [Test]
+    procedure TestBatchSaveRejectsStaleRevisionBeforeAnyWrite;
     [Test]
     procedure TestSaveRejectsChangedFileOrRevision;
     [Test]
@@ -204,7 +212,9 @@ function TRadIAFakeWorkspaceFacade.SaveFile(
   const AFileName: string
 ): Boolean;
 begin
-  Result := SameText(AFileName, 'C:\Sample\Sample.Unit.pas');
+  Inc(FSaveCalls);
+  Result := SameText(AFileName, 'C:\Sample\Sample.Unit.pas') or
+    SameText(AFileName, 'C:\Sample\First.pas');
 end;
 
 { TTestRadIAWorkspaceTools }
@@ -229,7 +239,8 @@ var
   LWorkspace: IRadIAWorkspaceFacade;
 begin
   FRegistry := TRadIAToolRegistry.Create;
-  LWorkspace := TRadIAFakeWorkspaceFacade.Create;
+  FWorkspaceObject := TRadIAFakeWorkspaceFacade.Create;
+  LWorkspace := FWorkspaceObject;
   RegisterRadIAWorkspaceTools(FRegistry, LWorkspace);
   FExecutor := TRadIAToolExecutor.Create(FRegistry);
 end;
@@ -327,6 +338,29 @@ begin
   Assert.Contains(LResult.ContentJson, 'Sample.Unit.pas');
 end;
 
+procedure TTestRadIAWorkspaceTools.TestBatchSaveReportsPartialFailure;
+var
+  LResult: TRadIAToolResult;
+begin
+  LResult := ExecuteTool('SaveTaskFiles',
+    '{"fileNames":["First.pas","Second.pas"],"expectedRevisions":["live-revision","live-revision"]}');
+  Assert.IsTrue(LResult.Success, LResult.ErrorMessage);
+  Assert.Contains(LResult.ContentJson, 'First.pas');
+  Assert.Contains(LResult.ContentJson, 'Second.pas');
+  Assert.Contains(LResult.ContentJson, '"saved":true');
+  Assert.Contains(LResult.ContentJson, '"saved":false');
+end;
+
+procedure TTestRadIAWorkspaceTools.TestBatchSaveRejectsStaleRevisionBeforeAnyWrite;
+var
+  LResult: TRadIAToolResult;
+begin
+  LResult := ExecuteTool('SaveTaskFiles',
+    '{"fileNames":["First.pas","Second.pas"],"expectedRevisions":["live-revision","stale"]}');
+  Assert.IsFalse(LResult.Success);
+  Assert.AreEqual<Integer>(0, FWorkspaceObject.SaveCalls);
+end;
+
 procedure TTestRadIAWorkspaceTools.TestSaveRejectsChangedFileOrRevision;
 var
   LResult: TRadIAToolResult;
@@ -364,7 +398,8 @@ procedure TTestRadIAWorkspaceTools.TestRegistersCompleteWorkspaceSlice;
 var
   LTool: IRadIATool;
 begin
-  Assert.AreEqual(10, FRegistry.Count);
+  Assert.AreEqual(11, FRegistry.Count);
+  Assert.IsTrue(FRegistry.TryResolve('SaveTaskFiles', LTool));
   Assert.IsTrue(FRegistry.TryResolve('GetIDEState', LTool));
   Assert.IsTrue(FRegistry.TryResolve('GetActiveProject', LTool));
   Assert.IsTrue(FRegistry.TryResolve('GetActiveUnit', LTool));

@@ -1744,7 +1744,7 @@ begin
   begin
     if FSteps[LIndex].Mutation or not FSteps[LIndex].Success or
       (IndexText(FSteps[LIndex].ToolName,
-        ['SaveActiveFile', 'NavigateToFile', 'IndexProjectKnowledge', 'OpenCreatedProject']) >= 0) then
+        ['SaveActiveFile', 'SaveTaskFiles', 'NavigateToFile', 'IndexProjectKnowledge', 'OpenCreatedProject']) >= 0) then
       Exit;
     LDecision := TRadIAAgentDecision.CallTool(
       FSteps[LIndex].ToolName, FSteps[LIndex].ArgumentsJson);
@@ -1841,8 +1841,8 @@ end;
 
 procedure AddAgentCriticalResultFields(const AEnvelope: TJSONObject; const AResultJson: string);
 const
-  CFields: array[0..8] of string = ('previewId', 'targetFile', 'fileName', 'revision',
-    'baseRevision', 'proposedRevision', 'saved', 'status', 'truncated');
+  CFields: array[0..9] of string = ('previewId', 'targetFile', 'fileName', 'revision',
+    'baseRevision', 'proposedRevision', 'saved', 'status', 'truncated', 'files');
 var
   LRoot: TJSONValue;
   LValue: TJSONValue;
@@ -3038,6 +3038,7 @@ begin
     Exit;
   end;
   if (SameText(AToolName, 'SaveActiveFile') or
+      SameText(AToolName, 'SaveTaskFiles') or
       (SameText(AToolName, 'BuildProject') and not FExecutionContract.RequireBuild)) and
     TRadIAAgentExecutionContract.IsEditorOnlyObjective(FObjective) then
   begin
@@ -3300,6 +3301,30 @@ begin
   end;
 end;
 
+function RadIABatchSavedFile(const AResultJson, AFileName: string): Boolean;
+var
+  LRoot: TJSONValue;
+  LFiles: TJSONValue;
+  LItem: TJSONValue;
+begin
+  Result := False;
+  LRoot := TJSONObject.ParseJSONValue(AResultJson);
+  try
+    if not (LRoot is TJSONObject) then
+      Exit;
+    LFiles := TJSONObject(LRoot).GetValue('files');
+    if not (LFiles is TJSONArray) then
+      Exit;
+    for LItem in TJSONArray(LFiles) do
+      if (LItem is TJSONObject) and
+        TJSONObject(LItem).GetValue<Boolean>('saved', False) and
+        SameFileName(TJSONObject(LItem).GetValue<string>('fileName', ''), AFileName) then
+        Exit(True);
+  finally
+    LRoot.Free;
+  end;
+end;
+
 function TRadIAAgentRuntime.HasLaterPersistence(const AIndex: Integer; const AFileName: string): Boolean;
 var
   LIndex: Integer;
@@ -3308,6 +3333,9 @@ begin
   for LIndex := AIndex + 1 to FSteps.Count - 1 do
   begin
     LStep := FSteps[LIndex];
+    if LStep.Success and SameText(LStep.ToolName, 'SaveTaskFiles') and
+      RadIABatchSavedFile(LStep.ResultJson, AFileName) then
+      Exit(True);
     if LStep.Success and (IndexText(LStep.ToolName, ['SaveActiveFile', 'ApplyPatch']) >= 0) and
       SameFileName(AgentStepFileName(LStep.ToolName, LStep.ResultJson), AFileName) then
       Exit(True);

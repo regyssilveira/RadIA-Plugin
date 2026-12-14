@@ -160,3 +160,14 @@ e da proposta, com tamanho limitado. Assim, o agente pode gravar o buffer revisa
 um patch inteiro apenas para obter sua revisão. Leituras do editor continuam atualizadas. Gravação,
 navegação, indexação e abertura de projeto invalidam o reaproveitamento de leituras anteriores do disco;
 mudanças só na consulta ou no ranking não contam como progresso quando a evidência de código é a mesma.
+
+As métricas incluem instructionEnvelopeCharacters, formatRepair, planCharacters, evidenceCharacters,
+recentStepsCharacters e summaryCharacters. Os tamanhos contam caracteres JSON serializados, incluindo
+delimitadores. São contagens de diagnóstico e não representam tokens reportados pelo provedor. O envelope inclui
+rótulos fixos e instruções de recuperação de formato quando utilizadas. O conteúdo das seções não é registrado.
+
+Use scripts/Measure-RadIA.DecisionContext.ps1 -LogPath <log> para agregar os tamanhos das seções.
+Métricas ausentes ficam indisponíveis. As subseções não devem ser somadas ao total do contexto.
+
+Resultados pequenos de persistência por arquivo são preservados pelo RTK, incluindo gravações que falharam.
+Aplica-se o limite existente de 1.024 caracteres por campo. Resultados maiores usam recuperação por artefato.

@@ -156,3 +156,14 @@ Budget envelopes retain bounded patch identifiers, task filenames and buffer/pro
 the agent can save the correct reviewed buffer without fetching an entire large patch again.
 Live editor reads remain fresh. Disk-read reuse is invalidated by saving, navigation, indexing and
 project opening; knowledge-query progress ignores query/ranking changes when source evidence is unchanged.
+
+Decision metrics include instructionEnvelopeCharacters, formatRepair, planCharacters, evidenceCharacters,
+recentStepsCharacters and summaryCharacters. Section sizes count serialized JSON characters, including delimiters.
+They are diagnostic character counts and must not be interpreted as provider token counts. The instruction envelope
+includes fixed labels and format-repair instructions when used. No section contents are logged.
+
+Use scripts/Measure-RadIA.DecisionContext.ps1 -LogPath <log> to aggregate decision section sizes.
+Missing metrics remain unavailable. Context subsections must not be added to the context total.
+
+Small per-file persistence results are retained in RTK critical metadata, including failed saves.
+The existing 1,024-character per-field cap applies. Larger results remain available through artifact recovery.

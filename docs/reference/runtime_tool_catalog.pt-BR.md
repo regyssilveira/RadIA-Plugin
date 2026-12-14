@@ -15,6 +15,7 @@ Esta lista contém somente as ferramentas internas registradas pelo pacote atual
 | `ListProjectUnits` | Lista as units pertencentes ao projeto ativo. | `RadIA.Core.WorkspaceTools.pas` |
 | `GetEditorContent` | Lê o buffer ativo ou até 16 buffers nomeados do workspace sem navegação. | `RadIA.Core.WorkspaceTools.pas` |
 | `SaveActiveFile` | Salva o buffer da tarefa pela IDE; fileName e expectedRevision opcionais fixam o alvo. | `RadIA.Core.WorkspaceTools.pas` |
+| `SaveTaskFiles` | Salva buffers da tarefa após conferir as revisões esperadas. | `RadIA.Core.WorkspaceTools.pas` |
 | `GetEditorSelection` | Lê a seleção atual do editor. | `RadIA.Core.WorkspaceTools.pas` |
 | `GetCursorPosition` | Retorna arquivo, linha e coluna do cursor. | `RadIA.Core.WorkspaceTools.pas` |
 | `GetCompilerMessages` | Coleta erros e warnings estruturados. | `RadIA.Core.WorkspaceTools.pas` |
@@ -560,6 +561,6 @@ Esta lista contém somente as ferramentas internas registradas pelo pacote atual
 ## Resumo
 
 - Grupos registrados: 68
-- Ferramentas internas registradas: 213
+- Ferramentas internas registradas: 214
 - Extensões podem registrar ferramentas adicionais em runtime.
 - O comando `/tools` permanece autoritativo para a instância ativa da IDE.

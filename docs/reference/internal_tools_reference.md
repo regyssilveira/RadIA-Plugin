@@ -1,6 +1,6 @@
 # Operational reference of internal tools
 
-This page explains RadIA's 213 internal tools: what each one does and at what stage
+This page explains RadIA's 214 internal tools: what each one does and at what stage
 it is usually triggered.
 
 The [generated catalog](runtime_tool_catalog.md) remains the technical source for registered names.
@@ -529,3 +529,8 @@ For MCP, first query `tools/list` and then use `tools/call`. Look
 - Build, testing, execution, Git, and mutations may require consent.
 - `Apply` and `Revert` depend on the identifier and preconditions produced by the previous step.
 - Paths outside the workspace, outdated content, and unsupported operations are rejected.
+
+SaveTaskFiles saves up to 16 task buffers using matching fileNames and expectedRevisions arrays.
+All revisions are checked before writing. Each returned files entry reports saved and revision.
+A false aggregate saved flag requires inspecting partial results before building.
+The Delphi adapter checks each revision and saves on the IDE main thread without editor navigation.

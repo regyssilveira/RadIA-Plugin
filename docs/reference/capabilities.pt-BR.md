@@ -332,7 +332,7 @@ suporte.
 ## Referências rápidas
 
 - [O que faz e quando usar cada ferramenta](internal_tools_reference.pt-BR.md)
-- [Catálogo técnico das 213 ferramentas registradas](runtime_tool_catalog.pt-BR.md)
+- [Catálogo técnico das 214 ferramentas registradas](runtime_tool_catalog.pt-BR.md)
 - [Todos os comandos de barra](slash_commands.pt-BR.md)
 - [Manual completo](../guides/user_manual.pt-BR.md)
 - [Recursos e funcionalidades](features.pt-BR.md)

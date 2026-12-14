@@ -575,7 +575,7 @@ See the [security model](../reference/tool_security_model.md) and
 
 - Free-form prompts do not automatically start an autonomous tool loop.
 - `/tools` is the authoritative runtime catalog.
-- The [generated runtime catalog](../reference/runtime_tool_catalog.md) lists the 213 registered built-in tools.
+- The [generated runtime catalog](../reference/runtime_tool_catalog.md) lists the 214 registered built-in tools.
 - The [thread and PPL assistant](threading_assistant.md) audits and prepares safe concurrency modernization.
 - The [OpenAPI/Swagger retrofit](openapi_retrofit.md) integrates documentation into existing DEXT APIs.
 - [DEXT and form modernization](dext_form_modernization.md) executes reversible, gated batches.

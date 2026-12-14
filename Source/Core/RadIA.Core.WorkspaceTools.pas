@@ -29,6 +29,7 @@ type
     wtkListProjectUnits,
     wtkGetEditorContent,
     wtkSaveActiveFile,
+    wtkSaveTaskFiles,
     wtkGetEditorSelection,
     wtkGetCursorPosition,
     wtkGetCompilerMessages
@@ -60,6 +61,11 @@ type
     function ReadBuffersJson(const AReader: IRadIAEditorMutationFacade; const ATargets: TArray<string>;
       const AMaxCharacters, APerFile: Integer; out ATruncated: Boolean): TJSONObject;
     function ExecuteSaveActiveFile(const ARequest: TRadIAToolRequest): TRadIAToolResult;
+    function ExecuteSaveTaskFiles(const ARequest: TRadIAToolRequest): TRadIAToolResult;
+    function SaveTaskTarget(const AReader: IRadIAEditorMutationFacade;
+      const APersistence: IRadIAEditorPersistenceFacade; const AFileName, ARevision: string): Boolean;
+    procedure ValidateTaskSaveRevisions(const AInput: TJSONObject; const ATargets: TArray<string>;
+      const AReader: IRadIAEditorMutationFacade);
     function ValidateSaveTarget(const AArguments: string;
       const AContent: TRadIAEditorContent): TRadIAToolResult;
     function ExecuteGetEditorSelection: TRadIAToolResult;
@@ -191,6 +197,8 @@ begin
       Result := ExecuteGetEditorContent(ARequest);
     wtkSaveActiveFile:
       Result := ExecuteSaveActiveFile(ARequest);
+    wtkSaveTaskFiles:
+      Result := ExecuteSaveTaskFiles(ARequest);
     wtkGetEditorSelection:
       Result := ExecuteGetEditorSelection;
     wtkGetCursorPosition:
@@ -522,6 +530,96 @@ begin
   end;
 end;
 
+procedure TRadIAWorkspaceTool.ValidateTaskSaveRevisions(const AInput: TJSONObject;
+  const ATargets: TArray<string>; const AReader: IRadIAEditorMutationFacade);
+var
+  LRevisions: TJSONArray;
+  LIndex: Integer;
+  LContent: TRadIAEditorContent;
+begin
+  LRevisions := AInput.GetValue('expectedRevisions') as TJSONArray;
+  if not Assigned(LRevisions) or (LRevisions.Count <> Length(ATargets)) then
+    raise EArgumentException.Create('Every task file requires an expected revision.');
+  for LIndex := 0 to High(ATargets) do
+  begin
+    if not (LRevisions.Items[LIndex] is TJSONString) or (LRevisions.Items[LIndex].Value = '') then
+      raise EArgumentException.Create('Expected revisions must be non-empty strings.');
+    LContent := AReader.ReadContent(ATargets[LIndex], 1);
+    if LContent.Revision <> LRevisions.Items[LIndex].Value then
+      raise EArgumentException.Create('A task buffer revision changed before saving.');
+  end;
+end;
+
+function TRadIAWorkspaceTool.SaveTaskTarget(const AReader: IRadIAEditorMutationFacade;
+  const APersistence: IRadIAEditorPersistenceFacade; const AFileName, ARevision: string): Boolean;
+var
+  LRevisionPersistence: IRadIARevisionPersistenceFacade;
+begin
+  try
+    if Supports(FWorkspace, IRadIARevisionPersistenceFacade, LRevisionPersistence) then
+      Exit(LRevisionPersistence.SaveFileAtRevision(AFileName, ARevision));
+    Result := AReader.ReadContent(AFileName, 1).Revision = ARevision;
+    if Result then
+      Result := APersistence.SaveFile(AFileName);
+  except
+    on E: Exception do
+      Result := False;
+  end;
+end;
+
+function TRadIAWorkspaceTool.ExecuteSaveTaskFiles(const ARequest: TRadIAToolRequest): TRadIAToolResult;
+var
+  LReader: IRadIAEditorMutationFacade;
+  LPersistence: IRadIAEditorPersistenceFacade;
+  LInput: TJSONObject;
+  LOutput: TJSONObject;
+  LItems: TJSONArray;
+  LItem: TJSONObject;
+  LTargets: TArray<string>;
+  LTarget: string;
+  LSaved: Boolean;
+  LAllSaved: Boolean;
+  LRevisions: TArray<string>;
+  LRevision: TJSONValue;
+  LIndex: Integer;
+begin
+  if not Supports(FWorkspace, IRadIAEditorMutationFacade, LReader) or
+    not Supports(FWorkspace, IRadIAEditorPersistenceFacade, LPersistence) then
+    Exit(TRadIAToolResult.Failed('editor_persistence_unavailable', 'Task buffer persistence is unavailable.'));
+  LTargets := ReadBufferTargets(ARequest.ArgumentsJson);
+  LInput := TJSONObject.ParseJSONValue(ARequest.ArgumentsJson) as TJSONObject;
+  try
+    ValidateTaskSaveRevisions(LInput, LTargets, LReader);
+    LRevisions := [];
+    for LRevision in LInput.GetValue('expectedRevisions') as TJSONArray do
+      LRevisions := LRevisions + [LRevision.Value];
+  finally
+    LInput.Free;
+  end;
+  LOutput := TJSONObject.Create;
+  try
+    LItems := TJSONArray.Create;
+    LOutput.AddPair('files', LItems);
+    LAllSaved := True;
+    LIndex := 0;
+    for LTarget in LTargets do
+    begin
+      LSaved := SaveTaskTarget(LReader, LPersistence, LTarget, LRevisions[LIndex]);
+      LAllSaved := LAllSaved and LSaved;
+      LItem := TJSONObject.Create;
+      LItems.AddElement(LItem);
+      LItem.AddPair('fileName', LTarget);
+      LItem.AddPair('saved', TJSONBool.Create(LSaved));
+      LItem.AddPair('revision', LRevisions[LIndex]);
+      Inc(LIndex);
+    end;
+    LOutput.AddPair('saved', TJSONBool.Create(LAllSaved));
+    Result := TRadIAToolResult.Succeeded(LOutput.ToJSON);
+  finally
+    LOutput.Free;
+  end;
+end;
+
 function TRadIAWorkspaceTool.ExecuteGetIDEState:
   TRadIAToolResult;
 var
@@ -610,6 +708,16 @@ begin
         'SaveActiveFile',
         'Saves the active task buffer through the IDE; optional fileName and expectedRevision pin the target.',
         CSaveInputSchema,
+        trReversibleWrite
+      );
+    wtkSaveTaskFiles:
+      Result := BuildDescriptor(
+        'SaveTaskFiles',
+        'Saves up to 16 task buffers after checking every revision. Reports per-file and aggregate saved status.',
+        '{"type":"object","properties":{' +
+        '"fileNames":{"type":"array","minItems":1,"maxItems":16,"items":{"type":"string"}},' +
+        '"expectedRevisions":{"type":"array","minItems":1,"maxItems":16,"items":{"type":"string"}}},' +
+        '"required":["fileNames","expectedRevisions"],"additionalProperties":false}',
         trReversibleWrite
       );
     wtkGetEditorSelection:

@@ -166,6 +166,12 @@ type
     ContextCharacters: Integer;
     CatalogCharacters: Integer;
     PromptCharacters: Integer;
+    InstructionEnvelopeCharacters: Integer;
+    FormatRepair: Boolean;
+    PlanCharacters: Integer;
+    EvidenceCharacters: Integer;
+    RecentStepsCharacters: Integer;
+    SummaryCharacters: Integer;
     HistoryCharacters: Integer;
     HistoryMessages: Integer;
     DurationMilliseconds: Int64;
@@ -174,6 +180,17 @@ type
     Outcome: string;
     DecisionKind: string;
   end;
+
+function RadIAJsonFieldCharacters(const AObject: TJSONObject; const AName: string): Integer;
+var
+  LValue: TJSONValue;
+begin
+  LValue := AObject.GetValue(AName);
+  if Assigned(LValue) then
+    Result := Length(LValue.ToJSON)
+  else
+    Result := 0;
+end;
 
 function RadIAAgentDecisionKindName(
   const AKind: TRadIAAgentDecisionKind
@@ -213,6 +230,13 @@ begin
     LEvent.AddPair('contextCharacters', TJSONNumber.Create(AMetric.ContextCharacters));
     LEvent.AddPair('catalogCharacters', TJSONNumber.Create(AMetric.CatalogCharacters));
     LEvent.AddPair('promptCharacters', TJSONNumber.Create(AMetric.PromptCharacters));
+    LEvent.AddPair('instructionEnvelopeCharacters',
+      TJSONNumber.Create(AMetric.InstructionEnvelopeCharacters));
+    LEvent.AddPair('formatRepair', TJSONBool.Create(AMetric.FormatRepair));
+    LEvent.AddPair('planCharacters', TJSONNumber.Create(AMetric.PlanCharacters));
+    LEvent.AddPair('evidenceCharacters', TJSONNumber.Create(AMetric.EvidenceCharacters));
+    LEvent.AddPair('recentStepsCharacters', TJSONNumber.Create(AMetric.RecentStepsCharacters));
+    LEvent.AddPair('summaryCharacters', TJSONNumber.Create(AMetric.SummaryCharacters));
     LEvent.AddPair('historyCharactersSupplied', TJSONNumber.Create(AMetric.HistoryCharacters));
     LEvent.AddPair('historyMessagesSupplied', TJSONNumber.Create(AMetric.HistoryMessages));
     LEvent.AddPair('durationMilliseconds', TJSONNumber.Create(AMetric.DurationMilliseconds));
@@ -401,8 +425,10 @@ begin
     'This reads live buffers without per-file navigation. Use grouped index searches for discovery, ' +
     'not to read each already identified file separately. Honor truncated and remainingFileNames. ' +
     'Never reconstruct originalText or baseRevision from partial search snippets. ' +
-    'Before BuildProject after editor changes, navigate to each file changed by this task and call ' +
-    'SaveActiveFile with fileName and expectedRevision from the applied patch or fresh buffer. ' +
+    'Before BuildProject after editor changes, prefer SaveTaskFiles for multiple changed task files. ' +
+    'Supply fileNames and expectedRevisions arrays in matching order, using applied or fresh buffer revisions. ' +
+    'Inspect every returned file saved flag; retry only unsaved task files. This does not require navigation. ' +
+    'For one file, use SaveActiveFile with fileName and expectedRevision; navigate only if it is inactive. ' +
     'After ApplyPatch, expectedRevision is proposedRevision, never baseRevision. ' +
     'Save only task files, never unrelated dirty buffers. ' +
     'Saving is prohibited when the objective requires editor-only changes or no file modifications. ' +
@@ -445,7 +471,7 @@ begin
       Result := IsRelevantTool(AName, AObjective);
   if SameText(AName, 'BuildProject') and AContextJson.Contains('"requireBuild":false') then
     Exit(False);
-  if SameText(AName, 'SaveActiveFile') and
+  if (SameText(AName, 'SaveActiveFile') or SameText(AName, 'SaveTaskFiles')) and
     TRadIAAgentExecutionContract.IsEditorOnlyObjective(AObjective) then
     Exit(False);
 end;
@@ -531,7 +557,7 @@ begin
     'GetActiveProject', 'GetIDEState', 'ListOpenFiles', 'ReadFile',
     'SearchInFiles', 'GetCompilerMessages', 'BuildProject', 'PreparePatch',
     'ApplyPatch', 'GetEditorContent', 'GetEditorSelection', 'GetActiveUnit',
-    'NavigateToFile', 'SaveActiveFile'
+    'NavigateToFile', 'SaveActiveFile', 'SaveTaskFiles'
   ]) >= 0;
 end;
 
@@ -750,6 +776,10 @@ begin
       else
         LMetric.RunId := FRunId;
       LStepsValue := TJSONObject(LContextValue).GetValue('steps');
+      LMetric.PlanCharacters := RadIAJsonFieldCharacters(TJSONObject(LContextValue), 'plan');
+      LMetric.EvidenceCharacters := RadIAJsonFieldCharacters(TJSONObject(LContextValue), 'evidenceMemory');
+      LMetric.RecentStepsCharacters := RadIAJsonFieldCharacters(TJSONObject(LContextValue), 'steps');
+      LMetric.SummaryCharacters := RadIAJsonFieldCharacters(TJSONObject(LContextValue), 'periodicSummary');
       LPlanApproved := TJSONObject(LContextValue).GetValue<Boolean>(
         'planApproved', False
       );
@@ -773,6 +803,8 @@ begin
   LMetric.CatalogCharacters := Length(LCatalog);
   LPrompt := RepairPrompt(LPrompt, ARepairFormat);
   LMetric.PromptCharacters := Length(LPrompt);
+  LMetric.InstructionEnvelopeCharacters := Length(LPrompt) - Length(AContextJson) - Length(LCatalog);
+  LMetric.FormatRepair := ARepairFormat;
   LWatch := TStopwatch.StartNew;
   LState := TRadIAAgentProviderWaitState.Create;
   TMonitor.Enter(Self);

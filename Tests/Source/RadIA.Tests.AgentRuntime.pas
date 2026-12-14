@@ -267,6 +267,7 @@ type
     [Test]
     procedure TestRealEditorToolsRemainAvailableWithPinnedSave;
     [TestCase('Save', 'SaveActiveFile')]
+    [TestCase('BatchSave', 'SaveTaskFiles')]
     [TestCase('Build', 'BuildProject')]
     procedure TestEditorOnlyObjectiveRejectsSaveBeforeExecution(const AToolName: string);
     [TestCase('SameSource', 'False')]
@@ -276,6 +277,8 @@ type
     procedure TestSaveInvalidatesReusableDiskReads;
     [Test]
     procedure TestDiskBuildWaitsForTaskPersistence;
+    [Test]
+    procedure TestBatchPartialSaveKeepsBuildBlocked;
     [Test]
     procedure TestCompactionPreservesPinnedPersistenceMetadata;
     [Test]
@@ -1648,6 +1651,50 @@ begin
   end;
 end;
 
+procedure TTestRadIAAgentRuntime.TestBatchPartialSaveKeepsBuildBlocked;
+var
+  LExecutorObject: TRadIAMockAgentToolExecutor;
+  LExecutor: IRadIAToolExecutor;
+  LProvider: IRadIAAgentDecisionProvider;
+  LRuntime: TRadIAAgentRuntime;
+begin
+  LExecutorObject := TRadIAMockAgentToolExecutor.Create(TRadIAToolResult.Succeeded('{}'));
+  LExecutor := LExecutorObject;
+  LExecutorObject.OnExecute := procedure
+    begin
+      case LExecutorObject.CallCount of
+        1: LExecutorObject.ToolResult := TRadIAToolResult.Succeeded(
+          '{"targetFile":"First.pas","proposedRevision":"first"}');
+        2: LExecutorObject.ToolResult := TRadIAToolResult.Succeeded(
+          '{"targetFile":"Second.pas","proposedRevision":"second"}');
+        3: LExecutorObject.ToolResult := TRadIAToolResult.Succeeded(
+          '{"saved":false,"files":[{"fileName":"First.pas","saved":true},' +
+          '{"fileName":"Second.pas","saved":false}]}');
+        4: LExecutorObject.ToolResult := TRadIAToolResult.Succeeded(
+          '{"saved":true,"files":[{"fileName":"Second.pas","saved":true}]}');
+        5: LExecutorObject.ToolResult := TRadIAToolResult.Succeeded('{"status":"succeeded"}');
+      end;
+    end;
+  LProvider := TRadIAMockAgentDecisionProvider.Create([
+    TRadIAAgentDecision.Plan('Correct both.', '[{"title":"Correct and build"}]'),
+    TRadIAAgentDecision.CallTool('ApplyPatch', '{"previewId":"first"}'),
+    TRadIAAgentDecision.CallTool('ApplyPatch', '{"previewId":"second"}'),
+    TRadIAAgentDecision.CallTool('SaveTaskFiles', '{}'),
+    TRadIAAgentDecision.CallTool('BuildProject', '{}'),
+    TRadIAAgentDecision.CallTool('SaveTaskFiles', '{"retry":"Second.pas"}'),
+    TRadIAAgentDecision.CallTool('BuildProject', '{}'),
+    TRadIAAgentDecision.Complete('Validated both.')]);
+  LRuntime := NewRuntime(LExecutor, LProvider, TRadIAMemoryAgentCheckpointStore.Create);
+  try
+    LRuntime.Start('Correct and build both units.', 'batch-persistence', 'project', TRadIAAgentLimits.Default);
+    Assert.AreEqual(asCompleted, LRuntime.Resume('batch-persistence').Status);
+    Assert.AreEqual(5, LExecutorObject.CallCount);
+    Assert.Contains(LRuntime.SnapshotJson, 'unsaved_task_buffers');
+  finally
+    LRuntime.Free;
+  end;
+end;
+
 procedure TTestRadIAAgentRuntime.TestCompactionPreservesPinnedPersistenceMetadata;
 var
   LRoot: string;
@@ -1659,6 +1706,7 @@ begin
   LRoot := TPath.Combine(TPath.GetTempPath, 'RadIA-CriticalMetadata-' + TGUID.NewGuid.ToString);
   LExecutor := TRadIAMockAgentToolExecutor.Create(TRadIAToolResult.Succeeded(
     '{"targetFile":"Unit.pas","proposedRevision":"changed-revision","previewId":"reviewed",' +
+    '"files":[{"fileName":"Other.pas","revision":"batch-revision","saved":false}],' +
     '"proposedContent":"' + StringOfChar('x', 50000) + '"}'));
   LProviderObject := TRadIAMockAgentDecisionProvider.Create([
     TRadIAAgentDecision.Plan('Edit.', '[{"title":"Edit"}]'),
@@ -1672,6 +1720,8 @@ begin
     LRuntime.Start('Edit in memory only.', 'critical-metadata', 'project', TRadIAAgentLimits.Default);
     Assert.AreEqual(asCompleted, LRuntime.Resume('critical-metadata').Status);
     Assert.Contains(LProviderObject.ContextJson, 'changed-revision');
+    Assert.Contains(LProviderObject.ContextJson, 'batch-revision');
+    Assert.Contains(LProviderObject.ContextJson, 'Other.pas');
     Assert.Contains(LProviderObject.ContextJson, 'Unit.pas');
     Assert.IsTrue(Length(LProviderObject.ContextJson) < 50000);
   finally
@@ -1830,7 +1880,8 @@ begin
     );
 
     LProvider.NextDecision(
-      '{"sessionId":"safe-run","objective":"SECRET_OBJECTIVE","steps":[]}'
+      '{"sessionId":"safe-run","objective":"SECRET_OBJECTIVE","steps":[],' +
+      '"plan":["SECRET_PLAN"],"evidenceMemory":[],"periodicSummary":"SECRET_SUMMARY"}'
     );
 
     Assert.AreEqual<Integer>(1, LLoggerObject.Entries.Count);
@@ -1838,6 +1889,14 @@ begin
     Assert.Contains(LLoggerObject.Entries[0], '"promptTokens":12');
     Assert.Contains(LLoggerObject.Entries[0], '"completionTokens":3');
     Assert.Contains(LLoggerObject.Entries[0], '"catalogCharacters":');
+    Assert.Contains(LLoggerObject.Entries[0], '"instructionEnvelopeCharacters":');
+    Assert.Contains(LLoggerObject.Entries[0], '"formatRepair":false');
+    Assert.Contains(LLoggerObject.Entries[0], '"planCharacters":15');
+    Assert.Contains(LLoggerObject.Entries[0], '"recentStepsCharacters":2');
+    Assert.Contains(LLoggerObject.Entries[0], '"evidenceCharacters":2');
+    Assert.Contains(LLoggerObject.Entries[0], '"summaryCharacters":16');
+    Assert.DoesNotContain(LLoggerObject.Entries[0], 'SECRET_PLAN');
+    Assert.DoesNotContain(LLoggerObject.Entries[0], 'SECRET_SUMMARY');
     Assert.DoesNotContain(LLoggerObject.Entries[0], 'SECRET_OBJECTIVE');
     Assert.DoesNotContain(LLoggerObject.Entries[0], 'ReadFile');
     Assert.DoesNotContain(LLoggerObject.Entries[0], 'safe-run');

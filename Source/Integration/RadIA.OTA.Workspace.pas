@@ -13,7 +13,8 @@ type
     TInterfacedObject,
     IRadIAWorkspaceFacade,
     IRadIAEditorMutationFacade,
-    IRadIAEditorPersistenceFacade
+    IRadIAEditorPersistenceFacade,
+    IRadIARevisionPersistenceFacade
   )
   private
     FIDEAdapter: IRadIAIDEAdapter;
@@ -48,6 +49,7 @@ type
       const AMaxCharacters: Integer
     ): TRadIAEditorContent;
     function SaveFile(const AFileName: string): Boolean;
+    function SaveFileAtRevision(const AFileName, AExpectedRevision: string): Boolean;
     function ReloadFile(const AFileName: string): Boolean;
   end;
 
@@ -442,6 +444,30 @@ begin
     end
   );
   Result := LResult;
+end;
+
+function TRadIAOTAWorkspaceFacade.SaveFileAtRevision(
+  const AFileName, AExpectedRevision: string): Boolean;
+var
+  LSaved: Boolean;
+begin
+  LSaved := False;
+  RunOnMainThread(
+    procedure
+    var
+      LEditor: IOTASourceEditor;
+      LContent: string;
+    begin
+      LEditor := FindSourceEditor(AFileName);
+      if not Assigned(LEditor) or (AExpectedRevision = '') then
+        Exit;
+      LContent := ReadRadIAEditReaderText(LEditor.CreateReader);
+      if THashSHA2.GetHashString(LContent) <> AExpectedRevision then
+        Exit;
+      LSaved := SaveModuleFile(AFileName);
+    end
+  );
+  Result := LSaved;
 end;
 
 function TRadIAOTAWorkspaceFacade.GetActiveProject:

@@ -1,6 +1,6 @@
 # Referência operacional das ferramentas internas
 
-Esta página explica as 213 ferramentas internas do RadIA: o que cada uma faz e em qual etapa
+Esta página explica as 214 ferramentas internas do RadIA: o que cada uma faz e em qual etapa
 ela costuma ser acionada.
 
 O [catálogo gerado](runtime_tool_catalog.pt-BR.md) continua sendo a fonte técnica dos nomes registrados.
@@ -35,6 +35,7 @@ Os grupos com `Prepare`, `Apply` e `Revert` seguem este ciclo:
 | `ListProjectUnits` | Lista as units pertencentes ao projeto ativo. | Em análises de arquitetura, busca de dependências e planejamento multi-arquivo. |
 | `GetEditorContent` | Lê o buffer ativo ou até 16 buffers nomeados do workspace sem navegação. | Antes da análise ou preparação de patch. fileNames e maxTotalCharacters opcionais agrupam leituras vivas; permite somente arquivos abertos e units do projeto ativo, com truncamento explícito. |
 | `SaveActiveFile` | Salva o buffer da tarefa pela IDE; fileName e expectedRevision opcionais fixam o alvo. | Após uma alteração aprovada que exige persistência antes do build ou teste. Rejeita outro arquivo ativo ou revisão antiga; não usar em objetivos somente em memória. |
+| `SaveTaskFiles` | Salva buffers da tarefa após conferir as revisões esperadas. | Antes do build de múltiplos arquivos. Confira os resultados individuais em caso de falha parcial. |
 | `GetEditorSelection` | Lê a seleção atual do editor. | Em ações direcionadas a um trecho, como explicar, revisar, testar ou refatorar. |
 | `GetCursorPosition` | Retorna arquivo, linha e coluna do cursor. | Para contextualizar erros, símbolos, inserções e revisões ancoradas. |
 | `GetCompilerMessages` | Coleta erros e warnings estruturados. | Depois de um build ou quando o objetivo envolve corrigir falhas de compilação. |
@@ -529,3 +530,8 @@ Por MCP, consulte primeiro `tools/list` e depois use `tools/call`. Veja
 - Build, testes, execução, Git e mutações podem exigir consentimento.
 - `Apply` e `Revert` dependem do identificador e das precondições produzidos pela etapa anterior.
 - Paths fora do workspace, conteúdo desatualizado e operações não suportadas são recusados.
+
+SaveTaskFiles grava até 16 buffers da tarefa com arrays correspondentes fileNames e expectedRevisions.
+Todas as revisões são conferidas antes da gravação. Cada item de files informa saved e revision.
+Se o indicador saved geral for falso, confira os resultados parciais antes de compilar.
+O adaptador Delphi confere a revisão e grava na thread principal, sem navegar entre editores.
