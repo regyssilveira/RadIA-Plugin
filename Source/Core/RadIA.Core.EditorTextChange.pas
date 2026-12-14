@@ -18,8 +18,8 @@ type
 implementation
 
 uses
-  System.Math,
-  System.SysUtils;
+  System.Math;
+
 
 function IsContinuation(const AValue: AnsiChar): Boolean;
 begin
