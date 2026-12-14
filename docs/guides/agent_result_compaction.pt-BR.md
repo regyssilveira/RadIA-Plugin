@@ -129,3 +129,10 @@ powershell.exe -ExecutionPolicy Bypass -File scripts\Test-RadIA.ResultCompaction
 ```
 
 Evidências históricas de viabilidade permanecem disponíveis no histórico Git e no GitHub Releases.
+
+O contexto de decisão mantém quatro etapas recentes e até 32 referências a evidências bem-sucedidas.
+Argumentos equivalentes de leitura são normalizados; ReadFile e SearchInFiles podem reutilizar evidências
+até uma mutação ou falha registrada invalidá-las. Consultas de status não contam como progresso.
+Todas as prévias de patch precisam ser aplicadas antes da conclusão. Um novo passo bem-sucedido com
+progresso reinicia a contagem de conclusões rejeitadas. A exigência de build segue o contrato de execução,
+inclusive nos fluxos em memória. A repetição manual de uma etapa continua executando a ferramenta.

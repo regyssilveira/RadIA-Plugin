@@ -1248,6 +1248,15 @@ test('planning and update documentation follow the new separation', () => {
   assert.doesNotMatch(releaseWorkflow, /Output\\Distribution\\stable\.json/u);
 });
 
+test('agent evidence reuse and completion recovery are documented in both languages', () => {
+  const english = fs.readFileSync(documentationPath('guides', 'agent_result_compaction.md'), 'utf8');
+  const portuguese = fs.readFileSync(documentationPath('guides', 'agent_result_compaction.pt-BR.md'), 'utf8');
+  assert.match(english, /32 references to successful evidence/u);
+  assert.match(portuguese, /32 referências a evidências bem-sucedidas/u);
+  assert.match(english, /every prepared patch/u);
+  assert.match(portuguese, /Todas as prévias de patch/u);
+});
+
 test('agent metrics documentation describes safe logging and unknown usage', () => {
   const source = fs.readFileSync(
     path.join(repositoryRoot, 'Source', 'Core', 'RadIA.Core.AgentProvider.pas'),

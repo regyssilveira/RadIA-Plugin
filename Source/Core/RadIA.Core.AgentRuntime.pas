@@ -374,6 +374,8 @@ type
     function BuildSnapshotJson(const ACompactResults: Boolean): string;
     function BuildDecisionContextJson: string;
     function BuildValidationJson: TJSONObject;
+    function BuildEvidenceMemory: TJSONArray;
+    function HasReusableRead(const ADecision: TRadIAAgentDecision): Boolean;
     function BuildStepsJson(
       const ACompactResults: Boolean;
       const AProfile: TRadIACompactionProfile;
@@ -495,10 +497,6 @@ type
     function IsMutationTool(const AToolName: string): Boolean;
     function HasUnappliedPreparedPatch: Boolean;
     function GetPreparedPreviewId(const AResultJson: string): string;
-    function IsPreparedPatchApplied(
-      const AArgumentsJson: string;
-      const APreviewId: string
-    ): Boolean;
     function HasSuccessfulToolStep(const AToolName: string): Boolean;
     function IsProjectCreationObjective: Boolean;
     function ProjectCreationHasRequestedTestsOrCoverage: Boolean;
@@ -583,6 +581,7 @@ uses
   System.Math,
   System.Hash,
   System.StrUtils,
+  System.Classes,
   System.SyncObjs,
   System.SysUtils,
   RadIA.Core.Logger;
@@ -1343,6 +1342,8 @@ begin
   else
     LStep.AffectedFiles := [];
   FSteps.Add(LStep);
+  if LStep.Success and IsNovelSuccessfulStep(FSteps.Count - 1) then
+    FValidationRejectionCount := 0;
   if AExecuted and not LStep.Success then
     Inc(FToolFailureCount);
   try
@@ -1599,12 +1600,102 @@ begin
   end;
 end;
 
+function CanonicalAgentJson(const AValue: TJSONValue): string;
+var
+  LKeys: TStringList;
+  LPair: TJSONPair;
+  LKey: string;
+  LIndex: Integer;
+begin
+  if not Assigned(AValue) then
+    Exit('');
+  if AValue is TJSONObject then
+  begin
+    LKeys := TStringList.Create;
+    try
+      LKeys.CaseSensitive := True;
+      for LPair in TJSONObject(AValue) do
+        LKeys.Add(LPair.JsonString.Value);
+      LKeys.Sort;
+      Result := '{';
+      for LKey in LKeys do
+        Result := Result + IntToStr(Length(LKey)) + ':' + LKey + ':' +
+          CanonicalAgentJson(TJSONObject(AValue).GetValue(LKey)) + ';';
+      Result := Result + '}';
+    finally
+      LKeys.Free;
+    end;
+    Exit;
+  end;
+  if AValue is TJSONArray then
+  begin
+    Result := '[';
+    for LIndex := 0 to TJSONArray(AValue).Count - 1 do
+      Result := Result + CanonicalAgentJson(TJSONArray(AValue)[LIndex]) + ',';
+    Exit(Result + ']');
+  end;
+  Result := AValue.ToJSON;
+end;
+
 function TRadIAAgentRuntime.BuildCallSignature(
   const ADecision: TRadIAAgentDecision
 ): string;
+var
+  LValue: TJSONValue;
 begin
-  Result := LowerCase(Trim(ADecision.ToolName)) + #10 +
-    Trim(ADecision.ArgumentsJson);
+  LValue := TJSONObject.ParseJSONValue(ADecision.ArgumentsJson);
+  try
+    Result := LowerCase(Trim(ADecision.ToolName)) + #10;
+    if Assigned(LValue) then
+      Result := Result + CanonicalAgentJson(LValue)
+    else
+      Result := Result + Trim(ADecision.ArgumentsJson);
+  finally
+    LValue.Free;
+  end;
+end;
+
+function TRadIAAgentRuntime.HasReusableRead(
+  const ADecision: TRadIAAgentDecision
+): Boolean;
+var
+  LIndex: Integer;
+  LDecision: TRadIAAgentDecision;
+begin
+  Result := False;
+  if IndexText(ADecision.ToolName, ['ReadFile', 'SearchInFiles']) < 0 then
+    Exit;
+  for LIndex := FSteps.Count - 1 downto 0 do
+  begin
+    if FSteps[LIndex].Mutation or not FSteps[LIndex].Success then
+      Exit;
+    LDecision := TRadIAAgentDecision.CallTool(
+      FSteps[LIndex].ToolName, FSteps[LIndex].ArgumentsJson);
+    if BuildCallSignature(LDecision) = BuildCallSignature(ADecision) then
+      Exit(True);
+  end;
+end;
+
+function TRadIAAgentRuntime.BuildEvidenceMemory: TJSONArray;
+var
+  LIndex: Integer;
+  LItem: TJSONObject;
+begin
+  Result := TJSONArray.Create;
+  for LIndex := Max(0, FSteps.Count - 32) to FSteps.Count - 1 do
+  begin
+    if not FSteps[LIndex].Success then
+      Continue;
+    LItem := TJSONObject.Create;
+    LItem.AddPair('tool', FSteps[LIndex].ToolName);
+    LItem.AddPair('step', TJSONNumber.Create(FSteps[LIndex].Index));
+    LItem.AddPair('artifactId', FSteps[LIndex].ResultArtifactId);
+    LItem.AddPair('fullResultAvailable',
+      TJSONBool.Create(FSteps[LIndex].ResultArtifactId <> ''));
+    LItem.AddPair('arguments', Copy(FSteps[LIndex].ArgumentsJson, 1, 256));
+    LItem.AddPair('mutation', TJSONBool.Create(FSteps[LIndex].Mutation));
+    Result.AddElement(LItem);
+  end;
 end;
 
 function TRadIAAgentRuntime.BuildDecisionContextJson: string;
@@ -1834,9 +1925,14 @@ end;
 function TRadIAAgentRuntime.BuildValidationJson: TJSONObject;
 var
   LValidation: TRadIAAgentValidationState;
+  LCompletionMessage: string;
+  LCanComplete: Boolean;
 begin
   LValidation := AnalyzeValidationState;
   Result := TJSONObject.Create;
+  LCanComplete := ValidationAllowsCompletion(LCompletionMessage);
+  Result.AddPair('canComplete', TJSONBool.Create(LCanComplete));
+  Result.AddPair('nextRequiredAction', LCompletionMessage);
   Result.AddPair(
     'mutationPending',
     TJSONBool.Create(LValidation.MutationPending)
@@ -2013,6 +2109,8 @@ begin
       )
     );
     LRoot.AddPair('validation', BuildValidationJson);
+    if FBuildingDecisionContext then
+      LRoot.AddPair('evidenceMemory', BuildEvidenceMemory);
     if FStatus in [asCompleted, asFailed, asCancelled] then
       LRoot.AddPair('finalReport', BuildFinalReportJson);
     LStepArray := BuildStepsJson(ACompactResults, LProfile, LMetrics);
@@ -2348,15 +2446,18 @@ var
   LRecoveryResult: TRadIAToolResult;
 begin
   Result := False;
+  if FReplayOfStepIndex <> 0 then
+    Exit;
   if (FLimits.MaxRepeatedCalls <= 1) or (FSteps.Count = 0) then
     Exit;
-  if not FSteps.Last.Success or
-    (BuildCallSignature(ADecision) <> FLastCallSignature) then
+  if not HasReusableRead(ADecision) and
+    (not FSteps.Last.Success or
+     (BuildCallSignature(ADecision) <> FLastCallSignature)) then
     Exit;
   LRecoveryResult := TRadIAToolResult.Failed(
     'successful_result_already_available',
-    'The identical tool call already succeeded in the preceding step. ' +
-      'Reuse that result and continue with the next unmet requirement.'
+    'An equivalent tool call already succeeded and its evidence is available. ' +
+      'Reuse that evidence and continue with the next unmet requirement.'
   );
   AddToolStep(
     ADecision,
@@ -2458,6 +2559,11 @@ var
   LBuild: TJSONObject;
   LValue: TJSONValue;
 begin
+  if IndexText(AStep.ToolName, [
+    'GetIDEState', 'GetBuildStatus', 'GetDebuggerState',
+    'GetRuntimeScenarioStatus', 'GetKnowledgeStatus'
+  ]) >= 0 then
+    Exit('');
   if SameText(AStep.ToolName, 'BuildProject') then
   begin
     LValue := TJSONObject.ParseJSONValue(AStep.ResultJson);
@@ -3056,25 +3162,31 @@ end;
 function TRadIAAgentRuntime.HasUnappliedPreparedPatch: Boolean;
 var
   LPreparePreviewId: string;
+  LPending: TList<string>;
   LStep: TRadIAAgentStep;
 begin
-  LPreparePreviewId := '';
-  for LStep in FSteps do
-  begin
-    if not LStep.Success then
-      Continue;
-    if SameText(LStep.ToolName, 'PreparePatch') then
+  LPending := TList<string>.Create;
+  try
+    for LStep in FSteps do
     begin
-      LPreparePreviewId := GetPreparedPreviewId(LStep.ResultJson);
-      Continue;
-    end;
-    if SameText(LStep.ToolName, 'ApplyPatch') and IsPreparedPatchApplied(
-      LStep.ArgumentsJson,
-      LPreparePreviewId
-    ) then
+      if not LStep.Success then
+        Continue;
       LPreparePreviewId := '';
+      if SameText(LStep.ToolName, 'PreparePatch') then
+        LPreparePreviewId := GetPreparedPreviewId(LStep.ResultJson)
+      else if SameText(LStep.ToolName, 'ApplyPatch') then
+      begin
+        LPreparePreviewId := GetPreparedPreviewId(LStep.ArgumentsJson);
+        LPending.Remove(LPreparePreviewId);
+        Continue;
+      end;
+      if (LPreparePreviewId <> '') and not LPending.Contains(LPreparePreviewId) then
+        LPending.Add(LPreparePreviewId);
+    end;
+    Result := LPending.Count > 0;
+  finally
+    LPending.Free;
   end;
-  Result := LPreparePreviewId <> '';
 end;
 
 function TRadIAAgentRuntime.GetPreparedPreviewId(
@@ -3090,29 +3202,6 @@ begin
       Result := LResult.GetValue<string>('previewId', '');
   finally
     LResult.Free;
-  end;
-end;
-
-function TRadIAAgentRuntime.IsPreparedPatchApplied(
-  const AArgumentsJson: string;
-  const APreviewId: string
-): Boolean;
-var
-  LArguments: TJSONObject;
-  LApplyPreviewId: string;
-begin
-  Result := False;
-  if APreviewId = '' then
-    Exit;
-  LArguments := TJSONObject.ParseJSONValue(AArgumentsJson) as TJSONObject;
-  try
-    if Assigned(LArguments) then
-      LApplyPreviewId := LArguments.GetValue<string>('previewId', '')
-    else
-      LApplyPreviewId := '';
-    Result := SameText(LApplyPreviewId, APreviewId);
-  finally
-    LArguments.Free;
   end;
 end;
 
@@ -3482,8 +3571,8 @@ begin
   TInterlocked.Exchange(FCancelRequested, 0);
   if FSteps.Count > 0 then
   begin
-    FLastCallSignature := LowerCase(Trim(FSteps.Last.ToolName)) + #10 +
-      Trim(FSteps.Last.ArgumentsJson);
+    FLastCallSignature := BuildCallSignature(TRadIAAgentDecision.CallTool(
+      FSteps.Last.ToolName, FSteps.Last.ArgumentsJson));
     FRepeatedCallCount := 1;
   end;
   FStatus := asRunning;

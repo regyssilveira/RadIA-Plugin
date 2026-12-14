@@ -181,6 +181,16 @@ type
     [Test]
     procedure TestPreparedPatchCannotCompleteBeforeApply;
     [Test]
+    procedure TestEquivalentReadArgumentsReuseEarlierEvidence;
+    [Test]
+    procedure TestMultiplePreparedPatchesMustAllBeApplied;
+    [Test]
+    procedure TestStatusPollingDoesNotExtendProgressWindow;
+    [Test]
+    procedure TestMutationInvalidatesReusableRead;
+    [Test]
+    procedure TestCompletionRejectionsResetAfterNewProgress;
+    [Test]
     procedure TestMutationRequiresSuccessfulBuildBeforeCompletion;
     [Test]
     procedure TestProjectCreationRejectsCompletionBeforeRequiredJourney;
@@ -1904,7 +1914,7 @@ begin
       '[{"title":"Run first tool"},{"title":"Run second tool"}]'
     ),
     TRadIAAgentDecision.CallTool('GetEditorContent', '{"step":1}'),
-    TRadIAAgentDecision.CallTool('GetIDEState', '{}'),
+    TRadIAAgentDecision.CallTool('ReadFile', '{"path":"Unit1.pas"}'),
     TRadIAAgentDecision.Complete('Finished successfully.')
   ]);
   LStore := TRadIAMemoryAgentCheckpointStore.Create;
@@ -1920,6 +1930,31 @@ begin
     LResult := LRuntime.Resume('limit-session');
     Assert.AreEqual(asCompleted, LResult.Status);
     Assert.AreEqual(2, LResult.StepCount);
+  finally
+    LRuntime.Free;
+  end;
+end;
+
+procedure TTestRadIAAgentRuntime.TestStatusPollingDoesNotExtendProgressWindow;
+var
+  LExecutor: IRadIAToolExecutor;
+  LProvider: IRadIAAgentDecisionProvider;
+  LStore: IRadIAAgentCheckpointStore;
+  LRuntime: TRadIAAgentRuntime;
+  LResult: TRadIAAgentRunResult;
+begin
+  LExecutor := TRadIAMockAgentToolExecutor.Create(TRadIAToolResult.Succeeded('{}'));
+  LProvider := TRadIAMockAgentDecisionProvider.Create([
+    TRadIAAgentDecision.Plan('Inspect.', '[{"title":"Inspect"}]'),
+    TRadIAAgentDecision.CallTool('GetIDEState', '{}'),
+    TRadIAAgentDecision.Complete('Premature.')]);
+  LStore := TRadIAMemoryAgentCheckpointStore.Create;
+  LRuntime := NewRuntime(LExecutor, LProvider, LStore);
+  try
+    LRuntime.Start('Inspect.', 'status-poll', 'project', TRadIAAgentLimits.Create(1, 3));
+    LResult := LRuntime.Resume('status-poll');
+    Assert.AreEqual(asFailed, LResult.Status);
+    Assert.Contains(LResult.Message, 'without new tool progress');
   finally
     LRuntime.Free;
   end;
@@ -2489,6 +2524,139 @@ begin
     Assert.Contains(LStoreObject.SnapshotJson, '"mutation":false');
     Assert.Contains(LStoreObject.SnapshotJson, '"risk":"readOnly"');
     Assert.Contains(LStoreObject.SnapshotJson, '"affectedFiles":[]');
+  finally
+    LRuntime.Free;
+  end;
+end;
+
+procedure TTestRadIAAgentRuntime.TestEquivalentReadArgumentsReuseEarlierEvidence;
+var
+  LExecutorObject: TRadIAMockAgentToolExecutor;
+  LExecutor: IRadIAToolExecutor;
+  LProvider: IRadIAAgentDecisionProvider;
+  LStore: IRadIAAgentCheckpointStore;
+  LRuntime: TRadIAAgentRuntime;
+  LResult: TRadIAAgentRunResult;
+begin
+  LExecutorObject := TRadIAMockAgentToolExecutor.Create(
+    TRadIAToolResult.Succeeded('{"content":"stable"}'));
+  LExecutor := LExecutorObject;
+  LProvider := TRadIAMockAgentDecisionProvider.Create([
+    TRadIAAgentDecision.Plan('Inspect.', '[{"title":"Inspect"}]'),
+    TRadIAAgentDecision.CallTool('ReadFile', '{"path":"Unit1.pas","start":1}'),
+    TRadIAAgentDecision.CallTool('GetIDEState', '{}'),
+    TRadIAAgentDecision.CallTool('ReadFile', '{"start":1, "path":"Unit1.pas"}'),
+    TRadIAAgentDecision.Complete('Done.')]);
+  LStore := TRadIAMemoryAgentCheckpointStore.Create;
+  LRuntime := NewRuntime(LExecutor, LProvider, LStore);
+  try
+    LRuntime.Start('Inspect.', 'equivalent-read', 'project', TRadIAAgentLimits.Default);
+    LResult := LRuntime.Resume('equivalent-read');
+    Assert.AreEqual(asCompleted, LResult.Status);
+    Assert.AreEqual(2, LExecutorObject.CallCount);
+  finally
+    LRuntime.Free;
+  end;
+end;
+
+procedure TTestRadIAAgentRuntime.TestCompletionRejectionsResetAfterNewProgress;
+var
+  LExecutor: IRadIAToolExecutor;
+  LProvider: IRadIAAgentDecisionProvider;
+  LStore: IRadIAAgentCheckpointStore;
+  LRuntime: TRadIAAgentRuntime;
+  LResult: TRadIAAgentRunResult;
+begin
+  LExecutor := TRadIAMockAgentToolExecutor.Create(
+    TRadIAToolResult.Succeeded('{"status":"succeeded"}'));
+  LProvider := TRadIAMockAgentDecisionProvider.Create([
+    TRadIAAgentDecision.Plan('Correct.', '[{"title":"Correct and build"}]'),
+    TRadIAAgentDecision.CallTool('ApplyPatch', '{"previewId":"one"}'),
+    TRadIAAgentDecision.Complete('Not yet.'),
+    TRadIAAgentDecision.CallTool('ApplyPatch', '{"previewId":"two"}'),
+    TRadIAAgentDecision.Complete('Not yet.'),
+    TRadIAAgentDecision.CallTool('ApplyPatch', '{"previewId":"three"}'),
+    TRadIAAgentDecision.Complete('Not yet.'),
+    TRadIAAgentDecision.CallTool('BuildProject', '{}'),
+    TRadIAAgentDecision.Complete('Validated.')]);
+  LStore := TRadIAMemoryAgentCheckpointStore.Create;
+  LRuntime := NewRuntime(LExecutor, LProvider, LStore);
+  try
+    LRuntime.Start('Correct.', 'completion-progress', 'project', TRadIAAgentLimits.Default);
+    LResult := LRuntime.Resume('completion-progress');
+    Assert.AreEqual(asCompleted, LResult.Status);
+    Assert.AreEqual('Validated.', LResult.Message);
+  finally
+    LRuntime.Free;
+  end;
+end;
+
+procedure TTestRadIAAgentRuntime.TestMutationInvalidatesReusableRead;
+var
+  LExecutorObject: TRadIAMockAgentToolExecutor;
+  LExecutor: IRadIAToolExecutor;
+  LProvider: IRadIAAgentDecisionProvider;
+  LStore: IRadIAAgentCheckpointStore;
+  LRuntime: TRadIAAgentRuntime;
+  LResult: TRadIAAgentRunResult;
+begin
+  LExecutorObject := TRadIAMockAgentToolExecutor.Create(
+    TRadIAToolResult.Succeeded('{"content":"changed"}'));
+  LExecutor := LExecutorObject;
+  LProvider := TRadIAMockAgentDecisionProvider.Create([
+    TRadIAAgentDecision.Plan('Update.', '[{"title":"Update"}]'),
+    TRadIAAgentDecision.CallTool('ReadFile', '{"path":"Unit1.pas"}'),
+    TRadIAAgentDecision.CallTool('ApplyPatch', '{"previewId":"reviewed"}'),
+    TRadIAAgentDecision.CallTool('ReadFile', '{"path":"Unit1.pas"}'),
+    TRadIAAgentDecision.Complete('Updated.')]);
+  LStore := TRadIAMemoryAgentCheckpointStore.Create;
+  LRuntime := NewRuntime(LExecutor, LProvider, LStore);
+  try
+    LRuntime.Start('Update.', 'read-after-write', 'project', TRadIAAgentLimits.Default,
+      TRadIAAgentExecutionContract.Create(32, 20, 5, False, False, 'Update in memory.'));
+    LResult := LRuntime.Resume('read-after-write');
+    Assert.AreEqual(asCompleted, LResult.Status);
+    Assert.AreEqual(3, LExecutorObject.CallCount);
+  finally
+    LRuntime.Free;
+  end;
+end;
+
+procedure TTestRadIAAgentRuntime.TestMultiplePreparedPatchesMustAllBeApplied;
+var
+  LExecutorObject: TRadIAMockAgentToolExecutor;
+  LExecutor: IRadIAToolExecutor;
+  LProvider: IRadIAAgentDecisionProvider;
+  LStore: IRadIAAgentCheckpointStore;
+  LRuntime: TRadIAAgentRuntime;
+  LResult: TRadIAAgentRunResult;
+begin
+  LExecutorObject := TRadIAMockAgentToolExecutor.Create(
+    TRadIAToolResult.Succeeded('{"previewId":"first"}'));
+  LExecutorObject.OnExecute :=
+    procedure
+    begin
+      if LExecutorObject.CallCount = 2 then
+        LExecutorObject.ToolResult := TRadIAToolResult.Succeeded('{"previewId":"second"}');
+    end;
+  LExecutor := LExecutorObject;
+  LProvider := TRadIAMockAgentDecisionProvider.Create([
+    TRadIAAgentDecision.Plan('Apply both.', '[{"title":"Apply both"}]'),
+    TRadIAAgentDecision.CallTool('PreparePatch', '{"targetFile":"A.pas"}'),
+    TRadIAAgentDecision.CallTool('PreparePatch', '{"targetFile":"B.pas"}'),
+    TRadIAAgentDecision.CallTool('ApplyPatch', '{"previewId":"second"}'),
+    TRadIAAgentDecision.Complete('Premature.'),
+    TRadIAAgentDecision.CallTool('ApplyPatch', '{"previewId":"first"}'),
+    TRadIAAgentDecision.Complete('Both applied.')]);
+  LStore := TRadIAMemoryAgentCheckpointStore.Create;
+  LRuntime := NewRuntime(LExecutor, LProvider, LStore);
+  try
+    LRuntime.Start('Apply both.', 'multiple-preview', 'project', TRadIAAgentLimits.Default,
+      TRadIAAgentExecutionContract.Create(32, 20, 5, False, False, 'Apply both patches.'));
+    LResult := LRuntime.Resume('multiple-preview');
+    Assert.AreEqual(asCompleted, LResult.Status);
+    Assert.AreEqual('Both applied.', LResult.Message);
+    Assert.AreEqual(4, LExecutorObject.CallCount);
   finally
     LRuntime.Free;
   end;

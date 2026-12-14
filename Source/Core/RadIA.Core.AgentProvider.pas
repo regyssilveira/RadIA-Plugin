@@ -361,8 +361,9 @@ begin
     '{"kind":"fail","message":"reason"}. ' +
     'Prefer read-only inspection before mutation. Mutating and execution tools ' +
     'remain subject to RadIA consent and audit policies. After any source, ' +
-    'project, or Designer mutation, inspect structured diagnostics and run ' +
-    'BuildProject. For a mutation that requires build, never complete while ' +
+    'project, or Designer mutation, inspect the applicable structured diagnostics. ' +
+    'Run BuildProject only when CURRENT_STATE.executionContract.requireBuild is true. ' +
+    'For a mutation that requires build, never complete while ' +
     'CURRENT_STATE.validation.buildPassed is false. Read-only objectives do ' +
     'not require BuildProject. Call StartDebugging or runtime scenario tools ' +
     'only when the ' +
@@ -382,9 +383,12 @@ begin
     'complete. Do not request that artifact range again; continue with the ' +
     'next functional validation step. Each tool call must answer an unmet ' +
     'requirement or required validation gate. Reuse successful evidence in ' +
-    'CURRENT_STATE; do not repeat read-only inspection unless state changed ' +
+    'CURRENT_STATE, including evidenceMemory; recover an older artifact only when needed. ' +
+    'Do not repeat read-only inspection unless state changed ' +
     'or the earlier result was incomplete. When the objective and required ' +
-    'gates are satisfied, return complete without optional tool calls.';
+    'gates are satisfied, return complete without optional tool calls. ' +
+    'When validation.canComplete is false, follow validation.nextRequiredAction. ' +
+    'When writes are requested only in editor memory, do not save files merely to validate them.';
   if not APlanApproved then
     Result := Result +
       'Before the first tool call, return a concise, objective-specific plan for approval. ' +
@@ -521,42 +525,42 @@ begin
   if IsCoreAgentTool(AName) then
     Exit(True);
   LName := LowerCase(AName);
-  if MatchesToolFamily(AContext, LName, ['test'], ['test']) then
+  if MatchesToolFamily(AContext, LName, ['test', 'teste'], ['test']) then
     Exit(True);
-  if MatchesToolFamily(AContext, LName, ['coverage'], ['coverage']) then
+  if MatchesToolFamily(AContext, LName, ['coverage', 'cobertura'], ['coverage']) then
     Exit(True);
   if MatchesToolFamily(
     AContext,
     LName,
-    ['debug', 'runtime'],
+    ['debug', 'runtime', 'depur', 'executar'],
     ['debug', 'runtime']
   ) then
     Exit(True);
   if MatchesToolFamily(
     AContext,
     LName,
-    ['form', 'dfm', 'designer'],
+    ['form', 'dfm', 'designer', 'tela', 'componente'],
     ['form', 'designer', 'component']
   ) then
     Exit(True);
   if MatchesToolFamily(
     AContext,
     LName,
-    ['project', 'package'],
+    ['project', 'package', 'projeto', 'pacote'],
     ['project', 'package']
   ) then
     Exit(True);
   if MatchesToolFamily(
     AContext,
     LName,
-    ['knowledge', 'document'],
+    ['knowledge', 'document', 'conhecimento'],
     ['knowledge', 'document']
   ) then
     Exit(True);
   if MatchesToolFamily(
     AContext,
     LName,
-    ['terminal', 'command'],
+    ['terminal', 'command', 'comando'],
     ['terminal', 'command']
   ) then
     Exit(True);
@@ -565,7 +569,7 @@ begin
   Result := MatchesToolFamily(
     AContext,
     LName,
-    ['install', 'dependency'],
+    ['install', 'dependency', 'instal', 'dependencia', 'dependência'],
     ['install', 'dependenc']
   );
 end;

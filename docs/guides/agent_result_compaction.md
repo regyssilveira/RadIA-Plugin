@@ -128,3 +128,10 @@ powershell.exe -ExecutionPolicy Bypass -File scripts\Test-RadIA.ResultCompaction
 ```
 
 Historical viability evidence remains available through Git history and GitHub Releases.
+
+The decision context retains four recent steps and up to 32 references to successful evidence.
+Equivalent read arguments are normalized; ReadFile and SearchInFiles can reuse earlier evidence until
+a recorded mutation or failure invalidates it. Status polling does not count as progress. Completion
+requires every prepared patch to be applied; a new successful progress step resets consecutive
+completion rejections. Build requirements follow the execution contract, including in-memory workflows.
+Manual step replay continues to execute the tool.

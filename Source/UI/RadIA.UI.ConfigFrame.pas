@@ -1435,7 +1435,8 @@ begin
   );
   SetControlsHint(
     [FEdtMaximumDecisionContext],
-    'Set the maximum decision-context size from 16000 to 1000000 characters.'
+    'Set the maximum decision-context size from 16000 to 1000000 characters. ' +
+    'The agent keeps four recent steps and bounded references to earlier successful evidence.'
   );
   SetControlsHint(
     [FCmbAgentExecutor],
