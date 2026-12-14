@@ -167,3 +167,12 @@ Missing metrics remain unavailable. Context subsections must not be added to the
 
 Small per-file persistence results are retained in RTK critical metadata, including failed saves.
 The existing 1,024-character per-field cap applies. Larger results remain available through artifact recovery.
+
+The default real-model matrix now has eight scenarios. It additionally checks local variable declarations,
+Unicode marker and UTF-8 BOM preservation, and a stable public interface constant. Two repetitions across
+two models and two revisions produce 64 trials and up to 32 verified pairs. A pilot can select tasks with
+--tasks=2. These console fixtures do not certify inherited forms or third-party visual components.
+
+Run node scripts/Invoke-RadIA.RealModelBenchmark.mjs --validate-fixtures to compile all eight initial
+fixtures without opening Delphi or calling models. Seven must compile. The compiler-error fixture must
+fail specifically for MissingBenchmarkValue. The probe also checks that every scenario uses the same program.

@@ -171,3 +171,12 @@ Métricas ausentes ficam indisponíveis. As subseções não devem ser somadas a
 
 Resultados pequenos de persistência por arquivo são preservados pelo RTK, incluindo gravações que falharam.
 Aplica-se o limite existente de 1.024 caracteres por campo. Resultados maiores usam recuperação por artefato.
+
+A matriz padrão agora tem oito cenários. Os adicionais conferem declarações de variáveis locais,
+preservação de marcador Unicode e BOM UTF-8 e uma constante pública da interface. Duas repetições com
+dois modelos e duas revisões produzem 64 execuções e até 32 pares verificados. O piloto permite selecionar
+cenários com --tasks=2. Esses projetos de console não certificam forms herdados ou componentes de terceiros.
+
+Execute node scripts/Invoke-RadIA.RealModelBenchmark.mjs --validate-fixtures para compilar os oito projetos
+iniciais sem abrir o Delphi nem chamar modelos. Sete devem compilar. O cenário compiler-error deve falhar
+por MissingBenchmarkValue. O teste também confere que todos os cenários usam o mesmo programa.

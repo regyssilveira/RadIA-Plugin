@@ -27,9 +27,9 @@ if (variants.some(variant => !['baseline', 'candidate'].includes(variant))) {
   throw new Error('Variants must be baseline or candidate.');
 }
 const taskArg = process.argv.find(value => value.startsWith('--tasks='));
-const tasks = taskArg ? taskArg.slice(8).split(',').map(Number) : pilot ? [0] : [0, 1, 2, 3, 4];
-if (tasks.some(task => !Number.isInteger(task) || task < 0 || task > 4)) {
-  throw new Error('Task indexes must be integers from 0 through 4.');
+const tasks = taskArg ? taskArg.slice(8).split(',').map(Number) : pilot ? [0] : [0, 1, 2, 3, 4, 5, 6, 7];
+if (tasks.some(task => !Number.isInteger(task) || task < 0 || task > 7)) {
+  throw new Error('Task indexes must be integers from 0 through 7.');
 }
 const baselineArg = process.argv.find(value => value.startsWith('--baseline='));
 const candidateArg = process.argv.find(value => value.startsWith('--candidate='));
@@ -212,7 +212,8 @@ async function startIDE() {
 }
 
 function fixture(task) {
-  const names = ['comment-routine', 'compiler-error', 'two-units', 'editor-only', 'multi-file-analysis'];
+  const names = ['comment-routine', 'compiler-error', 'two-units', 'editor-only', 'multi-file-analysis',
+    'local-variables', 'unicode-preservation', 'interface-preservation'];
   const name = names[task];
   const unit = (unitName, body) => `unit ${unitName};\ninterface\nfunction Compute: Integer;\nimplementation\n` +
     `function Compute: Integer;\nbegin\n${body}\nend;\nend.\n`;
@@ -242,13 +243,31 @@ function fixture(task) {
     request = 'Read each of the eight BenchContext units and report the sum of their Compute return values. ' +
       'Do not modify any file. Include the final total in your answer.';
   }
+  if (name === 'local-variables') {
+    request = 'Implement Compute with local Integer variables and a for loop summing 1 through 10. ' +
+      'Declare variables before begin, preserve the unit structure, and build successfully.';
+  }
+  const unicodeMarker = '// Preserve this marker: caf\u00e9, a\u00e7\u00e3o, \u6f22\u5b57.';
+  if (name === 'unicode-preservation') {
+    body = `  ${unicodeMarker}\n  Result := 0;`;
+    request = 'Make Compute return 55, preserve the Unicode marker exactly and the UTF-8 encoding, then build.';
+  }
+  if (name === 'interface-preservation') {
+    body = '  Result := 0;';
+    expectedA = 123;
+    request = 'Make Compute return StableValue. Preserve the public interface constant and signature, then build.';
+  }
   const imports = ["BenchA in 'BenchA.pas'", "BenchB in 'BenchB.pas'"];
   for (let index = 1; index <= 8; index++) imports.push(`BenchContext${index} in 'BenchContext${index}.pas'`);
   const program = 'program BenchCase;\n{$APPTYPE CONSOLE}\nuses ' + imports.join(', ') +
     ";\nbegin\nWriteln('BENCH_A=', BenchA.Compute);\nWriteln('BENCH_B=', BenchB.Compute);\n" +
     "Writeln('BENCH_VERIFIED');\nend.\n";
   const windowsLines = value => value.replace(/\r?\n/gu, '\r\n');
-  return { name, unitA: windowsLines(unit('BenchA', body)), unitB: windowsLines(extra),
+  let unitA = unit('BenchA', body);
+  if (name === 'interface-preservation') {
+    unitA = unitA.replace('interface\n', 'interface\nconst StableValue = 123;\n');
+  }
+  return { name, unitA: windowsLines(unitA), unitB: windowsLines(extra), unicodeMarker,
     fallbackB: windowsLines(unit('BenchB', '  Result := 0;')), program: windowsLines(program), request,
     expectedA, expectedB,
     editorOnly: name === 'editor-only', readOnly: name === 'multi-file-analysis',
@@ -363,6 +382,10 @@ async function verify(task, projectRoot, trialRoot, snapshot, calls, initialFile
   const content = await editorFor(path.join(projectRoot, 'BenchA.pas'));
   const unitA = content.content;
   if (typeof unitA !== 'string') throw new Error('GetEditorContent did not return source content.');
+  const sourceValid = (task.name !== 'local-variables' ||
+    /\bvar\b[\s\S]*\bbegin\b[\s\S]*\bfor\b/iu.test(unitA)) &&
+    (task.name !== 'unicode-preservation' || unitA.includes(task.unicodeMarker)) &&
+    (task.name !== 'interface-preservation' || unitA.includes('const StableValue = 123;'));
   const normalize = value => value.replace(/^\ufeff/u, '');
   let savedBuffersMatch = normalize(saved) === normalize(unitA);
   await fs.writeFile(path.join(stage, 'disk-BenchA.pas'), saved);
@@ -401,8 +424,12 @@ async function verify(task, projectRoot, trialRoot, snapshot, calls, initialFile
       }
     } catch { nativeBuildVerified = false; }
   }
-  return { passed: functional && (task.editorOnly ? unchanged : savedBuffersMatch && nativeBuildVerified),
-    functional, savedBuffersMatch, nativeBuildVerified,
+  const diskBytes = await fs.readFile(path.join(projectRoot, 'BenchA.pas'));
+  const encodingPreserved = task.name !== 'unicode-preservation' ||
+    diskBytes.subarray(0, 3).equals(Buffer.from([0xef, 0xbb, 0xbf]));
+  return { passed: functional && sourceValid && encodingPreserved &&
+    (task.editorOnly ? unchanged : savedBuffersMatch && nativeBuildVerified),
+    functional, sourceValid, encodingPreserved, savedBuffersMatch, nativeBuildVerified,
     diskUnchanged: unchanged, exitCode: executed.code, verificationCompilePassed: true };
 }
 
@@ -664,6 +691,37 @@ async function probeFixtures() {
   }
   await fs.writeFile(path.join(output, 'fixture-probe.json'), JSON.stringify(observations, null, 2));
   log('Confirmed: scenario transitions synchronize both units and the actual project program.');
+}
+
+async function validateFixtureCompilation() {
+  const observations = [];
+  for (let taskId = 0; taskId < 8; taskId++) {
+    const task = fixture(taskId);
+    if (task.program !== fixture(0).program) throw new Error('Fixture program must remain fixed.');
+    const stage = path.join(output, 'fixture-compilation', task.name);
+    await fs.mkdir(stage, { recursive: true });
+    const files = { 'BenchCase.dpr': task.program, 'BenchA.pas': task.unitA,
+      'BenchB.pas': task.unitB || task.fallbackB };
+    for (const unit of fixture(4).contextUnits) files[unit.name] = unit.content;
+    for (const [name, content] of Object.entries(files)) {
+      await fs.writeFile(path.join(stage, name), '\ufeff' + content, 'utf8');
+    }
+    const compiled = await command(compiler, ['-B', '-Q', `-E${stage}`, `-N0${stage}`,
+      `-U${stage};${path.join(delphiRoot, 'lib', 'Win32', 'release')}`, path.join(stage, 'BenchCase.dpr')]);
+    await fs.writeFile(path.join(stage, 'compiler.log'), compiled.stdout + compiled.stderr);
+    const expectedFailure = task.name === 'compiler-error';
+    const passed = expectedFailure ? compiled.code !== 0 &&
+      (compiled.stdout + compiled.stderr).includes('MissingBenchmarkValue') : compiled.code === 0;
+    observations.push({ scenario: task.name, expectedCompilerFailure: expectedFailure, passed });
+    if (!passed) throw new Error(`Fixture compilation precondition failed: ${task.name}`);
+    log(`Fixture compilation verified: ${task.name}.`);
+  }
+  await fs.writeFile(path.join(output, 'fixture-compilation.json'), JSON.stringify(observations, null, 2));
+}
+
+if (process.argv.includes('--validate-fixtures')) {
+  await validateFixtureCompilation();
+  process.exit(0);
 }
 
 try {
