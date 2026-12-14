@@ -1758,13 +1758,17 @@ procedure AddAgentCriticalResultFields(const AEnvelope: TJSONObject; const AResu
 function TRadIAAgentRuntime.BuildEvidenceMemory: TJSONArray;
 var
   LIndex: NativeInt;
+  LFirstStep: NativeInt;
   LItem: TJSONObject;
   LCharacters: Integer;
   LItemCharacters: Integer;
 begin
   Result := TJSONArray.Create;
   LCharacters := 0;
-  for LIndex := FSteps.Count - 1 downto Max(0, FSteps.Count - 32) do
+  LFirstStep := FSteps.Count - 32;
+  if LFirstStep < 0 then
+    LFirstStep := 0;
+  for LIndex := FSteps.Count - 1 downto LFirstStep do
   begin
     if not FSteps[LIndex].Success then
       Continue;
