@@ -415,6 +415,9 @@ async function runTrial(variant, model, taskId, repetition, pairId) {
   try {
     for await (const line of reader) {
       const event = JSON.parse(line);
+      if (ide.exitCode !== null || ide.signalCode !== null) {
+        throw new Error('ide_interrupted: Delphi exited during this trial.');
+      }
       if (event.kind === 'metric') metrics.push(JSON.parse(event.payload));
       if (event.kind === 'decision') {
         if (decisions.length >= 24) throw new Error('Decision budget exhausted.');
@@ -502,6 +505,9 @@ async function runTrial(variant, model, taskId, repetition, pairId) {
   await writeReport();
   log(`${pairId} ${variant} ${result.status}; verified=${result.concluded}; ` +
     `decisions=${decisions.length}; tools=${calls.length}; tokens=${result.totalTokens}`);
+  if (ide.exitCode !== null || ide.signalCode !== null) {
+    throw new Error('ide_interrupted: Results preserved; resume after restoring Delphi.');
+  }
   for (const previewId of applied.reverse()) {
     await native('RevertPatch', { previewId });
     await native('SaveActiveFile');
