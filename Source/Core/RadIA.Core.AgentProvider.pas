@@ -453,6 +453,9 @@ begin
         LInclude := IsRelevantTool(LName, LObjective);
       if not LInclude then
         Continue;
+      if SameText(LName, 'BuildProject') and
+        AContextJson.Contains('"requireBuild":false') then
+        Continue;
       LValue := TJSONObject.ParseJSONValue(LItem.ToJSON);
       LPair := TJSONObject(LValue).RemovePair('version');
       LPair.Free;

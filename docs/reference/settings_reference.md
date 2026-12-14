@@ -99,6 +99,9 @@ also receive the language instruction while **Automatic** remains selected.
 | Agent result compaction profile | To balance savings and diagnosis | `Balanced` is the default; `Conservative` keeps a larger margin; `Off` restores complete context. It does not alter checkpoints or tool results. |
 | Maximum agent decision context characters | When the model window or journey requires a different limit | Accepts 16,000–1,000,000; default 120,000. Four recent steps and up to 32 bounded references to successful evidence are sent; omitted results remain recoverable. |
 
+For native execution with the default contract, an explicit editor-only objective such as
+"do not save to disk" disables automatic build validation. Explicit caller contracts take precedence.
+
 ## Security & Consent
 
 | Option | When to use | Effect and care |

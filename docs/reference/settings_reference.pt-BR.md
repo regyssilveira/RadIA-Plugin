@@ -154,6 +154,9 @@ versão também recebem a instrução de idioma enquanto **Automatic** estiver s
 | Agent result compaction profile | Para equilibrar economia e diagnóstico | `Balanced` é o padrão; `Conservative` preserva uma margem maior; `Off` restaura o contexto integral. Não altera checkpoints nem resultados das tools. |
 | Maximum agent decision context characters | Quando a janela do modelo ou a jornada exigir outro limite | Aceita 16.000–1.000.000; padrão 120.000. O agente envia quatro etapas recentes e até 32 referências limitadas a evidências bem-sucedidas; resultados omitidos continuam recuperáveis pelas tools de resultado. |
 
+Na execução nativa com o contrato padrão, um pedido explícito como "não grave em disco" desativa a
+validação automática por build. Contratos explícitos do chamador mantêm precedência.
+
 ## Security & Consent
 
 ### Execução de ferramentas

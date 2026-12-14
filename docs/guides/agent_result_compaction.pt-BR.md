@@ -136,3 +136,5 @@ até uma mutação ou falha registrada invalidá-las. Consultas de status não c
 Todas as prévias de patch precisam ser aplicadas antes da conclusão. Um novo passo bem-sucedido com
 progresso reinicia a contagem de conclusões rejeitadas. A exigência de build segue o contrato de execução,
 inclusive nos fluxos em memória. A repetição manual de uma etapa continua executando a ferramenta.
+Pedidos explícitos como "não grave em disco" ou "sem salvar" desativam a exigência automática de build
+no contrato padrão. Um contrato fornecido explicitamente pelo chamador mantém precedência.

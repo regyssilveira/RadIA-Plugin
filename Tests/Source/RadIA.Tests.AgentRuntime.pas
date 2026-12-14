@@ -191,6 +191,8 @@ type
     [Test]
     procedure TestCompletionRejectionsResetAfterNewProgress;
     [Test]
+    procedure TestEditorOnlyObjectiveCompletesWithoutBuild;
+    [Test]
     procedure TestMutationRequiresSuccessfulBuildBeforeCompletion;
     [Test]
     procedure TestProjectCreationRejectsCompletionBeforeRequiredJourney;
@@ -2554,6 +2556,34 @@ begin
     LResult := LRuntime.Resume('equivalent-read');
     Assert.AreEqual(asCompleted, LResult.Status);
     Assert.AreEqual(2, LExecutorObject.CallCount);
+  finally
+    LRuntime.Free;
+  end;
+end;
+
+procedure TTestRadIAAgentRuntime.TestEditorOnlyObjectiveCompletesWithoutBuild;
+var
+  LExecutor: IRadIAToolExecutor;
+  LProvider: IRadIAAgentDecisionProvider;
+  LStore: IRadIAAgentCheckpointStore;
+  LRuntime: TRadIAAgentRuntime;
+  LResult: TRadIAAgentRunResult;
+begin
+  Assert.IsTrue(TRadIAAgentExecutionContract.ForObjective('Correct and build the unit.').RequireBuild);
+  Assert.IsFalse(TRadIAAgentExecutionContract.ForObjective('Edit in memory only.').RequireBuild);
+  LExecutor := TRadIAMockAgentToolExecutor.Create(TRadIAToolResult.Succeeded('{}'));
+  LProvider := TRadIAMockAgentDecisionProvider.Create([
+    TRadIAAgentDecision.Plan('Edit.', '[{"title":"Edit in memory"}]'),
+    TRadIAAgentDecision.CallTool('ApplyPatch', '{"previewId":"reviewed"}'),
+    TRadIAAgentDecision.Complete('Applied in memory.')]);
+  LStore := TRadIAMemoryAgentCheckpointStore.Create;
+  LRuntime := NewRuntime(LExecutor, LProvider, LStore);
+  try
+    LRuntime.Start('Altere a rotina; não grave em disco ainda.', 'editor-only', 'project',
+      TRadIAAgentLimits.Default);
+    LResult := LRuntime.Resume('editor-only');
+    Assert.AreEqual(asCompleted, LResult.Status);
+    Assert.Contains(LRuntime.SnapshotJson, '"requireBuild":false');
   finally
     LRuntime.Free;
   end;

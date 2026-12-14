@@ -128,6 +128,7 @@ type
       const ACompletionCriteria: string
     );
     class function Default: TRadIAAgentExecutionContract; static;
+    class function ForObjective(const AObjective: string): TRadIAAgentExecutionContract; static;
     property MaxFiles: Integer read FMaxFiles;
     property MaxOperations: Integer read FMaxOperations;
     property SummaryEverySteps: Integer read FSummaryEverySteps;
@@ -820,7 +821,28 @@ begin
   );
 end;
 
-{ TRadIAAgentRunResult }
+class function TRadIAAgentExecutionContract.ForObjective(
+  const AObjective: string
+): TRadIAAgentExecutionContract;
+const
+  CEditorOnlyRequests: array[0..7] of string = (
+    'writeMode="editorOnly"', 'do not save to disk', 'do not save files',
+    'in memory only', 'sem salvar', 'não grave em disco', 'nao grave em disco',
+    'somente em memória'
+  );
+var
+  LRequest: string;
+begin
+  Result := Default;
+  for LRequest in CEditorOnlyRequests do
+    if ContainsText(AObjective, LRequest) then
+    begin
+      Result.FRequireBuild := False;
+      Result.FCompletionCriteria :=
+        'Apply the requested changes to editor buffers without saving files or running a build.';
+      Exit;
+    end;
+end;
 
 constructor TRadIAAgentRunResult.Create(
   const AStatus: TRadIAAgentStatus;
@@ -3702,7 +3724,7 @@ begin
     ASessionId,
     AProjectId,
     ALimits,
-    TRadIAAgentExecutionContract.Default
+    TRadIAAgentExecutionContract.ForObjective(AObjective)
   );
 end;
 

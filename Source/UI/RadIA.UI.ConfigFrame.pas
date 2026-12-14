@@ -1440,7 +1440,8 @@ begin
   );
   SetControlsHint(
     [FCmbAgentExecutor],
-    'Choose native RadIA orchestration or delegate agent objectives to the selected external CLI.'
+    'Choose native RadIA orchestration or delegate agent objectives to the selected external CLI. ' +
+    'Explicit editor-only objectives skip automatic builds in the native default contract.'
   );
   SetControlsHint(
     [FCmbCliClient],

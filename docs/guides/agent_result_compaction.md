@@ -135,3 +135,5 @@ a recorded mutation or failure invalidates it. Status polling does not count as 
 requires every prepared patch to be applied; a new successful progress step resets consecutive
 completion rejections. Build requirements follow the execution contract, including in-memory workflows.
 Manual step replay continues to execute the tool.
+Explicit editor-only requests such as "in memory only" or "do not save to disk" disable the automatic
+build requirement in the default contract. A caller-supplied contract remains authoritative.
