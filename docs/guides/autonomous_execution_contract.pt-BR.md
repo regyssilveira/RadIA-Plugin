@@ -34,6 +34,28 @@ A retomada carrega limites, critérios, gates, uso acumulado, resumo e etapas di
 Checkpoints antigos sem o novo bloco recebem o contrato padrão; valores ausentes nunca são convertidos em
 limites mais amplos.
 
+## Buffers vivos e compilação em disco
+
+Para um arquivo conhecido, o agente nativo usa `NavigateToFile` e `GetEditorContent` para ler o buffer
+e sua revisão exatos, sem indexar o projeto apenas para reconstruir o código. Após aplicar um patch
+que exige build, grava somente os arquivos da tarefa com `SaveActiveFile` antes de `BuildProject`.
+Os argumentos opcionais `fileName` e `expectedRevision` rejeitam troca do arquivo ativo ou revisão
+desatualizada antes da gravação; chamadas diretas legadas sem argumentos continuam funcionando.
+As políticas existentes de consentimento permanecem aplicáveis. Buffers alheios à tarefa não devem ser gravados.
+O runtime impede o build em disco quando um resultado nativo de `ApplyPatch` identifica um buffer
+da tarefa ainda não gravado, retornando `unsaved_task_buffers` com orientação de persistência.
+Gravar o arquivo identificado satisfaz esse requisito. Não há gravação silenciosa nem ampliação do consentimento.
+
+Objetivos explicitamente somente em memória ocultam a gravação no catálogo e rejeitam tentativas
+de salvar no runtime. O contrato padrão dispensa build em disco. Uma decisão com JSON malformado
+recebe no máximo uma solicitação de reparação do formato, usando o mesmo estado e sem repetir
+ferramentas já aplicadas. Ambas as tentativas mantêm tokens reportados e métricas de decisão.
+Erros do provedor, timeouts e cancelamentos não acionam essa reparação.
+
+Buscas que retornam as mesmas revisões e conteúdos não contam como progresso novo apenas porque
+a consulta ou o ranking mudou. Buffers são lidos novamente, sem cache cego diante de edições do usuário.
+Gravação, navegação, indexação e abertura de projeto invalidam o reaproveitamento de leituras anteriores do disco.
+
 ## Relatório final
 
 Execuções concluídas, canceladas ou com falha incluem `finalReport` no snapshot. O relatório reúne estado,

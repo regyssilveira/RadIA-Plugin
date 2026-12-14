@@ -1457,6 +1457,18 @@ test('thinking guidance discloses adapter support and conversational override', 
 });
 
 
+test('agent persistence and bounded decision repair are documented in both languages', () => {
+  for (const suffix of ['', '.pt-BR']) {
+    const content = fs.readFileSync(`docs/guides/autonomous_execution_contract${suffix}.md`, 'utf8');
+    for (const term of ['SaveActiveFile', 'GetEditorContent', 'fileName', 'expectedRevision',
+      'unsaved_task_buffers']) {
+      assert.ok(content.includes(term), `Missing ${term} in ${suffix || 'English'}`);
+    }
+    assert.match(content, /at most one|no máximo uma/u);
+    assert.match(content, /without repeating|sem repetir/u);
+  }
+});
+
 test('compact footer documentation covers default state and narrow advanced entry point', () => {
   for (const suffix of ['', '.pt-BR']) {
     for (const name of ['guides/user_guide_chat_sessions', 'reference/settings_reference']) {

@@ -53,6 +53,7 @@ type
     FCompletionTokens: Integer;
     FDecisionIndex: Integer;
     FRunId: string;
+    function RequestDecision(const AContextJson: string; const ARepairFormat: Boolean): TRadIAAgentDecision;
     function BuildDecisionPrompt(
       const AContextJson: string;
       const AToolCatalogJson: string;
@@ -389,6 +390,22 @@ begin
     'gates are satisfied, return complete without optional tool calls. ' +
     'When validation.canComplete is false, follow validation.nextRequiredAction. ' +
     'When writes are requested only in editor memory, do not save files merely to validate them.';
+  Result := Result +
+    ' For an explicit file or routine edit, use GetEditorContent for its exact ' +
+    'buffer text and revision. Do not index or search the project just to read a known editor file. ' +
+    'Navigate only if the returned fileName differs from the requested target. For read-only multi-file ' +
+    'analysis, bounded grouped index results are appropriate when the relevant files have no unsaved changes. ' +
+    'Never reconstruct originalText or baseRevision from partial search snippets. ' +
+    'Before BuildProject after editor changes, navigate to each file changed by this task and call ' +
+    'SaveActiveFile with fileName and expectedRevision from the applied patch or fresh buffer. ' +
+    'After ApplyPatch, expectedRevision is proposedRevision, never baseRevision. ' +
+    'Save only task files, never unrelated dirty buffers. ' +
+    'Saving is prohibited when the objective requires editor-only changes or no file modifications. ' +
+    'A disk build cannot validate unsaved buffer changes. If the same build error persists, compare ' +
+    'the buffer revision and persistence evidence before further searches or another patch. ' +
+    'After a successful save, build immediately without re-reading unchanged source. ' +
+    'For editor-only changes, complete after applying the requested patch; stale compiler messages ' +
+    'from earlier builds do not validate the new buffer.';
   if not APlanApproved then
     Result := Result +
       'Before the first tool call, return a concise, objective-specific plan for approval. ' +
@@ -456,6 +473,9 @@ begin
       if SameText(LName, 'BuildProject') and
         AContextJson.Contains('"requireBuild":false') then
         Continue;
+      if SameText(LName, 'SaveActiveFile') and
+        TRadIAAgentExecutionContract.IsEditorOnlyObjective(LObjective) then
+        Continue;
       LValue := TJSONObject.ParseJSONValue(LItem.ToJSON);
       LPair := TJSONObject(LValue).RemovePair('version');
       LPair.Free;
@@ -493,7 +513,8 @@ begin
   Result := IndexText(AName, [
     'GetActiveProject', 'GetIDEState', 'ListOpenFiles', 'ReadFile',
     'SearchInFiles', 'GetCompilerMessages', 'BuildProject', 'PreparePatch',
-    'ApplyPatch'
+    'ApplyPatch', 'GetEditorContent', 'GetEditorSelection', 'GetActiveUnit',
+    'NavigateToFile', 'SaveActiveFile'
   ]) >= 0;
 end;
 
@@ -663,6 +684,19 @@ end;
 function TRadIAAgentServiceDecisionProvider.NextDecision(
   const AContextJson: string
 ): TRadIAAgentDecision;
+begin
+  try
+    Result := RequestDecision(AContextJson, False);
+  except
+    on E: EConvertError do
+      Result := RequestDecision(AContextJson, True);
+  end;
+end;
+
+function TRadIAAgentServiceDecisionProvider.RequestDecision(
+  const AContextJson: string;
+  const ARepairFormat: Boolean
+): TRadIAAgentDecision;
 var
   LCatalog: string;
   LContextValue: TJSONValue;
@@ -720,6 +754,10 @@ begin
     LObjective.Contains('Create a Delphi project from the user requirements.')
   );
   LMetric.CatalogCharacters := Length(LCatalog);
+  if ARepairFormat then
+    LPrompt := LPrompt + sLineBreak +
+      'FORMAT REPAIR: the previous response was not a valid decision. Return exactly one valid JSON object. ' +
+      'Use the unchanged CURRENT_STATE; do not repeat an already applied mutation. No markdown or trailing braces.';
   LMetric.PromptCharacters := Length(LPrompt);
   LWatch := TStopwatch.StartNew;
   LState := TRadIAAgentProviderWaitState.Create;

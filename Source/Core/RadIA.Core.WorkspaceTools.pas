@@ -50,7 +50,9 @@ type
     function ExecuteGetEditorContent(
       const ARequest: TRadIAToolRequest
     ): TRadIAToolResult;
-    function ExecuteSaveActiveFile: TRadIAToolResult;
+    function ExecuteSaveActiveFile(const ARequest: TRadIAToolRequest): TRadIAToolResult;
+    function ValidateSaveTarget(const AArguments: string;
+      const AContent: TRadIAEditorContent): TRadIAToolResult;
     function ExecuteGetEditorSelection: TRadIAToolResult;
     function ExecuteGetCursorPosition: TRadIAToolResult;
     function ExecuteGetCompilerMessages(
@@ -87,6 +89,9 @@ const
   CMessagesInputSchema =
     '{"type":"object","properties":{"maxCount":{"type":"integer","minimum":1,' +
     '"maximum":1000}},"additionalProperties":false}';
+  CSaveInputSchema =
+    '{"type":"object","properties":{"fileName":{"type":"string"},' +
+    '"expectedRevision":{"type":"string"}},"additionalProperties":false}';
 
 function SeverityToString(
   const ASeverity: TRadIACompilerMessageSeverity
@@ -174,7 +179,7 @@ begin
     wtkGetEditorContent:
       Result := ExecuteGetEditorContent(ARequest);
     wtkSaveActiveFile:
-      Result := ExecuteSaveActiveFile;
+      Result := ExecuteSaveActiveFile(ARequest);
     wtkGetEditorSelection:
       Result := ExecuteGetEditorSelection;
     wtkGetCursorPosition:
@@ -333,7 +338,30 @@ begin
   end;
 end;
 
-function TRadIAWorkspaceTool.ExecuteSaveActiveFile: TRadIAToolResult;
+function TRadIAWorkspaceTool.ValidateSaveTarget(const AArguments: string;
+  const AContent: TRadIAEditorContent): TRadIAToolResult;
+var
+  LJson: TJSONObject;
+  LFileName: string;
+  LRevision: string;
+begin
+  LJson := TJSONObject.ParseJSONValue(AArguments) as TJSONObject;
+  try
+    LFileName := LJson.GetValue<string>('fileName', '');
+    LRevision := LJson.GetValue<string>('expectedRevision', '');
+    if (LFileName <> '') and not SameFileName(LFileName, AContent.FileName) then
+      Exit(TRadIAToolResult.Failed('active_file_changed',
+        'The active file differs from the requested save target. Navigate to the task file first.'));
+    if (LRevision <> '') and not SameText(LRevision, AContent.Revision) then
+      Exit(TRadIAToolResult.Failed('precondition_failed',
+        'The editor revision changed before saving. Read the current task buffer again.'));
+    Result := TRadIAToolResult.Succeeded('{}');
+  finally
+    LJson.Free;
+  end;
+end;
+
+function TRadIAWorkspaceTool.ExecuteSaveActiveFile(const ARequest: TRadIAToolRequest): TRadIAToolResult;
 var
   LContent: TRadIAEditorContent;
   LJson: TJSONObject;
@@ -350,6 +378,9 @@ begin
       'active_file_unavailable',
       'No active editor file is available to save.'
     ));
+  Result := ValidateSaveTarget(ARequest.ArgumentsJson, LContent);
+  if not Result.Success then
+    Exit;
   if not LPersistence.SaveFile(LContent.FileName) then
     Exit(TRadIAToolResult.Failed(
       'editor_save_failed',
@@ -359,6 +390,7 @@ begin
   try
     LJson.AddPair('fileName', LContent.FileName);
     LJson.AddPair('saved', TJSONBool.Create(True));
+    LJson.AddPair('revision', LContent.Revision);
     Result := TRadIAToolResult.Succeeded(LJson.ToJSON);
   finally
     LJson.Free;
@@ -451,8 +483,8 @@ begin
     wtkSaveActiveFile:
       Result := BuildDescriptor(
         'SaveActiveFile',
-        'Saves the active Delphi editor buffer through the IDE.',
-        CEmptyInputSchema,
+        'Saves the active task buffer through the IDE; optional fileName and expectedRevision pin the target.',
+        CSaveInputSchema,
         trReversibleWrite
       );
     wtkGetEditorSelection:

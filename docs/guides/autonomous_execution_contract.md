@@ -33,6 +33,29 @@ Resume loads limits, criteria, gates, accumulated usage, summary, and steps dire
 Older checkpoints without the new block receive the default contract; missing values are never converted
 into broader limits.
 
+## Live editor changes and disk builds
+
+For a known file, the native agent uses `NavigateToFile` and `GetEditorContent` to read its exact
+buffer and revision, without indexing the project just to reconstruct source. After applying a task
+patch that requires a build, it saves only the affected task files through `SaveActiveFile` before
+calling `BuildProject`. The optional `fileName` and `expectedRevision` arguments reject a changed
+active file or stale revision before saving; legacy direct calls without arguments remain supported.
+Existing consent policies still apply. Unrelated dirty buffers must not be saved.
+The runtime suppresses a disk build when a native `ApplyPatch` result identifies an unsaved task
+buffer, and returns `unsaved_task_buffers` with persistence guidance. Saving the identified file
+clears that prerequisite. It does not silently save files or broaden consent.
+
+Explicit editor-only objectives hide the save operation from the agent catalog and reject attempted
+saves in the runtime. Their default contract skips disk builds. A malformed JSON decision receives
+at most one format-repair request using the same state, without repeating already applied tools.
+Both attempts retain their reported token usage and decision metrics. Provider errors, timeouts and
+cancellations do not trigger this format repair.
+
+Repeated knowledge queries returning the same file revisions and source content no longer count as
+new progress merely because query text or ranking changed. Editor buffers are read fresh; they are
+not blindly cached across user edits. Saving, navigation, indexing and project opening invalidate
+reuse of older disk-read evidence.
+
 ## Final report
 
 Completed, cancelled, or failed runs include `finalReport` in the snapshot. The report summarizes status,

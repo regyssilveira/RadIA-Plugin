@@ -99,6 +99,8 @@ type
     FPrompt: string;
     FCancelled: Boolean;
     FUsage: TTokenUsage;
+    FRepairResponse: string;
+    FRequestCount: Integer;
   public
     constructor Create(
       const AResponse: string;
@@ -142,6 +144,8 @@ type
     property HistoryMessageCount: Integer read FHistoryMessageCount;
     property Cancelled: Boolean read FCancelled;
     property Usage: TTokenUsage read FUsage write FUsage;
+    property RepairResponse: string read FRepairResponse write FRepairResponse;
+    property RequestCount: Integer read FRequestCount;
   end;
 
   TRadIAMockAgentMetricsLogger = class(TInterfacedObject, IRadIALogger)
@@ -258,6 +262,22 @@ type
     procedure TestProviderRejectsInvalidDecision;
     [Test]
     procedure TestProviderBuildsDecisionFromService;
+    [Test]
+    procedure TestProviderRepairsFormatOnceWithoutReplayingTools;
+    [Test]
+    procedure TestRealEditorToolsRemainAvailableWithPinnedSave;
+    [TestCase('Save', 'SaveActiveFile')]
+    [TestCase('Build', 'BuildProject')]
+    procedure TestEditorOnlyObjectiveRejectsSaveBeforeExecution(const AToolName: string);
+    [TestCase('SameSource', 'False')]
+    [TestCase('ChangedRevision', 'True')]
+    procedure TestEquivalentKnowledgeQueriesDoNotRenewProgress(const AChangedRevision: Boolean);
+    [Test]
+    procedure TestSaveInvalidatesReusableDiskReads;
+    [Test]
+    procedure TestDiskBuildWaitsForTaskPersistence;
+    [Test]
+    procedure TestCompactionPreservesPinnedPersistenceMetadata;
     [Test]
     procedure TestProviderLimitsProjectCreationToolCatalog;
     [Test]
@@ -634,6 +654,9 @@ procedure TRadIAMockAgentService.SendPrompt(
 );
 begin
   FPrompt := APrompt;
+  Inc(FRequestCount);
+  if (FRequestCount = 2) and (FRepairResponse <> '') then
+    FResponse := FRepairResponse;
   FHistoryMessageCount := Length(AHistory);
   if FResponse = '__wait__' then
     Exit;
@@ -1451,6 +1474,210 @@ begin
     Assert.IsTrue(LInvalidStateRejected);
   finally
     LRuntime.Free;
+  end;
+end;
+
+procedure TTestRadIAAgentRuntime.TestProviderRepairsFormatOnceWithoutReplayingTools;
+var
+  LServiceObject: TRadIAMockAgentService;
+  LService: IRadIAService;
+  LProvider: IRadIAAgentDecisionProvider;
+  LDecision: TRadIAAgentDecision;
+begin
+  LServiceObject := TRadIAMockAgentService.Create('{"kind":"complete","message":"Done"}}');
+  LService := LServiceObject;
+  LServiceObject.RepairResponse := '{"kind":"complete","message":"Done"}';
+  LProvider := TRadIAAgentServiceDecisionProvider.Create(LService, [],
+    TRadIAAgentProviderSettings.Default('[]'));
+  LDecision := LProvider.NextDecision('{"objective":"Inspect","planApproved":true}');
+  Assert.AreEqual(adComplete, LDecision.Kind);
+  Assert.AreEqual(2, LServiceObject.RequestCount);
+  Assert.Contains(LServiceObject.Prompt, 'FORMAT REPAIR');
+  LServiceObject.RepairResponse := '';
+  LServiceObject.FResponse := '{invalid}';
+  LServiceObject.FRequestCount := 0;
+  Assert.WillRaise(procedure begin
+    LProvider.NextDecision('{"objective":"Inspect","planApproved":true}');
+  end, EConvertError);
+  Assert.AreEqual(2, LServiceObject.RequestCount);
+end;
+
+procedure TTestRadIAAgentRuntime.TestRealEditorToolsRemainAvailableWithPinnedSave;
+var
+  LServiceObject: TRadIAMockAgentService;
+  LService: IRadIAService;
+  LProvider: IRadIAAgentDecisionProvider;
+begin
+  LServiceObject := TRadIAMockAgentService.Create('{"kind":"complete","message":"Done"}');
+  LService := LServiceObject;
+  LProvider := TRadIAAgentServiceDecisionProvider.Create(LService, [],
+    TRadIAAgentProviderSettings.Default(
+      '[{"name":"GetEditorContent"},{"name":"NavigateToFile"},{"name":"SaveActiveFile"}]'));
+  LProvider.NextDecision('{"objective":"Fix and build the unit","planApproved":true}');
+  Assert.Contains(LServiceObject.Prompt, '"name":"GetEditorContent"');
+  Assert.Contains(LServiceObject.Prompt, '"name":"NavigateToFile"');
+  Assert.Contains(LServiceObject.Prompt, '"name":"SaveActiveFile"');
+  LProvider.NextDecision('{"objective":"Edit in memory only","planApproved":true}');
+  Assert.DoesNotContain(LServiceObject.Prompt, '"name":"SaveActiveFile"');
+end;
+
+procedure TTestRadIAAgentRuntime.TestEditorOnlyObjectiveRejectsSaveBeforeExecution(const AToolName: string);
+var
+  LExecutorObject: TRadIAMockAgentToolExecutor;
+  LExecutor: IRadIAToolExecutor;
+  LProvider: IRadIAAgentDecisionProvider;
+  LRuntime: TRadIAAgentRuntime;
+begin
+  LExecutorObject := TRadIAMockAgentToolExecutor.Create(TRadIAToolResult.Succeeded('{}'));
+  LExecutor := LExecutorObject;
+  LProvider := TRadIAMockAgentDecisionProvider.Create([
+    TRadIAAgentDecision.Plan('Edit.', '[{"title":"Edit"}]'),
+    TRadIAAgentDecision.CallTool(AToolName, '{}')]);
+  LRuntime := NewRuntime(LExecutor, LProvider, TRadIAMemoryAgentCheckpointStore.Create);
+  try
+    LRuntime.Start('Edit in memory only.', 'no-save', 'project', TRadIAAgentLimits.Default);
+    Assert.AreEqual(asFailed, LRuntime.Resume('no-save').Status);
+    Assert.AreEqual(0, LExecutorObject.CallCount);
+  finally
+    LRuntime.Free;
+  end;
+end;
+
+procedure TTestRadIAAgentRuntime.TestEquivalentKnowledgeQueriesDoNotRenewProgress(const AChangedRevision: Boolean);
+var
+  LExecutorObject: TRadIAMockAgentToolExecutor;
+  LExecutor: IRadIAToolExecutor;
+  LProvider: IRadIAAgentDecisionProvider;
+  LRuntime: TRadIAAgentRuntime;
+  LResult: TRadIAAgentRunResult;
+begin
+  LExecutorObject := TRadIAMockAgentToolExecutor.Create(TRadIAToolResult.Succeeded('{}'));
+  LExecutor := LExecutorObject;
+  LExecutorObject.OnExecute := procedure
+    var
+      LRevision: string;
+    begin
+      LRevision := 'one';
+      if AChangedRevision and (LExecutorObject.CallCount = 2) then
+        LRevision := 'two';
+      LExecutorObject.ToolResult := TRadIAToolResult.Succeeded(Format(
+        '{"query":"query%d","results":[{"fileName":"Unit.pas","revision":"%s",' +
+        '"score":%d,"content":"Result := 42;"}]}',
+        [LExecutorObject.CallCount, LRevision, LExecutorObject.CallCount]));
+    end;
+  LProvider := TRadIAMockAgentDecisionProvider.Create([
+    TRadIAAgentDecision.Plan('Inspect.', '[{"title":"Inspect"}]'),
+    TRadIAAgentDecision.CallTool('SearchProjectKnowledge', '{"query":"Compute"}'),
+    TRadIAAgentDecision.CallTool('SearchProjectKnowledge', '{"query":"Compute implementation"}'),
+    TRadIAAgentDecision.Complete('Done.')]);
+  LRuntime := NewRuntime(LExecutor, LProvider, TRadIAMemoryAgentCheckpointStore.Create);
+  try
+    LRuntime.Start('Inspect.', 'knowledge-progress', 'project', TRadIAAgentLimits.Create(1, 3));
+    LResult := LRuntime.Resume('knowledge-progress');
+    if AChangedRevision then
+      Assert.AreEqual(asCompleted, LResult.Status)
+    else
+    begin
+      Assert.AreEqual(asFailed, LResult.Status);
+      Assert.Contains(LResult.Message, 'without new tool progress');
+    end;
+  finally
+    LRuntime.Free;
+  end;
+end;
+
+procedure TTestRadIAAgentRuntime.TestSaveInvalidatesReusableDiskReads;
+var
+  LExecutorObject: TRadIAMockAgentToolExecutor;
+  LExecutor: IRadIAToolExecutor;
+  LProvider: IRadIAAgentDecisionProvider;
+  LRuntime: TRadIAAgentRuntime;
+begin
+  LExecutorObject := TRadIAMockAgentToolExecutor.Create(TRadIAToolResult.Succeeded('{}'));
+  LExecutor := LExecutorObject;
+  LProvider := TRadIAMockAgentDecisionProvider.Create([
+    TRadIAAgentDecision.Plan('Inspect.', '[{"title":"Inspect saved file"}]'),
+    TRadIAAgentDecision.CallTool('ReadFile', '{"path":"Unit.pas"}'),
+    TRadIAAgentDecision.CallTool('SaveActiveFile', '{}'),
+    TRadIAAgentDecision.CallTool('ReadFile', '{"path":"Unit.pas"}'),
+    TRadIAAgentDecision.Complete('Done.')]);
+  LRuntime := NewRuntime(LExecutor, LProvider, TRadIAMemoryAgentCheckpointStore.Create);
+  try
+    LRuntime.Start('Inspect.', 'save-cache', 'project', TRadIAAgentLimits.Default);
+    Assert.AreEqual(asCompleted, LRuntime.Resume('save-cache').Status);
+    Assert.AreEqual(3, LExecutorObject.CallCount);
+  finally
+    LRuntime.Free;
+  end;
+end;
+
+procedure TTestRadIAAgentRuntime.TestDiskBuildWaitsForTaskPersistence;
+var
+  LExecutorObject: TRadIAMockAgentToolExecutor;
+  LExecutor: IRadIAToolExecutor;
+  LProvider: IRadIAAgentDecisionProvider;
+  LRuntime: TRadIAAgentRuntime;
+begin
+  LExecutorObject := TRadIAMockAgentToolExecutor.Create(TRadIAToolResult.Succeeded('{}'));
+  LExecutor := LExecutorObject;
+  LExecutorObject.OnExecute := procedure
+    begin
+      case LExecutorObject.CallCount of
+        1: LExecutorObject.ToolResult := TRadIAToolResult.Succeeded(
+          '{"targetFile":"Unit.pas","proposedRevision":"changed"}');
+        2: LExecutorObject.ToolResult := TRadIAToolResult.Succeeded(
+          '{"fileName":"Unit.pas","saved":true,"revision":"changed"}');
+        3: LExecutorObject.ToolResult := TRadIAToolResult.Succeeded('{"status":"succeeded"}');
+      end;
+    end;
+  LProvider := TRadIAMockAgentDecisionProvider.Create([
+    TRadIAAgentDecision.Plan('Correct.', '[{"title":"Correct and build"}]'),
+    TRadIAAgentDecision.CallTool('ApplyPatch', '{"previewId":"reviewed"}'),
+    TRadIAAgentDecision.CallTool('BuildProject', '{}'),
+    TRadIAAgentDecision.CallTool('SaveActiveFile', '{"fileName":"Unit.pas","expectedRevision":"changed"}'),
+    TRadIAAgentDecision.CallTool('BuildProject', '{}'),
+    TRadIAAgentDecision.Complete('Validated.')]);
+  LRuntime := NewRuntime(LExecutor, LProvider, TRadIAMemoryAgentCheckpointStore.Create);
+  try
+    LRuntime.Start('Correct and build.', 'persist-before-build', 'project', TRadIAAgentLimits.Default);
+    Assert.AreEqual(asCompleted, LRuntime.Resume('persist-before-build').Status);
+    Assert.AreEqual(3, LExecutorObject.CallCount);
+    Assert.Contains(LRuntime.SnapshotJson, 'unsaved_task_buffers');
+  finally
+    LRuntime.Free;
+  end;
+end;
+
+procedure TTestRadIAAgentRuntime.TestCompactionPreservesPinnedPersistenceMetadata;
+var
+  LRoot: string;
+  LExecutor: IRadIAToolExecutor;
+  LProviderObject: TRadIAMockAgentDecisionProvider;
+  LProvider: IRadIAAgentDecisionProvider;
+  LRuntime: TRadIAAgentRuntime;
+begin
+  LRoot := TPath.Combine(TPath.GetTempPath, 'RadIA-CriticalMetadata-' + TGUID.NewGuid.ToString);
+  LExecutor := TRadIAMockAgentToolExecutor.Create(TRadIAToolResult.Succeeded(
+    '{"targetFile":"Unit.pas","proposedRevision":"changed-revision","previewId":"reviewed",' +
+    '"proposedContent":"' + StringOfChar('x', 50000) + '"}'));
+  LProviderObject := TRadIAMockAgentDecisionProvider.Create([
+    TRadIAAgentDecision.Plan('Edit.', '[{"title":"Edit"}]'),
+    TRadIAAgentDecision.CallTool('ApplyPatch', '{"previewId":"reviewed"}'),
+    TRadIAAgentDecision.Complete('Applied in memory.')]);
+  LProvider := LProviderObject;
+  LRuntime := TRadIAAgentRuntime.Create(LExecutor, LProvider,
+    TRadIAMemoryAgentCheckpointStore.Create, nil, TRadIAResultCompactor.Create,
+    TRadIAAgentFileResultStore.Create(LRoot));
+  try
+    LRuntime.Start('Edit in memory only.', 'critical-metadata', 'project', TRadIAAgentLimits.Default);
+    Assert.AreEqual(asCompleted, LRuntime.Resume('critical-metadata').Status);
+    Assert.Contains(LProviderObject.ContextJson, 'changed-revision');
+    Assert.Contains(LProviderObject.ContextJson, 'Unit.pas');
+    Assert.IsTrue(Length(LProviderObject.ContextJson) < 50000);
+  finally
+    LRuntime.Free;
+    if TDirectory.Exists(LRoot) then
+      TDirectory.Delete(LRoot, True);
   end;
 end;
 

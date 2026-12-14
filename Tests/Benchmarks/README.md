@@ -13,6 +13,11 @@ node scripts/Invoke-RadIA.RealModelBenchmark.mjs --probe-save-build
 ```
 
 The full matrix has two models, five scenarios, two repetitions and both source revisions.
+The baseline defaults to the pre-correction production revision; the candidate defaults to HEAD.
+Use `--baseline=<commit>` and `--candidate=<commit>` to record explicit comparison revisions.
+`--variants=candidate` runs a candidate-only smoke; it is not paired efficiency evidence.
+`--repetitions=3` expands the full matrix to 60 trials, allowing at least 20 common successful pairs
+when the baseline cannot complete one scenario. Do not exclude failures from completion rates.
 The order alternates between baseline-first and candidate-first. Each variant has the same
 decision limit and timeout. Model access uses the existing authenticated session and consumes
 real provider tokens. Defaults are recorded in `manifest.json`; account availability can differ.

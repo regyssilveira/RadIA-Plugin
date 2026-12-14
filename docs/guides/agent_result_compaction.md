@@ -137,3 +137,8 @@ completion rejections. Build requirements follow the execution contract, includi
 Manual step replay continues to execute the tool.
 Explicit editor-only requests such as "in memory only" or "do not save to disk" disable the automatic
 build requirement in the default contract. A caller-supplied contract remains authoritative.
+
+Budget envelopes retain bounded patch identifiers, task filenames and buffer/proposed revisions so
+the agent can save the correct reviewed buffer without fetching an entire large patch again.
+Live editor reads remain fresh. Disk-read reuse is invalidated by saving, navigation, indexing and
+project opening; knowledge-query progress ignores query/ranking changes when source evidence is unchanged.

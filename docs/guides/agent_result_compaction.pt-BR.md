@@ -138,3 +138,9 @@ progresso reinicia a contagem de conclusões rejeitadas. A exigência de build s
 inclusive nos fluxos em memória. A repetição manual de uma etapa continua executando a ferramenta.
 Pedidos explícitos como "não grave em disco" ou "sem salvar" desativam a exigência automática de build
 no contrato padrão. Um contrato fornecido explicitamente pelo chamador mantém precedência.
+
+Os envelopes de orçamento preservam identificadores de patch, arquivos da tarefa e revisões do buffer
+e da proposta, com tamanho limitado. Assim, o agente pode gravar o buffer revisado sem recuperar novamente
+um patch inteiro apenas para obter sua revisão. Leituras do editor continuam atualizadas. Gravação,
+navegação, indexação e abertura de projeto invalidam o reaproveitamento de leituras anteriores do disco;
+mudanças só na consulta ou no ranking não contam como progresso quando a evidência de código é a mesma.

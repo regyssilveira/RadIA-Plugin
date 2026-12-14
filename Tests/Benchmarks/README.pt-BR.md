@@ -13,6 +13,11 @@ node scripts/Invoke-RadIA.RealModelBenchmark.mjs --probe-save-build
 ```
 
 A matriz completa tem dois modelos, cinco cenários, duas repetições e ambas as revisões do código.
+O baseline padrão é a revisão de produção anterior à correção; o candidato padrão é HEAD.
+Use `--baseline=<commit>` e `--candidate=<commit>` para registrar revisões explícitas da comparação.
+`--variants=candidate` executa somente o smoke do candidato; ele não constitui evidência pareada de eficiência.
+`--repetitions=3` amplia a matriz completa para 60 execuções, permitindo pelo menos 20 pares bem-sucedidos
+em comum quando o baseline não conclui um cenário. Não exclua falhas das taxas de conclusão.
 A ordem alterna entre baseline primeiro e candidato primeiro. Ambas as variantes têm o mesmo
 limite de decisões e timeout. O acesso usa a sessão autenticada existente e consome tokens reais.
 Os padrões ficam registrados em `manifest.json`; a disponibilidade depende da conta.

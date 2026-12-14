@@ -56,6 +56,8 @@ type
     [Test]
     procedure TestSaveActiveFileUsesPersistence;
     [Test]
+    procedure TestSaveRejectsChangedFileOrRevision;
+    [Test]
     procedure TestGetCompilerMessagesReturnsStructuredMessages;
     [Test]
     procedure TestInvalidLimitReturnsExecutionError;
@@ -300,6 +302,20 @@ begin
   Assert.IsTrue(LResult.Success, LResult.ErrorMessage);
   Assert.Contains(LResult.ContentJson, '"saved":true');
   Assert.Contains(LResult.ContentJson, 'Sample.Unit.pas');
+end;
+
+procedure TTestRadIAWorkspaceTools.TestSaveRejectsChangedFileOrRevision;
+var
+  LResult: TRadIAToolResult;
+begin
+  LResult := ExecuteTool('SaveActiveFile', '{"fileName":"C:\\Other.pas"}');
+  Assert.IsFalse(LResult.Success);
+  Assert.AreEqual('active_file_changed', LResult.ErrorCode);
+  LResult := ExecuteTool('SaveActiveFile', '{"expectedRevision":"stale"}');
+  Assert.IsFalse(LResult.Success);
+  Assert.AreEqual('precondition_failed', LResult.ErrorCode);
+  LResult := ExecuteTool('SaveActiveFile', '{"expectedRevision":"revision-1"}');
+  Assert.IsTrue(LResult.Success, LResult.ErrorMessage);
 end;
 
 procedure TTestRadIAWorkspaceTools.TestRegistersCompleteWorkspaceSlice;

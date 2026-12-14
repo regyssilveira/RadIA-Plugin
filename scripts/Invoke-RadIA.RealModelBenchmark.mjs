@@ -15,14 +15,25 @@ const output = resumeArg ? path.resolve(resumeArg.slice(9)) :
     `${saveBuildProbe ? 'probe' : pilot ? 'pilot' : 'run'}-${stamp}`);
 const modelArg = process.argv.find(value => value.startsWith('--models='));
 const models = modelArg ? modelArg.slice(9).split(',') : ['gpt-5.6-luna', 'gpt-5.6-sol'];
-const repetitions = pilot ? 1 : 2;
+const repeatArg = process.argv.find(value => value.startsWith('--repetitions='));
+const repetitions = repeatArg ? Number(repeatArg.slice(14)) : pilot ? 1 : 2;
+if (!Number.isInteger(repetitions) || repetitions < 1 || repetitions > 5) {
+  throw new Error('Repetitions must be an integer from 1 through 5.');
+}
+const variantsArg = process.argv.find(value => value.startsWith('--variants='));
+const variants = variantsArg ? variantsArg.slice(11).split(',') : ['baseline', 'candidate'];
+if (variants.some(variant => !['baseline', 'candidate'].includes(variant))) {
+  throw new Error('Variants must be baseline or candidate.');
+}
 const taskArg = process.argv.find(value => value.startsWith('--tasks='));
 const tasks = taskArg ? taskArg.slice(8).split(',').map(Number) : pilot ? [0] : [0, 1, 2, 3, 4];
 if (tasks.some(task => !Number.isInteger(task) || task < 0 || task > 4)) {
   throw new Error('Task indexes must be integers from 0 through 4.');
 }
-const baseline = 'e39b5cfdba5d2c31479b16b9bb43e404457616e2';
-const candidate = '6507f9fccfe4bab3701101ca19b2c598ee45b4de';
+const baselineArg = process.argv.find(value => value.startsWith('--baseline='));
+const candidateArg = process.argv.find(value => value.startsWith('--candidate='));
+const baseline = baselineArg?.slice(11) ?? '6507f9fccfe4bab3701101ca19b2c598ee45b4de';
+const candidate = candidateArg?.slice(12) ?? (await command('git', ['rev-parse', 'HEAD'])).stdout.trim();
 const delphiRoot = 'C:\\Program Files (x86)\\Embarcadero\\Studio\\37.0';
 const compiler = path.join(delphiRoot, 'bin', 'dcc32.exe');
 const bridge = path.join(os.homedir(), '..', 'Public', 'Documents', 'Embarcadero', 'Studio', '37.0',
@@ -101,12 +112,18 @@ async function native(name, args = {}, method = 'tools/call', attempt = 0) {
     throw new Error(`Native MCP failed: ${name}`);
   }
   if (reply.error) throw new Error(reply.error.message);
-  if (reply.result.isError) throw new Error(reply.result.content?.[0]?.text ?? `Tool failed: ${name}`);
+  if (reply.result.isError) {
+    const error = new Error(reply.result.content?.[0]?.text ?? `Tool failed: ${name}`);
+    error.nativeCode = /^([a-z][a-z0-9_]+):/iu.exec(error.message)?.[1] ?? 'tool_execution_failed';
+    throw error;
+  }
   return reply.result.structuredContent ?? reply.result;
 }
 
 async function buildHarnesses() {
   await fs.mkdir(output, { recursive: true });
+  const sourceCheck = await command('git', ['diff', '--quiet', candidate, '--', 'Source']);
+  if (sourceCheck.code !== 0) throw new Error('Candidate Source must match the recorded commit.');
   const sources = path.join(output, 'benchmark-sources', stamp);
   await fs.mkdir(sources, { recursive: true });
   await fs.copyFile(import.meta.filename, path.join(sources, 'supervisor.mjs'));
@@ -117,7 +134,7 @@ async function buildHarnesses() {
   }
   const cli = await command(process.execPath, [executable, '--version']);
   await fs.writeFile(path.join(output, 'manifest.json'), JSON.stringify({
-    baseline, candidate, models, repetitions, tasks, pilot, saveBuildProbe, resumed: Boolean(resumeArg),
+    baseline, candidate, models, repetitions, tasks, variants, pilot, saveBuildProbe, resumed: Boolean(resumeArg),
     startedAt: new Date().toISOString(),
     cliVersion: cli.stdout.trim(), reasoningEffort: 'low', decisionLimit: 24, trialTimeoutMs: 600000,
     nativeStepWindow: 20, nativeFailureLimit: 3, nativeTokenLimit: 0,
@@ -443,7 +460,7 @@ async function runTrial(variant, model, taskId, repetition, pairId) {
           if (request.name === 'PreparePatch') modelPreviews.add(value.previewId);
           if (request.name === 'ApplyPatch') applied.push(args.previewId);
         } catch (error) {
-          child.stdin.write(JSON.stringify({ success: false, errorCode: 'benchmark_tool_error',
+          child.stdin.write(JSON.stringify({ success: false, errorCode: error.nativeCode ?? 'benchmark_tool_error',
             error: error.message }) + '\n');
           call.error = error.message;
         }
@@ -582,6 +599,7 @@ try {
     for (const model of models) for (const taskId of tasks) for (let repeat = 0; repeat < repetitions; repeat++) {
       const pairId = `${String(++pair).padStart(2, '0')}-${model}-${fixture(taskId).name}-${repeat + 1}`;
       for (const variant of pair % 2 ? ['baseline', 'candidate'] : ['candidate', 'baseline']) {
+        if (!variants.includes(variant)) continue;
         if (results.some(row => row.pairId === pairId && row.variant === variant)) continue;
         await runTrial(variant, model, taskId, repeat + 1, pairId);
       }
