@@ -768,7 +768,7 @@ async function probeDesigner() {
   await native('OpenCreatedProject', { previewId: preview.previewId });
   const formEntry = (await fs.readdir(projectRoot)).find(name => name.toLowerCase().endsWith('.dfm'));
   if (!formEntry) throw new Error('The VCL fixture did not create a form resource.');
-  await native('NavigateToFile', { fileName: path.join(projectRoot, formEntry) });
+  await native('NavigateToFile', { fileName: path.join(projectRoot, formEntry.replace(/\.dfm$/iu, '.pas')) });
   let form;
   for (let attempt = 0; attempt < 40; attempt++) {
     form = await native('GetActiveForm');
