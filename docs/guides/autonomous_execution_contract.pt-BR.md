@@ -67,3 +67,8 @@ Gravação, navegação, indexação e abertura de projeto invalidam o reaprovei
 Execuções concluídas, canceladas ou com falha incluem `finalReport` no snapshot. O relatório reúne estado,
 mensagem, etapas, operações, arquivos afetados, resultado do build, contagens DUnitX e pendências. Essa
 evidência usa apenas os resultados de tools já autorizadas e não executa validações adicionais.
+
+Para vários buffers conhecidos, o agente pode usar PrepareMultiFilePatch e ApplyMultiFilePatch, seguidos
+de SaveTaskFiles e do build exigido. Cada arquivo continua sujeito à conferência de revisão e persistência
+da tarefa. RevertMultiFilePatch bem-sucedido encerra a pendência de persistência dos arquivos revertidos.
+Tarefas somente em memória aplicam as alterações sem salvar nem compilar.

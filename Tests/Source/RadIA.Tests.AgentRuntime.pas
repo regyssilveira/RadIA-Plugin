@@ -280,6 +280,8 @@ type
     [Test]
     procedure TestBatchPartialSaveKeepsBuildBlocked;
     [Test]
+    procedure TestMultiFilePatchRequiresAllFilesSaved;
+    [Test]
     procedure TestCompactionPreservesPinnedPersistenceMetadata;
     [Test]
     procedure TestProviderLimitsProjectCreationToolCatalog;
@@ -1689,6 +1691,49 @@ begin
     LRuntime.Start('Correct and build both units.', 'batch-persistence', 'project', TRadIAAgentLimits.Default);
     Assert.AreEqual(asCompleted, LRuntime.Resume('batch-persistence').Status);
     Assert.AreEqual(5, LExecutorObject.CallCount);
+    Assert.Contains(LRuntime.SnapshotJson, 'unsaved_task_buffers');
+  finally
+    LRuntime.Free;
+  end;
+end;
+
+procedure TTestRadIAAgentRuntime.TestMultiFilePatchRequiresAllFilesSaved;
+var
+  LExecutorObject: TRadIAMockAgentToolExecutor;
+  LExecutor: IRadIAToolExecutor;
+  LProvider: IRadIAAgentDecisionProvider;
+  LRuntime: TRadIAAgentRuntime;
+begin
+  LExecutorObject := TRadIAMockAgentToolExecutor.Create(TRadIAToolResult.Succeeded('{}'));
+  LExecutor := LExecutorObject;
+  LExecutorObject.OnExecute := procedure
+    begin
+      case LExecutorObject.CallCount of
+        1: LExecutorObject.ToolResult := TRadIAToolResult.Succeeded(
+          '{"previewId":"group","state":"prepared","files":[]}');
+        2: LExecutorObject.ToolResult := TRadIAToolResult.Succeeded(
+          '{"previewId":"group","state":"applied","files":[' +
+          '{"targetFile":"First.pas","proposedRevision":"first"},' +
+          '{"targetFile":"Second.pas","proposedRevision":"second"}]}');
+        3: LExecutorObject.ToolResult := TRadIAToolResult.Succeeded(
+          '{"saved":true,"files":[{"fileName":"First.pas","saved":true},' +
+          '{"fileName":"Second.pas","saved":true}]}');
+        4: LExecutorObject.ToolResult := TRadIAToolResult.Succeeded('{"status":"succeeded"}');
+      end;
+    end;
+  LProvider := TRadIAMockAgentDecisionProvider.Create([
+    TRadIAAgentDecision.Plan('Correct both.', '[{"title":"Correct and build"}]'),
+    TRadIAAgentDecision.CallTool('PrepareMultiFilePatch', '{}'),
+    TRadIAAgentDecision.CallTool('ApplyMultiFilePatch', '{"previewId":"group"}'),
+    TRadIAAgentDecision.CallTool('BuildProject', '{}'),
+    TRadIAAgentDecision.CallTool('SaveTaskFiles', '{}'),
+    TRadIAAgentDecision.CallTool('BuildProject', '{}'),
+    TRadIAAgentDecision.Complete('Validated both.')]);
+  LRuntime := NewRuntime(LExecutor, LProvider, TRadIAMemoryAgentCheckpointStore.Create);
+  try
+    LRuntime.Start('Correct and build both units.', 'multi-file-persistence', 'project', TRadIAAgentLimits.Default);
+    Assert.AreEqual(asCompleted, LRuntime.Resume('multi-file-persistence').Status);
+    Assert.AreEqual(4, LExecutorObject.CallCount);
     Assert.Contains(LRuntime.SnapshotJson, 'unsaved_task_buffers');
   finally
     LRuntime.Free;

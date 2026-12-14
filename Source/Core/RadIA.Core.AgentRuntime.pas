@@ -498,6 +498,7 @@ type
     );
     function IsMutationTool(const AToolName: string): Boolean;
     function HasUnsavedTaskPatch: Boolean;
+    function HasUnsavedMultiFilePatch(const AIndex: Integer; const AResultJson: string): Boolean;
     function HasLaterPersistence(const AIndex: Integer; const AFileName: string): Boolean;
     function CheckSelectedTool(const AToolName: string): Boolean;
     function ExecuteSelectedTool(const ARequest: TRadIAToolRequest;
@@ -1839,14 +1840,45 @@ begin
   AStepJson.AddPair('resultCompaction', LCompactionJson);
 end;
 
+function RadIACriticalFileMetadata(const AFiles: TJSONArray): TJSONArray;
+const
+  CFields: array[0..5] of string = ('fileName', 'targetFile', 'revision',
+    'baseRevision', 'proposedRevision', 'saved');
+var
+  LFile: TJSONValue;
+  LItem: TJSONObject;
+  LValue: TJSONValue;
+  LField: string;
+begin
+  Result := TJSONArray.Create;
+  try
+    for LFile in AFiles do
+      if LFile is TJSONObject then
+      begin
+        LItem := TJSONObject.Create;
+        Result.AddElement(LItem);
+        for LField in CFields do
+        begin
+          LValue := TJSONObject(LFile).GetValue(LField);
+          if Assigned(LValue) then
+            LItem.AddPair(LField, TJSONObject.ParseJSONValue(LValue.ToJSON));
+        end;
+      end;
+  except
+    Result.Free;
+    raise;
+  end;
+end;
+
 procedure AddAgentCriticalResultFields(const AEnvelope: TJSONObject; const AResultJson: string);
 const
-  CFields: array[0..9] of string = ('previewId', 'targetFile', 'fileName', 'revision',
-    'baseRevision', 'proposedRevision', 'saved', 'status', 'truncated', 'files');
+  CFields: array[0..10] of string = ('previewId', 'targetFile', 'fileName', 'revision',
+    'baseRevision', 'proposedRevision', 'saved', 'status', 'truncated', 'files', 'state');
 var
   LRoot: TJSONValue;
   LValue: TJSONValue;
   LField: string;
+  LFiles: TJSONArray;
 begin
   LRoot := TJSONObject.ParseJSONValue(AResultJson);
   try
@@ -1855,6 +1887,22 @@ begin
     for LField in CFields do
     begin
       LValue := TJSONObject(LRoot).GetValue(LField);
+      if (LField = 'files') and (LValue is TJSONArray) then
+      begin
+        if TJSONArray(LValue).Count > 32 then
+          Continue;
+        LFiles := RadIACriticalFileMetadata(TJSONArray(LValue));
+        try
+          if Length(LFiles.ToJSON) <= 1024 then
+          begin
+            AEnvelope.AddPair(LField, LFiles);
+            LFiles := nil;
+          end;
+        finally
+          LFiles.Free;
+        end;
+        Continue;
+      end;
       if Assigned(LValue) and (Length(LValue.ToJSON) <= 1024) then
         AEnvelope.AddPair(LField, TJSONObject.ParseJSONValue(LValue.ToJSON));
     end;
@@ -3301,24 +3349,28 @@ begin
   end;
 end;
 
-function RadIABatchSavedFile(const AResultJson, AFileName: string): Boolean;
+function RadIABatchSavedFile(const AToolName, AResultJson, AFileName: string): Boolean;
 var
   LRoot: TJSONValue;
   LFiles: TJSONValue;
   LItem: TJSONValue;
+  LReverted: Boolean;
 begin
   Result := False;
   LRoot := TJSONObject.ParseJSONValue(AResultJson);
   try
     if not (LRoot is TJSONObject) then
       Exit;
+    LReverted := SameText(AToolName, 'RevertMultiFilePatch') and
+      (TJSONObject(LRoot).GetValue<string>('state', '') = 'reverted');
     LFiles := TJSONObject(LRoot).GetValue('files');
     if not (LFiles is TJSONArray) then
       Exit;
     for LItem in TJSONArray(LFiles) do
       if (LItem is TJSONObject) and
-        TJSONObject(LItem).GetValue<Boolean>('saved', False) and
-        SameFileName(TJSONObject(LItem).GetValue<string>('fileName', ''), AFileName) then
+        TJSONObject(LItem).GetValue<Boolean>('saved', LReverted) and
+        SameFileName(TJSONObject(LItem).GetValue<string>('fileName',
+          TJSONObject(LItem).GetValue<string>('targetFile', '')), AFileName) then
         Exit(True);
   finally
     LRoot.Free;
@@ -3333,8 +3385,8 @@ begin
   for LIndex := AIndex + 1 to FSteps.Count - 1 do
   begin
     LStep := FSteps[LIndex];
-    if LStep.Success and SameText(LStep.ToolName, 'SaveTaskFiles') and
-      RadIABatchSavedFile(LStep.ResultJson, AFileName) then
+    if LStep.Success and (IndexText(LStep.ToolName, ['SaveTaskFiles', 'RevertMultiFilePatch']) >= 0) and
+      RadIABatchSavedFile(LStep.ToolName, LStep.ResultJson, AFileName) then
       Exit(True);
     if LStep.Success and (IndexText(LStep.ToolName, ['SaveActiveFile', 'ApplyPatch']) >= 0) and
       SameFileName(AgentStepFileName(LStep.ToolName, LStep.ResultJson), AFileName) then
@@ -3343,18 +3395,51 @@ begin
   Result := False;
 end;
 
+function TRadIAAgentRuntime.HasUnsavedMultiFilePatch(const AIndex: Integer;
+  const AResultJson: string): Boolean;
+var
+  LRoot: TJSONValue;
+  LFiles: TJSONValue;
+  LFile: TJSONValue;
+  LName: string;
+begin
+  Result := False;
+  LRoot := TJSONObject.ParseJSONValue(AResultJson);
+  try
+    if not (LRoot is TJSONObject) then
+      Exit;
+    LFiles := TJSONObject(LRoot).GetValue('files');
+    if not (LFiles is TJSONArray) then
+      Exit;
+    for LFile in TJSONArray(LFiles) do
+      if LFile is TJSONObject then
+      begin
+        LName := TJSONObject(LFile).GetValue<string>('targetFile', '');
+        if (LName <> '') and not HasLaterPersistence(AIndex, LName) then
+          Exit(True);
+      end;
+  finally
+    LRoot.Free;
+  end;
+end;
+
 function TRadIAAgentRuntime.HasUnsavedTaskPatch: Boolean;
 var
   LIndex: Integer;
   LFileName: string;
 begin
   for LIndex := 0 to FSteps.Count - 1 do
+  begin
+    if FSteps[LIndex].Success and SameText(FSteps[LIndex].ToolName, 'ApplyMultiFilePatch') and
+      HasUnsavedMultiFilePatch(LIndex, FSteps[LIndex].ResultJson) then
+      Exit(True);
     if FSteps[LIndex].Success and SameText(FSteps[LIndex].ToolName, 'ApplyPatch') then
     begin
       LFileName := AgentStepFileName(FSteps[LIndex].ToolName, FSteps[LIndex].ResultJson);
       if (LFileName <> '') and not HasLaterPersistence(LIndex, LFileName) then
         Exit(True);
     end;
+  end;
   Result := False;
 end;
 
@@ -3405,9 +3490,9 @@ begin
       if not LStep.Success then
         Continue;
       LPreparePreviewId := '';
-      if SameText(LStep.ToolName, 'PreparePatch') then
+      if (IndexText(LStep.ToolName, ['PreparePatch', 'PrepareMultiFilePatch']) >= 0) then
         LPreparePreviewId := GetPreparedPreviewId(LStep.ResultJson)
-      else if SameText(LStep.ToolName, 'ApplyPatch') then
+      else if (IndexText(LStep.ToolName, ['ApplyPatch', 'ApplyMultiFilePatch']) >= 0) then
       begin
         LPreparePreviewId := GetPreparedPreviewId(LStep.ArgumentsJson);
         LPending.Remove(LPreparePreviewId);

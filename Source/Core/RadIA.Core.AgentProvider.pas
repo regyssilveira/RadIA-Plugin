@@ -425,6 +425,9 @@ begin
     'This reads live buffers without per-file navigation. Use grouped index searches for discovery, ' +
     'not to read each already identified file separately. Honor truncated and remainingFileNames. ' +
     'Never reconstruct originalText or baseRevision from partial search snippets. ' +
+    'For edits to multiple known files, prefer PrepareMultiFilePatch with files containing targetFile, ' +
+    'baseRevision and the complete proposedContent, then ApplyMultiFilePatch using its previewId. ' +
+    'Use the per-file proposedRevision values from the applied transaction for SaveTaskFiles. ' +
     'Before BuildProject after editor changes, prefer SaveTaskFiles for multiple changed task files. ' +
     'Supply fileNames and expectedRevisions arrays in matching order, using applied or fresh buffer revisions. ' +
     'Inspect every returned file saved flag; retry only unsaved task files. This does not require navigation. ' +
@@ -557,7 +560,8 @@ begin
     'GetActiveProject', 'GetIDEState', 'ListOpenFiles', 'ReadFile',
     'SearchInFiles', 'GetCompilerMessages', 'BuildProject', 'PreparePatch',
     'ApplyPatch', 'GetEditorContent', 'GetEditorSelection', 'GetActiveUnit',
-    'NavigateToFile', 'SaveActiveFile', 'SaveTaskFiles'
+    'NavigateToFile', 'SaveActiveFile', 'SaveTaskFiles',
+    'PrepareMultiFilePatch', 'ApplyMultiFilePatch', 'RevertMultiFilePatch'
   ]) >= 0;
 end;
 

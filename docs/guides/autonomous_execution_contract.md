@@ -67,3 +67,8 @@ reuse of older disk-read evidence.
 Completed, cancelled, or failed runs include `finalReport` in the snapshot. The report summarizes status,
 message, steps, operations, affected files, build outcome, DUnitX counts, and pending items. This evidence
 uses only already authorized tool results and does not run additional validation.
+
+For multiple known buffers, the agent can use the existing PrepareMultiFilePatch and ApplyMultiFilePatch
+transaction tools, followed by SaveTaskFiles and the required build. Every transaction file remains
+subject to revision checks and task persistence validation. A successful RevertMultiFilePatch clears
+the corresponding outstanding persistence requirement. Editor-only tasks apply without saving or building.

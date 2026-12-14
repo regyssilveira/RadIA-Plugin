@@ -42,6 +42,7 @@ const bridge = path.join(os.homedir(), '..', 'Public', 'Documents', 'Embarcadero
 const transportRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'RadIA-ModelBenchmark-'));
 const executable = path.join(process.env.APPDATA, 'npm', 'node_modules', '@openai', 'codex', 'bin', 'codex.js');
 const allowed = new Set(['ReadFile', 'PreparePatch', 'ApplyPatch', 'SaveActiveFile', 'SaveTaskFiles',
+  'PrepareMultiFilePatch', 'ApplyMultiFilePatch', 'RevertMultiFilePatch',
   'BuildProject', 'GetCompilerMessages',
   'GetActiveProject', 'GetIDEState', 'GetToolResultSummary', 'GetToolResultRange',
   'GetEditorContent', 'GetActiveUnit', 'ListOpenFiles', 'GetProjectHealth', 'GetUnitSymbols',
@@ -497,11 +498,13 @@ async function runTrial(variant, model, taskId, repetition, pairId) {
           }
           if (request.name === 'PreparePatch' && !['BenchA.pas', ...(task.unitB ? ['BenchB.pas'] : [])]
             .includes(path.basename(args.targetFile ?? ''))) throw new Error('Mutation is outside the task files.');
-          if (request.name === 'ApplyPatch' && !modelPreviews.has(args.previewId)) {
+          if (['ApplyPatch', 'ApplyMultiFilePatch', 'RevertMultiFilePatch'].includes(request.name) &&
+            !modelPreviews.has(args.previewId)) {
             throw new Error('The preview was not prepared in this trial.');
           }
           if (task.readOnly &&
-            ['PreparePatch', 'ApplyPatch', 'SaveActiveFile', 'SaveTaskFiles', 'BuildProject'].includes(request.name)) {
+            ['PreparePatch', 'ApplyPatch', 'PrepareMultiFilePatch', 'ApplyMultiFilePatch',
+              'RevertMultiFilePatch', 'SaveActiveFile', 'SaveTaskFiles', 'BuildProject'].includes(request.name)) {
             throw new Error('This objective is read-only.');
           }
           if (task.editorOnly && ['SaveActiveFile', 'SaveTaskFiles', 'BuildProject'].includes(request.name)) {
@@ -528,6 +531,18 @@ async function runTrial(variant, model, taskId, repetition, pairId) {
               throw new Error('Grouped save is outside the task files.');
             }
           }
+          if (request.name === 'PrepareMultiFilePatch') {
+            if (!Array.isArray(args.files) || args.files.length < 1 || args.files.length > 16) {
+              throw new Error('Grouped patch requires between 1 and 16 task files.');
+            }
+            for (const file of args.files) {
+              const target = path.resolve(projectRoot, file.targetFile ?? '');
+              if (!target.toLowerCase().startsWith(projectRoot.toLowerCase() + path.sep) ||
+                !['BenchA.pas', ...(task.unitB ? ['BenchB.pas'] : [])].includes(path.basename(target))) {
+                throw new Error('Grouped patch is outside the task files.');
+              }
+            }
+          }
           const value = await native(request.name, args);
           if (['GetEditorContent', 'ReadFile'].includes(request.name)) {
             call.filesRead = (Array.isArray(value.files) ? value.files : [value])
@@ -536,8 +551,14 @@ async function runTrial(variant, model, taskId, repetition, pairId) {
           }
           child.stdin.write(JSON.stringify({ success: true, content: JSON.stringify(value) }) + '\n');
           call.success = true;
-          if (request.name === 'PreparePatch') modelPreviews.add(value.previewId);
-          if (request.name === 'ApplyPatch') applied.push(args.previewId);
+          if (['PreparePatch', 'PrepareMultiFilePatch'].includes(request.name)) modelPreviews.add(value.previewId);
+          if (['ApplyPatch', 'ApplyMultiFilePatch'].includes(request.name)) {
+            applied.push({ previewId: args.previewId, multi: request.name === 'ApplyMultiFilePatch' });
+          }
+          if (request.name === 'RevertMultiFilePatch') {
+            const index = applied.findIndex(item => item.previewId === args.previewId);
+            if (index >= 0) applied.splice(index, 1);
+          }
         } catch (error) {
           child.stdin.write(JSON.stringify({ success: false, errorCode: error.nativeCode ?? 'benchmark_tool_error',
             error: error.message }) + '\n');
@@ -574,8 +595,11 @@ async function runTrial(variant, model, taskId, repetition, pairId) {
   if (ide.exitCode !== null || ide.signalCode !== null) {
     throw new Error('ide_interrupted: Results preserved; resume after restoring Delphi.');
   }
-  for (const previewId of applied.reverse()) {
-    await native('RevertPatch', { previewId });
+  for (const patch of applied.reverse()) {
+    await native(patch.multi ? 'RevertMultiFilePatch' : 'RevertPatch', { previewId: patch.previewId });
+  }
+  for (const name of ['BenchA.pas', 'BenchB.pas']) {
+    await editorFor(path.join(projectRoot, name));
     await native('SaveActiveFile');
   }
 }
