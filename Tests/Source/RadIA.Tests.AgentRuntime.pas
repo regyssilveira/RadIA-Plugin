@@ -3825,15 +3825,15 @@ begin
         if AInline then
         begin
           LResultJson := TJSONObject.ParseJSONValue(
-            TJSONObject(LSteps.Items[0]).GetValue<string>('result')) as TJSONObject;
+            TJSONObject(LSteps[0]).GetValue<string>('result')) as TJSONObject;
           try
-            Assert.AreEqual(LContent, LResultJson.GetValue<string>('content', ''))
+            Assert.AreEqual(LContent, LResultJson.GetValue<string>('content', ''));
           finally
             LResultJson.Free;
           end;
         end
         else
-          Assert.IsTrue(TJSONObject(LSteps.Items[0]).GetValue<Boolean>('compactedHistory', False));
+          Assert.IsTrue(TJSONObject(LSteps[0]).GetValue<Boolean>('compactedHistory', False));
       finally
         LContext.Free;
       end;
