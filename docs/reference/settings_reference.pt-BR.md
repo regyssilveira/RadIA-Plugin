@@ -367,3 +367,8 @@ iniciam recolhidas; More abre e Less recolhe. Abaixo de 420 px, o ícone de reti
 o tooltip e o nome acessível. O espaçamento menor deixa mais área para o prompt e a conversa.
 Em janelas baixas, o menu de resposta também reduz os espaços, mantendo busca e Thinking fora
 da lista de modelos com rolagem.
+
+Os diagnósticos distinguem o cache local de respostas do cache de prefixo do provedor. Uma resposta nova
+do Codex CLI, inclusive após recuperar uma sessão, informa os tokens do provedor sem marcar acerto local.
+Contagens de cache de prefixo no benchmark não significam que a solicitação ao provedor foi evitada. Veja
+os campos e limites das medições no [guia de compactação](../guides/agent_result_compaction.pt-BR.md).

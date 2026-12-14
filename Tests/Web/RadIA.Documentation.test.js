@@ -1506,6 +1506,18 @@ test('closed-file encoding documentation explains preservation and legacy limits
   }
 });
 
+test('usage diagnostics distinguish CLI responses from local and provider caches', () => {
+  for (const suffix of ['', '.pt-BR']) {
+    for (const name of ['guides/agent_result_compaction', 'reference/settings_reference']) {
+      const content = fs.readFileSync(`docs/${name}${suffix}.md`, 'utf8');
+      assert.match(content, /Codex CLI/u);
+      assert.match(content, /local response.cache|cache local de respostas/u);
+      assert.match(content, /prefix.cache|cache de prefixo/u);
+      assert.match(content, /CLI session recovery|recovered session|recuperação de sessão CLI|recuperar uma sessão/u);
+    }
+  }
+});
+
 test('compact footer documentation covers default state and narrow advanced entry point', () => {
   for (const suffix of ['', '.pt-BR']) {
     for (const name of ['guides/user_guide_chat_sessions', 'reference/settings_reference']) {

@@ -169,6 +169,11 @@ rótulos fixos e instruções de recuperação de formato quando utilizadas. O c
 Use scripts/Measure-RadIA.DecisionContext.ps1 -LogPath <log> para agregar os tamanhos das seções.
 Métricas ausentes ficam indisponíveis. As subseções não devem ser somadas ao total do contexto.
 
+Um processo Codex CLI concluído é registrado como resposta do provedor, incluindo os tokens reportados,
+sem marcar acerto do cache local de respostas. A recuperação de sessão CLI segue a mesma regra. Tokens
+de cache de prefixo do provedor registrados no benchmark real são uma medida separada e não significam
+uma resposta local gratuita.
+
 Resultados pequenos de persistência por arquivo são preservados pelo RTK, incluindo gravações que falharam.
 Aplica-se o limite existente de 1.024 caracteres por campo. Resultados maiores usam recuperação por artefato.
 

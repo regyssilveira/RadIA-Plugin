@@ -539,7 +539,7 @@ begin
         else
         begin
           if Assigned(ACallback) then
-            ACallback(AResponseText, '', True, AUsage);
+            ACallback(AResponseText, '', False, AUsage);
         end;
       end
     )

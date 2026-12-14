@@ -632,7 +632,8 @@ begin
   Assert.IsNotNull(LMethod, 'RunCodexLoop method must exist');
 
   LCallbackCalled := False;
-  LCmdLine := 'cmd.exe /c echo {"type": "item.completed", "item": {"text": "hello from cmd"}}';
+  LCmdLine := 'cmd.exe /d /s /c "echo {"type":"item.completed","item":{"text":"hello from cmd"}} & ' +
+    'echo {"type":"turn.completed","usage":{"input_tokens":75,"output_tokens":5}}"';
   LCallback :=
     procedure(
       const AResponse: string;
@@ -642,8 +643,11 @@ begin
     )
     begin
       LCallbackCalled := True;
-      Assert.IsTrue(AFromCache);
+      Assert.IsFalse(AFromCache, 'A completed CLI process is not a local response-cache hit.');
       Assert.AreEqual('hello from cmd', AResponse);
+      Assert.AreEqual<Integer>(75, AUsage.PromptTokens);
+      Assert.AreEqual<Integer>(5, AUsage.CompletionTokens);
+      Assert.AreEqual<Integer>(80, AUsage.TotalTokens);
     end;
 
   SetLength(LInvokeParams, 6);
@@ -737,7 +741,7 @@ begin
     )
     begin
       LCallbackCalled := True;
-      Assert.IsTrue(AFromCache);
+      Assert.IsFalse(AFromCache, 'CLI recovery still performs a provider request.');
       Assert.IsEmpty(AError);
       Assert.AreEqual('recovered response', AResponse);
     end;

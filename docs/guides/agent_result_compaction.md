@@ -165,6 +165,10 @@ includes fixed labels and format-repair instructions when used. No section conte
 Use scripts/Measure-RadIA.DecisionContext.ps1 -LogPath <log> to aggregate decision section sizes.
 Missing metrics remain unavailable. Context subsections must not be added to the context total.
 
+A completed Codex CLI process is reported as a provider response, including reported token usage,
+not a local response-cache hit. CLI session recovery follows the same rule. Provider prefix-cache tokens
+recorded by the real-model benchmark are a separate measurement and do not imply a free local response.
+
 Small per-file persistence results are retained in RTK critical metadata, including failed saves.
 The existing 1,024-character per-field cap applies. Larger results remain available through artifact recovery.
 
