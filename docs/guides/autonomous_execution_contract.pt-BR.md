@@ -73,6 +73,14 @@ de SaveTaskFiles e do build exigido. Cada arquivo continua sujeito à conferênc
 da tarefa. RevertMultiFilePatch altera buffers e não equivale a salvá-los. Salve as revisões resultantes
 antes de outro build em disco. Tarefas somente em memória aplicam ou revertem sem salvar nem compilar.
 
+Para um arquivo da tarefa identificado explicitamente e alterado pelo agente nativo, SaveActiveFile e SaveTaskFiles
+fixam a revisão pedida na revisão do patch ou reversão bem-sucedida quando nenhuma leitura posterior observou
+conteúdo diferente. Isso corrige erros de transcrição do modelo sem ampliar o consentimento. A gravação atômica
+nativa continua rejeitando edições concorrentes. Chamadas sem revisão, nomes implícitos, arquivos já gravados e
+revisões exigidas explicitamente no objetivo mantêm o comportamento existente. O histórico local preserva os
+argumentos pedidos e executados; o contexto de decisão usa os executados. A métrica argumentsNormalized registra
+somente se essa normalização ocorreu.
+
 Correções FireDAC, operações atuais do Designer e outras tools que alteram fontes invalidam builds,
 testes e leituras reutilizáveis anteriores. Reaplicar um patch não comprova persistência. A proteção
 do build em disco exige gravações explícitas bem-sucedidas após patches simples, agrupados e alterações

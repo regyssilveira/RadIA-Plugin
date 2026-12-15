@@ -1443,7 +1443,8 @@ begin
     [FCmbAgentExecutor],
     'Choose native RadIA orchestration or delegate agent objectives to the selected external CLI. ' +
     'Explicit editor-only objectives skip automatic builds in the native default contract. ' +
-    'Other task edits are saved with file and revision checks before a required disk build.'
+    'Other task edits are saved with file and revision checks before a required disk build. ' +
+    'Native task saves retain the applied buffer revision and still reject concurrent changes.'
   );
   SetControlsHint(
     [FCmbCliClient],

@@ -548,6 +548,13 @@ Um arquivo fechado já persistido só é aceito quando sua revisão em disco cor
 SaveActiveFile com expectedRevision usa a persistência com conferência de revisão na IDE quando disponível.
 Chamadas sem revisão mantêm o comportamento existente. A gravação fixada rejeita edição concorrente do buffer.
 
+A orquestração nativa pode fixar SaveActiveFile e SaveTaskFiles na revisão do patch ou reversão bem-sucedida do
+próprio agente, para um arquivo da tarefa explícito e ainda não gravado. Uma leitura posterior com conteúdo
+diferente desativa essa normalização. Revisões explícitas no objetivo e chamadas sem revisão ou nome de arquivo
+são preservadas. As conferências atômicas e o consentimento continuam obrigatórios; a normalização não grava
+edição concorrente nem acrescenta outro arquivo. O histórico local preserva os argumentos pedidos e executados,
+com o indicador argumentsNormalized nas métricas.
+
 As leituras de arquivos fechados preservam marcas de UTF-8 ou UTF-16 e usam a página ANSI padrão do Windows
 quando bytes sem marca não são UTF-8 sem perda. Gravações transacionais rejeitam perda de caracteres.
 Veja os limites de codificação legada no [guia de refatoração semântica](../guides/semantic_refactoring.pt-BR.md).

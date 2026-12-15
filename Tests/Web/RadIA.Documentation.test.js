@@ -1516,6 +1516,19 @@ test('bounded editor reads document Balanced recovery and global budget boundari
   }
 });
 
+test('agent task save normalization preserves consent and concurrent edit boundaries', () => {
+  for (const suffix of ['', '.pt-BR']) {
+    for (const name of ['guides/autonomous_execution_contract', 'reference/internal_tools_reference']) {
+      const content = fs.readFileSync(`docs/${name}${suffix}.md`, 'utf8');
+      assert.match(content, /argumentsNormalized/u);
+      assert.match(content, /SaveActiveFile and SaveTaskFiles|SaveActiveFile e SaveTaskFiles/u);
+      assert.match(content, /concurrent|concorrente/u);
+      assert.match(content, /consent/u);
+      assert.match(content, /objective|objetivo/u);
+    }
+  }
+});
+
 test('extension update recovery documents preservation across cleanup retries', () => {
   for (const suffix of ['', '.pt-BR']) {
     for (const name of ['guides/declarative_extensions', 'reference/extension_catalog']) {

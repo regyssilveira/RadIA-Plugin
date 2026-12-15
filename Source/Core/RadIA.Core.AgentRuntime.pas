@@ -271,6 +271,7 @@ type
       Index: Integer;
       ToolName: string;
       ArgumentsJson: string;
+      RequestedArgumentsJson: string;
       CorrelationId: string;
       Success: Boolean;
       ResultJson: string;
@@ -427,7 +428,8 @@ type
       const AResult: TRadIAToolResult;
       const AStartedElapsedMilliseconds: Int64;
       const ADurationMilliseconds: Int64;
-      const AExecuted: Boolean = True
+      const AExecuted: Boolean = True;
+      const ARequestedArgumentsJson: string = ''
     );
     procedure ChangeStatus(
       const AStatus: TRadIAAgentStatus;
@@ -504,6 +506,13 @@ type
     function HasUnsavedTaskPatch: Boolean;
     function HasUnsavedMultiFilePatch(const AIndex: Integer; const AResultJson: string): Boolean;
     function HasLaterPersistence(const AIndex: Integer; const AFileName: string): Boolean;
+    function HasLaterDifferentRead(const AIndex: Integer; const AFileName, ARevision: string): Boolean;
+    function PendingTaskSaveRevision(const AFileName: string): string;
+    function ResolveTaskSaveRevision(const AFileName, ARequestedRevision: string): string;
+    function NormalizeSingleTaskSave(const AArguments: TJSONObject): Boolean;
+    function NormalizeBatchTaskSave(const AArguments: TJSONObject): Boolean;
+    function NormalizeTaskSaveDecision(const ADecision: TRadIAAgentDecision;
+      out ARequestedArguments: string): TRadIAAgentDecision;
     function CheckSelectedTool(const AToolName: string): Boolean;
     function ExecuteSelectedTool(const ARequest: TRadIAToolRequest;
       out AExecuted: Boolean): TRadIAToolResult;
@@ -1352,7 +1361,8 @@ procedure TRadIAAgentRuntime.AddToolStep(
   const AResult: TRadIAToolResult;
   const AStartedElapsedMilliseconds: Int64;
   const ADurationMilliseconds: Int64;
-  const AExecuted: Boolean
+  const AExecuted: Boolean;
+  const ARequestedArgumentsJson: string
 );
 var
   LArtifact: TRadIAAgentResultArtifact;
@@ -1367,6 +1377,7 @@ begin
     LStep.Index := FSteps.Last.Index + 1;
   LStep.ToolName := ADecision.ToolName;
   LStep.ArgumentsJson := ADecision.ArgumentsJson;
+  LStep.RequestedArgumentsJson := ARequestedArgumentsJson;
   LStep.CorrelationId := ACorrelationId;
   LStep.Success := AResult.Success;
   LStep.ResultJson := AResult.ContentJson;
@@ -1416,6 +1427,7 @@ begin
       LEvent.AddPair('risk', LStep.Risk);
       LEvent.AddPair('success', TJSONBool.Create(LStep.Success));
       LEvent.AddPair('executed', TJSONBool.Create(AExecuted));
+      LEvent.AddPair('argumentsNormalized', TJSONBool.Create(ARequestedArgumentsJson <> ''));
       LEvent.AddPair('mutation', TJSONBool.Create(LStep.Mutation));
       LEvent.AddPair('durationMilliseconds', TJSONNumber.Create(LStep.DurationMilliseconds));
       LEvent.AddPair('resultCharacters', TJSONNumber.Create(Length(LStep.ResultJson)));
@@ -1989,6 +2001,8 @@ begin
   Result.AddPair('index', TJSONNumber.Create(AStep.Index));
   Result.AddPair('toolName', AStep.ToolName);
   Result.AddPair('arguments', AStep.ArgumentsJson);
+  if not FBuildingDecisionContext and (AStep.RequestedArgumentsJson <> '') then
+    Result.AddPair('requestedArguments', AStep.RequestedArgumentsJson);
   Result.AddPair('correlationId', AStep.CorrelationId);
   Result.AddPair('success', TJSONBool.Create(AStep.Success));
   if ACompactResults then
@@ -3144,8 +3158,11 @@ var
   LResult: TRadIAToolResult;
   LStartedElapsedMilliseconds: Int64;
   LExecuted: Boolean;
+  LDecision: TRadIAAgentDecision;
+  LRequestedArguments: string;
 begin
   Result := False;
+  LDecision := NormalizeTaskSaveDecision(ADecision, LRequestedArguments);
   if not CheckSelectedTool(ADecision.ToolName) then
     Exit;
   if TryRecoverCompletedArtifactRangeRepeat(ADecision) then
@@ -3182,7 +3199,7 @@ begin
   LCorrelationId := TGUID.NewGuid.ToString;
   LRequest := TRadIAToolRequest.Create(
     ADecision.ToolName,
-    ADecision.ArgumentsJson,
+    LDecision.ArgumentsJson,
     LCorrelationId,
     'chat-agent',
     FSessionId,
@@ -3194,12 +3211,13 @@ begin
   LDurationMilliseconds := ElapsedMilliseconds -
     LStartedElapsedMilliseconds;
   AddToolStep(
-    ADecision,
+    LDecision,
     LCorrelationId,
     LResult,
     LStartedElapsedMilliseconds,
     LDurationMilliseconds,
-    LExecuted
+    LExecuted,
+    LRequestedArguments
   );
   UpdatePeriodicSummary;
   if not LResult.Success and IsAmbiguityError(LResult.ErrorCode) then
@@ -3414,6 +3432,175 @@ begin
         Exit(True);
   finally
     LRoot.Free;
+  end;
+end;
+
+function RadIAObjectFileRevision(const AObject: TJSONObject; const AFileName, AField: string): string;
+begin
+  Result := '';
+  if SameFileName(AObject.GetValue<string>('targetFile',
+    AObject.GetValue<string>('fileName', '')), AFileName) then
+    Result := AObject.GetValue<string>(AField, '');
+end;
+
+function RadIAResultFileRevision(const AResultJson, AFileName, AField: string): string;
+var
+  LRoot, LFiles, LFile: TJSONValue;
+  LRevision: string;
+begin
+  Result := '';
+  LRoot := TJSONObject.ParseJSONValue(AResultJson);
+  try
+    if not (LRoot is TJSONObject) then
+      Exit;
+    Result := RadIAObjectFileRevision(TJSONObject(LRoot), AFileName, AField);
+    if Result <> '' then
+      Exit;
+    LFiles := TJSONObject(LRoot).GetValue('files');
+    if not (LFiles is TJSONArray) then
+      Exit;
+    for LFile in TJSONArray(LFiles) do
+      if LFile is TJSONObject then
+      begin
+        LRevision := RadIAObjectFileRevision(TJSONObject(LFile), AFileName, AField);
+        if LRevision <> '' then
+          Result := LRevision;
+      end;
+  finally
+    LRoot.Free;
+  end;
+end;
+
+function TRadIAAgentRuntime.HasLaterDifferentRead(const AIndex: Integer;
+  const AFileName, ARevision: string): Boolean;
+var
+  LIndex: Integer;
+  LRevision: string;
+begin
+  for LIndex := FSteps.Count - 1 downto AIndex + 1 do
+    if FSteps[LIndex].Success and
+      (IndexText(FSteps[LIndex].ToolName, ['GetEditorContent', 'ReadFile']) >= 0) then
+    begin
+      LRevision := RadIAResultFileRevision(FSteps[LIndex].ResultJson, AFileName, 'revision');
+      if LRevision <> '' then
+        Exit(not SameText(LRevision, ARevision));
+    end;
+  Result := False;
+end;
+
+function TRadIAAgentRuntime.PendingTaskSaveRevision(const AFileName: string): string;
+var
+  LIndex: Integer;
+  LField, LRevision: string;
+begin
+  Result := '';
+  for LIndex := FSteps.Count - 1 downto 0 do
+    if FSteps[LIndex].Success and FSteps[LIndex].Mutation then
+    begin
+      LField := 'proposedRevision';
+      if StartsText('Revert', FSteps[LIndex].ToolName) then
+        LField := 'baseRevision';
+      LRevision := RadIAResultFileRevision(FSteps[LIndex].ResultJson, AFileName, LField);
+      if LRevision = '' then
+        Continue;
+      if HasLaterPersistence(LIndex, AFileName) or HasLaterDifferentRead(LIndex, AFileName, LRevision) then
+        Exit;
+      Exit(LRevision);
+    end;
+end;
+
+function TRadIAAgentRuntime.ResolveTaskSaveRevision(const AFileName, ARequestedRevision: string): string;
+var
+  LRevision: string;
+begin
+  Result := ARequestedRevision;
+  if (AFileName = '') or (ARequestedRevision = '') or ContainsText(FObjective, ARequestedRevision) then
+    Exit;
+  LRevision := PendingTaskSaveRevision(AFileName);
+  if LRevision <> '' then
+    Result := LRevision;
+end;
+
+function TRadIAAgentRuntime.NormalizeSingleTaskSave(const AArguments: TJSONObject): Boolean;
+var
+  LFile, LExpected: TJSONValue;
+  LRevision: string;
+begin
+  Result := False;
+  LFile := AArguments.GetValue('fileName');
+  LExpected := AArguments.GetValue('expectedRevision');
+  if not (LFile is TJSONString) or not (LExpected is TJSONString) then
+    Exit;
+  LRevision := ResolveTaskSaveRevision(LFile.Value, LExpected.Value);
+  if LRevision = LExpected.Value then
+    Exit;
+  AArguments.RemovePair('expectedRevision').Free;
+  AArguments.AddPair('expectedRevision', LRevision);
+  Result := True;
+end;
+
+function TRadIAAgentRuntime.NormalizeBatchTaskSave(const AArguments: TJSONObject): Boolean;
+var
+  LFiles, LExpected: TJSONValue;
+  LRevisions: TJSONArray;
+  LIndex: Integer;
+  LRevision: string;
+begin
+  Result := False;
+  LFiles := AArguments.GetValue('fileNames');
+  LExpected := AArguments.GetValue('expectedRevisions');
+  if not (LFiles is TJSONArray) or not (LExpected is TJSONArray) then
+    Exit;
+  if (TJSONArray(LFiles).Count <> TJSONArray(LExpected).Count) or
+    (TJSONArray(LFiles).Count < 1) or (TJSONArray(LFiles).Count > 16) then
+    Exit;
+  LRevisions := TJSONArray.Create;
+  try
+    for LIndex := 0 to TJSONArray(LFiles).Count - 1 do
+    begin
+      if not (TJSONArray(LFiles)[LIndex] is TJSONString) or
+        not (TJSONArray(LExpected)[LIndex] is TJSONString) then
+        Exit(False);
+      LRevision := ResolveTaskSaveRevision(TJSONArray(LFiles)[LIndex].Value,
+        TJSONArray(LExpected)[LIndex].Value);
+      Result := Result or (LRevision <> TJSONArray(LExpected)[LIndex].Value);
+      LRevisions.Add(LRevision);
+    end;
+    if not Result then
+      Exit;
+    AArguments.RemovePair('expectedRevisions').Free;
+    AArguments.AddPair('expectedRevisions', LRevisions);
+    LRevisions := nil;
+  finally
+    LRevisions.Free;
+  end;
+end;
+
+function TRadIAAgentRuntime.NormalizeTaskSaveDecision(const ADecision: TRadIAAgentDecision;
+  out ARequestedArguments: string): TRadIAAgentDecision;
+var
+  LArguments: TJSONValue;
+  LChanged: Boolean;
+begin
+  Result := ADecision;
+  ARequestedArguments := '';
+  if IndexText(ADecision.ToolName, ['SaveActiveFile', 'SaveTaskFiles']) < 0 then
+    Exit;
+  LArguments := TJSONObject.ParseJSONValue(ADecision.ArgumentsJson);
+  try
+    if not (LArguments is TJSONObject) then
+      Exit;
+    if SameText(ADecision.ToolName, 'SaveActiveFile') then
+      LChanged := NormalizeSingleTaskSave(TJSONObject(LArguments))
+    else
+      LChanged := NormalizeBatchTaskSave(TJSONObject(LArguments));
+    if not LChanged then
+      Exit;
+    ARequestedArguments := ADecision.ArgumentsJson;
+    Result := TRadIAAgentDecision.CallToolWithCompletion(ADecision.ToolName,
+      LArguments.ToJSON, ADecision.CompletionMessage);
+  finally
+    LArguments.Free;
   end;
 end;
 
@@ -3806,6 +3993,7 @@ begin
   Result.Index := AStepJson.GetValue<Integer>('index', ADefaultIndex);
   Result.ToolName := AStepJson.GetValue<string>('toolName', '');
   Result.ArgumentsJson := AStepJson.GetValue<string>('arguments', '{}');
+  Result.RequestedArgumentsJson := AStepJson.GetValue<string>('requestedArguments', '');
   Result.CorrelationId := AStepJson.GetValue<string>('correlationId', '');
   Result.Success := AStepJson.GetValue<Boolean>('success', False);
   Result.ResultJson := AStepJson.GetValue<string>('result', '');

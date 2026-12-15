@@ -74,6 +74,13 @@ subject to revision checks and task persistence validation. RevertMultiFilePatch
 does not count as saving them. Save the resulting revisions before another disk build.
 Editor-only tasks apply or revert without saving or building.
 
+For an explicitly named task file changed by the native agent, SaveActiveFile and SaveTaskFiles pin a requested
+revision to the successful patch or reversal revision when no later read observed different content. This repairs
+model transcription mistakes without widening consent. The native atomic save still rejects concurrent changes.
+Unpinned calls, implicit filenames, already saved files and revisions explicitly required in the objective retain
+their existing behavior. Local history retains requested and executed arguments; decision context uses executed
+arguments. The argumentsNormalized tool-step metric records only whether this normalization occurred.
+
 FireDAC fixes, current Designer operations and other source-changing tools invalidate earlier builds,
 tests and reusable source reads. Reapplying a patch does not prove persistence. The disk-build guard
 requires explicit successful saves after ordinary patches, grouped patches and FireDAC changes or reversals.

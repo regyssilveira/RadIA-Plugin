@@ -43,6 +43,8 @@ type
     FCallCount: Integer;
     FResult: TRadIAToolResult;
     FOnExecute: TProc;
+    FLastArgumentsJson: string;
+    FLastToolName: string;
   public
     constructor Create(const AResult: TRadIAToolResult);
     function Execute(
@@ -55,6 +57,8 @@ type
     property CallCount: Integer read FCallCount;
     property OnExecute: TProc read FOnExecute write FOnExecute;
     property ToolResult: TRadIAToolResult read FResult write FResult;
+    property LastArgumentsJson: string read FLastArgumentsJson;
+    property LastToolName: string read FLastToolName;
   end;
 
   TRadIAMemoryAgentCheckpointStore = class(
@@ -234,6 +238,27 @@ type
     [TestCase('OtherTool', 'ListOpenFiles,3800,120000,False')]
     procedure TestBalancedSourceReadAvoidsUnnecessaryRecovery(const AToolName: string;
       const AContentLength, AContextLimit: Integer; const AInline: Boolean);
+    [Test]
+    [TestCase('Patch', 'ApplyPatch,new')]
+    [TestCase('UndoPatch', 'RevertPatch,base')]
+    [TestCase('FireDAC', 'ApplyFireDACFix,new')]
+    [TestCase('UndoFireDAC', 'RevertFireDACFix,base')]
+    procedure TestTaskSaveUsesAppliedRevision(const AToolName, AExpectedRevision: string);
+    [Test]
+    [TestCase('Apply', 'ApplyMultiFilePatch,new')]
+    [TestCase('Undo', 'RevertMultiFilePatch,base')]
+    procedure TestBatchTaskSavePinsEachFile(const AToolName, AExpectedPrefix: string);
+    [Test]
+    [TestCase('NoMutation', 'read')]
+    [TestCase('DifferentFile', 'other')]
+    [TestCase('LaterUserRead', 'changed')]
+    [TestCase('ExplicitObjectivePin', 'explicit')]
+    [TestCase('MixedCaseObjectivePin', 'explicit-case')]
+    [TestCase('ImplicitFile', 'implicit')]
+    [TestCase('AtomicConflict', 'conflict')]
+    [TestCase('AlreadySaved', 'saved')]
+    [TestCase('LegacyUnpinned', 'unpinned')]
+    procedure TestTaskSaveRevisionRepairKeepsBoundaries(const AScenario: string);
     [Test]
     procedure TestDecisionContextBudgetAcrossRequiredStepCounts;
     [Test]
@@ -553,6 +578,8 @@ function TRadIAMockAgentToolExecutor.Execute(
   const ARequest: TRadIAToolRequest
 ): TRadIAToolResult;
 begin
+  FLastArgumentsJson := ARequest.ArgumentsJson;
+  FLastToolName := ARequest.ToolName;
   Inc(FCallCount);
   if Assigned(FOnExecute) then
     FOnExecute;
@@ -3781,6 +3808,197 @@ begin
     Assert.Contains(LStoreObject.SnapshotJson, CRepeatedLine + '\\r\\n' +
       CRepeatedLine + '\\r\\n' + CRepeatedLine);
     Assert.DoesNotContain(LStoreObject.SnapshotJson, 'resultCompaction');
+  finally
+    LRuntime.Free;
+  end;
+end;
+
+procedure TTestRadIAAgentRuntime.TestTaskSaveUsesAppliedRevision(const AToolName, AExpectedRevision: string);
+var
+  LExecutorObject: TRadIAMockAgentToolExecutor;
+  LExecutor: IRadIAToolExecutor;
+  LProvider: IRadIAAgentDecisionProvider;
+  LProviderObject: TRadIAMockAgentDecisionProvider;
+  LStore: IRadIAAgentCheckpointStore;
+  LRuntime: TRadIAAgentRuntime;
+  LResult: TRadIAAgentRunResult;
+  LActual: string;
+  LArguments: TJSONObject;
+begin
+  LExecutorObject := TRadIAMockAgentToolExecutor.Create(TRadIAToolResult.Succeeded(
+    '{"targetFile":"Task.pas","baseRevision":"base","proposedRevision":"new"}'));
+  LExecutor := LExecutorObject;
+  LExecutorObject.OnExecute :=
+    procedure
+    begin
+      if LExecutorObject.LastToolName <> 'SaveActiveFile' then
+        Exit;
+      LActual := LExecutorObject.LastArgumentsJson;
+      LExecutorObject.ToolResult := TRadIAToolResult.Succeeded(
+        '{"fileName":"Task.pas","saved":true,"revision":"' + AExpectedRevision + '"}');
+    end;
+  LProviderObject := TRadIAMockAgentDecisionProvider.Create([
+    TRadIAAgentDecision.Plan('Save the task.', '[{"title":"Save the task"}]'),
+    TRadIAAgentDecision.CallTool(AToolName, '{"previewId":"reviewed"}'),
+    TRadIAAgentDecision.CallTool('SaveActiveFile',
+      '{"fileName":"Task.pas","expectedRevision":"mistyped"}'),
+    TRadIAAgentDecision.Complete('Saved.')]);
+  LProvider := LProviderObject;
+  LStore := TRadIAMemoryAgentCheckpointStore.Create;
+  LRuntime := NewRuntime(LExecutor, LProvider, LStore);
+  try
+    LRuntime.Start('Save the edited task file.', 'save-pin', 'project', TRadIAAgentLimits.Default,
+      TRadIAAgentExecutionContract.Create(32, 20, 5, False, False, 'Save the task.'));
+    LResult := LRuntime.Resume('save-pin');
+    Assert.AreEqual(asCompleted, LResult.Status);
+    LArguments := TJSONObject.ParseJSONValue(LActual) as TJSONObject;
+    try
+      Assert.AreEqual(AExpectedRevision, LArguments.GetValue<string>('expectedRevision'));
+      Assert.AreEqual('Task.pas', LArguments.GetValue<string>('fileName'));
+    finally
+      LArguments.Free;
+    end;
+    Assert.Contains(LRuntime.SnapshotJson, 'requestedArguments');
+    Assert.Contains(LRuntime.SnapshotJson, 'mistyped');
+    Assert.DoesNotContain(LProviderObject.ContextJson, 'mistyped');
+    Assert.AreEqual(2, LExecutorObject.CallCount);
+  finally
+    LRuntime.Free;
+  end;
+end;
+
+procedure TTestRadIAAgentRuntime.TestBatchTaskSavePinsEachFile(const AToolName, AExpectedPrefix: string);
+var
+  LExecutorObject: TRadIAMockAgentToolExecutor;
+  LExecutor: IRadIAToolExecutor;
+  LProvider: IRadIAAgentDecisionProvider;
+  LStore: IRadIAAgentCheckpointStore;
+  LRuntime: TRadIAAgentRuntime;
+  LActual: string;
+  LArguments: TJSONObject;
+  LRevisions: TJSONArray;
+begin
+  LExecutorObject := TRadIAMockAgentToolExecutor.Create(TRadIAToolResult.Succeeded(
+    '{"files":[{"targetFile":"A.pas","baseRevision":"base-A","proposedRevision":"new-A"},' +
+    '{"targetFile":"B.pas","baseRevision":"base-B","proposedRevision":"new-B"}]}'));
+  LExecutor := LExecutorObject;
+  LExecutorObject.OnExecute :=
+    procedure
+    begin
+      if LExecutorObject.LastToolName <> 'SaveTaskFiles' then
+        Exit;
+      LActual := LExecutorObject.LastArgumentsJson;
+      LExecutorObject.ToolResult := TRadIAToolResult.Succeeded(
+        '{"files":[{"fileName":"A.pas","saved":true},{"fileName":"B.pas","saved":true}],"saved":true}');
+    end;
+  LProvider := TRadIAMockAgentDecisionProvider.Create([
+    TRadIAAgentDecision.Plan('Save both files.', '[{"title":"Save both files"}]'),
+    TRadIAAgentDecision.CallTool(AToolName, '{"previewId":"reviewed"}'),
+    TRadIAAgentDecision.CallTool('SaveTaskFiles',
+      '{"fileNames":["B.pas","A.pas"],"expectedRevisions":["typo-B","typo-A"]}'),
+    TRadIAAgentDecision.Complete('Saved.')]);
+  LStore := TRadIAMemoryAgentCheckpointStore.Create;
+  LRuntime := NewRuntime(LExecutor, LProvider, LStore);
+  try
+    LRuntime.Start('Save the changed task files.', 'batch-pin', 'project', TRadIAAgentLimits.Default,
+      TRadIAAgentExecutionContract.Create(32, 20, 5, False, False, 'Save both files.'));
+    Assert.AreEqual(asCompleted, LRuntime.Resume('batch-pin').Status);
+    LArguments := TJSONObject.ParseJSONValue(LActual) as TJSONObject;
+    try
+      LRevisions := LArguments.GetValue<TJSONArray>('expectedRevisions');
+      Assert.AreEqual(AExpectedPrefix + '-B', LRevisions[0].Value);
+      Assert.AreEqual(AExpectedPrefix + '-A', LRevisions[1].Value);
+      Assert.AreEqual(2, LArguments.GetValue<TJSONArray>('fileNames').Count);
+    finally
+      LArguments.Free;
+    end;
+    Assert.AreEqual(2, LExecutorObject.CallCount);
+  finally
+    LRuntime.Free;
+  end;
+end;
+
+procedure TTestRadIAAgentRuntime.TestTaskSaveRevisionRepairKeepsBoundaries(const AScenario: string);
+var
+  LExecutorObject: TRadIAMockAgentToolExecutor;
+  LExecutor: IRadIAToolExecutor;
+  LProvider: IRadIAAgentDecisionProvider;
+  LStore: IRadIAAgentCheckpointStore;
+  LRuntime: TRadIAAgentRuntime;
+  LResult: TRadIAAgentRunResult;
+  LDecisions: TList<TRadIAAgentDecision>;
+  LArguments: TJSONObject;
+  LGoal, LSaveArguments, LActual, LExpected: string;
+begin
+  LExecutorObject := TRadIAMockAgentToolExecutor.Create(TRadIAToolResult.Succeeded(
+    '{"targetFile":"Task.pas","baseRevision":"base","proposedRevision":"new"}'));
+  LExecutor := LExecutorObject;
+  LExecutorObject.OnExecute :=
+    procedure
+    begin
+      if LExecutorObject.LastToolName = 'GetEditorContent' then
+        LExecutorObject.ToolResult := TRadIAToolResult.Succeeded(
+          '{"fileName":"Task.pas","revision":"user-edit","content":"User work"}');
+      if LExecutorObject.LastToolName <> 'SaveActiveFile' then
+        Exit;
+      LActual := LExecutorObject.LastArgumentsJson;
+      if (AScenario = 'unpinned') or ((AScenario = 'saved') and (LExecutorObject.CallCount = 2)) then
+        LExecutorObject.ToolResult := TRadIAToolResult.Succeeded(
+          '{"fileName":"Task.pas","revision":"new","saved":true}')
+      else
+        LExecutorObject.ToolResult := TRadIAToolResult.Failed('precondition_failed', 'Concurrent edit rejected.');
+    end;
+  LGoal := 'Save the edited task file.';
+  if AScenario = 'explicit' then
+    LGoal := 'Save only at revision mistyped.';
+  if AScenario = 'explicit-case' then
+    LGoal := 'Save only at revision MiStYpEd.';
+  LSaveArguments := '{"fileName":"Task.pas","expectedRevision":"mistyped"}';
+  if AScenario = 'other' then
+    LSaveArguments := '{"fileName":"Other.pas","expectedRevision":"mistyped"}';
+  if AScenario = 'implicit' then
+    LSaveArguments := '{"expectedRevision":"mistyped"}';
+  if AScenario = 'unpinned' then
+    LSaveArguments := '{"fileName":"Task.pas"}';
+  LDecisions := TList<TRadIAAgentDecision>.Create;
+  try
+    LDecisions.Add(TRadIAAgentDecision.Plan('Save.', '[{"title":"Save"}]'));
+    if AScenario = 'read' then
+      LDecisions.Add(TRadIAAgentDecision.CallTool('GetEditorContent', '{}'))
+    else
+      LDecisions.Add(TRadIAAgentDecision.CallTool('ApplyPatch', '{"previewId":"reviewed"}'));
+    if AScenario = 'changed' then
+      LDecisions.Add(TRadIAAgentDecision.CallTool('GetEditorContent', '{}'));
+    if AScenario = 'saved' then
+      LDecisions.Add(TRadIAAgentDecision.CallTool('SaveActiveFile',
+        '{"fileName":"Task.pas","expectedRevision":"new"}'));
+    LDecisions.Add(TRadIAAgentDecision.CallTool('SaveActiveFile', LSaveArguments));
+    LDecisions.Add(TRadIAAgentDecision.Complete('Saved.'));
+    LProvider := TRadIAMockAgentDecisionProvider.Create(LDecisions.ToArray);
+  finally
+    LDecisions.Free;
+  end;
+  LStore := TRadIAMemoryAgentCheckpointStore.Create;
+  LRuntime := NewRuntime(LExecutor, LProvider, LStore);
+  try
+    LRuntime.Start(LGoal, 'pin-boundary', 'project', TRadIAAgentLimits.Default,
+      TRadIAAgentExecutionContract.Create(32, 20, 5, False, False, 'Save only when safe.'));
+    LResult := LRuntime.Resume('pin-boundary');
+    if AScenario = 'unpinned' then
+      Assert.AreEqual(asCompleted, LResult.Status)
+    else
+      Assert.AreEqual(asPaused, LResult.Status);
+    LExpected := 'mistyped';
+    if AScenario = 'conflict' then
+      LExpected := 'new';
+    if AScenario = 'unpinned' then
+      LExpected := '';
+    LArguments := TJSONObject.ParseJSONValue(LActual) as TJSONObject;
+    try
+      Assert.AreEqual(LExpected, LArguments.GetValue<string>('expectedRevision', ''));
+    finally
+      LArguments.Free;
+    end;
   finally
     LRuntime.Free;
   end;
