@@ -3,7 +3,7 @@ unit RadIA.Core.Version;
 interface
 
 const
-  CRadIAVersion = '2.17.19';
+  CRadIAVersion = '2.17.20';
 
 function RadIAVersionedCaption(const ACaption: string): string;
 
