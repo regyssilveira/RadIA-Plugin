@@ -59,7 +59,7 @@ begin
   GIsShuttingDown := False;
   FForm := TRadIATestDockForm.CreateNew(nil);
   try
-    FHost := CreateRadIADockableTestHost(FForm);
+    FHost := RadIA.OTA.DockableForm.CreateRadIADockableTestHost(FForm);
   except
     FreeAndNil(FForm);
     raise;
@@ -68,8 +68,8 @@ end;
 
 procedure TRadIADockWindowIdentityTests.TearDown;
 begin
-  FHost.Free;
-  FForm.Free;
+  FreeAndNil(FHost);
+  FreeAndNil(FForm);
   GIsShuttingDown := FPreviousShutdown;
 end;
 
