@@ -193,6 +193,19 @@ preservação de marcador Unicode e BOM UTF-8 e uma constante pública da interf
 dois modelos e duas revisões produzem 64 execuções e até 32 pares verificados. O piloto permite selecionar
 cenários com --tasks=2. Esses projetos de console não certificam forms herdados ou componentes de terceiros.
 
+Para reconstruir os relatórios de uma execução retida sem chamar modelos nem abrir o Delphi, use:
+
+```powershell
+node scripts/Invoke-RadIA.RealModelBenchmark.mjs --report-only `
+  --resume="caminho/da/execucao-retida"
+```
+
+O comando preserva as medições brutas e as referências de código registradas. As médias por cenário
+incluem somente execuções verificadas; a comparação global exige aprovação funcional dos dois lados
+de cada par. Desconexões continuam sendo falhas. Zero tokens informados em uma falha não comprova
+consumo zero: o consumo não informado permanece desconhecido. Os totais informados de todas as
+tentativas podem omitir consumo não reportado.
+
 Execute node scripts/Invoke-RadIA.RealModelBenchmark.mjs --validate-fixtures para compilar os oito projetos
 iniciais sem abrir o Delphi nem chamar modelos. Sete devem compilar. O cenário compiler-error deve falhar
 por MissingBenchmarkValue. O teste também confere que todos os cenários usam o mesmo programa.

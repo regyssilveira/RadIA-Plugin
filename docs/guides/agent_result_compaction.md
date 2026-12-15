@@ -187,6 +187,18 @@ Unicode marker and UTF-8 BOM preservation, and a stable public interface constan
 two models and two revisions produce 64 trials and up to 32 verified pairs. A pilot can select tasks with
 --tasks=2. These console fixtures do not certify inherited forms or third-party visual components.
 
+To rebuild reports from a retained run without calling a model or opening Delphi, use:
+
+```powershell
+node scripts/Invoke-RadIA.RealModelBenchmark.mjs --report-only `
+  --resume="path/to/retained-run"
+```
+
+The command preserves raw trials and recorded source references. Scenario means include verified runs
+only; global efficiency comparisons require both paired runs to pass functional verification. Provider
+disconnects remain failures. Zero reported tokens on a failed request do not prove zero consumption:
+unavailable usage remains unknown. Reported totals across all attempts may omit unreported usage.
+
 Run node scripts/Invoke-RadIA.RealModelBenchmark.mjs --validate-fixtures to compile all eight initial
 fixtures without opening Delphi or calling models. Seven must compile. The compiler-error fixture must
 fail specifically for MissingBenchmarkValue. The probe also checks that every scenario uses the same program.

@@ -158,6 +158,9 @@ Na execução nativa com o contrato padrão, um pedido explícito como "não gra
 validação automática por build. Contratos explícitos do chamador mantêm precedência.
 Uma análise pura dispensa diagnósticos do compilador e build, salvo pedido explícito. A exigência de
 build valida alterações; sua presença sozinha não transforma uma análise em tarefa de compilação.
+Relatórios de benchmark retidos podem ser reconstruídos offline, sem chamar modelos nem abrir a IDE.
+Falhas continuam visíveis e consumo não informado permanece desconhecido; veja o
+[guia de compactação](../guides/agent_result_compaction.pt-BR.md).
 
 ## Security & Consent
 

@@ -7,12 +7,16 @@ import { createHash, randomUUID } from 'node:crypto';
 
 const root = path.resolve(process.cwd());
 const pilot = process.argv.includes('--pilot');
+const reportOnly = process.argv.includes('--report-only');
 const saveBuildProbe = process.argv.includes('--probe-save-build');
 const fixtureProbe = process.argv.includes('--probe-fixtures');
 const batchPersistenceProbe = process.argv.includes('--probe-batch-persistence');
 const designerProbe = process.argv.includes('--probe-designer');
 const stamp = new Date().toISOString().replace(/[^0-9]/gu, '');
 const resumeArg = process.argv.find(value => value.startsWith('--resume='));
+if (reportOnly && !resumeArg) {
+  throw new Error('Report-only mode requires --resume=<existing run directory>; it makes no model or IDE calls.');
+}
 const output = resumeArg ? path.resolve(resumeArg.slice(9)) :
   path.join(root, 'Output', 'Validation', 'RealModelBenchmark',
     `${saveBuildProbe || fixtureProbe || batchPersistenceProbe || designerProbe ? 'probe' : pilot ? 'pilot' :
@@ -36,14 +40,25 @@ if (tasks.some(task => !Number.isInteger(task) || task < 0 || task > 7)) {
 }
 const baselineArg = process.argv.find(value => value.startsWith('--baseline='));
 const candidateArg = process.argv.find(value => value.startsWith('--candidate='));
-const baseline = baselineArg?.slice(11) ?? '6507f9fccfe4bab3701101ca19b2c598ee45b4de';
-const candidate = candidateArg?.slice(12) ?? (await command('git', ['rev-parse', 'HEAD'])).stdout.trim();
+const recordedManifest = reportOnly ? JSON.parse(await fs.readFile(path.join(output, 'manifest.json'), 'utf8')) : null;
+if (reportOnly && (!recordedManifest.baseline || !recordedManifest.candidate)) {
+  throw new Error('Report-only mode requires the recorded baseline and candidate source references.');
+}
+if (reportOnly && ((baselineArg && baselineArg.slice(11) !== recordedManifest.baseline) ||
+    (candidateArg && candidateArg.slice(12) !== recordedManifest.candidate))) {
+  throw new Error('Report-only mode cannot override recorded source references; omit --baseline and --candidate.');
+}
+const baseline = reportOnly ? recordedManifest.baseline :
+  baselineArg?.slice(11) ?? '6507f9fccfe4bab3701101ca19b2c598ee45b4de';
+const candidate = reportOnly ? recordedManifest.candidate :
+  candidateArg?.slice(12) ?? (await command('git', ['rev-parse', 'HEAD'])).stdout.trim();
 const delphiRoot = 'C:\\Program Files (x86)\\Embarcadero\\Studio\\37.0';
 const compiler = path.join(delphiRoot, 'bin', 'dcc32.exe');
 const bridge = path.join(os.homedir(), '..', 'Public', 'Documents', 'Embarcadero', 'Studio', '37.0',
   'Bpl', 'RadIA.MCP.Bridge.exe');
-const transportRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'RadIA-ModelBenchmark-'));
-const executable = path.join(process.env.APPDATA, 'npm', 'node_modules', '@openai', 'codex', 'bin', 'codex.js');
+const transportRoot = reportOnly ? '' : await fs.mkdtemp(path.join(os.tmpdir(), 'RadIA-ModelBenchmark-'));
+const executable = reportOnly ? '' :
+  path.join(process.env.APPDATA, 'npm', 'node_modules', '@openai', 'codex', 'bin', 'codex.js');
 const allowed = new Set(['ReadFile', 'PreparePatch', 'ApplyPatch', 'SaveActiveFile', 'SaveTaskFiles',
   'PrepareMultiFilePatch', 'ApplyMultiFilePatch', 'RevertMultiFilePatch',
   'BuildProject', 'GetCompilerMessages',
@@ -609,15 +624,26 @@ async function runTrial(variant, model, taskId, repetition, pairId) {
 
 async function writeReport() {
   const mean = (rows, key) => rows.length ? rows.reduce((sum, row) => sum + row[key], 0) / rows.length : null;
-  const summarize = rows => ({ samples: rows.length,
-    completed: rows.filter(row => row.status === 'completed').length,
-    verified: rows.filter(row => row.concluded).length,
-    unverifiedCompletions: rows.filter(row => row.status === 'completed' && !row.verification.passed).length,
-    providerFailures: rows.filter(row => /429|Too Many Requests|model_not_found/u.test(row.failure ?? '')).length,
-    decisions: mean(rows, 'decisionCount'), nativeTools: mean(rows, 'toolCallCount'),
-    transportTools: mean(rows, 'transportToolCallCount'), inputTokens: mean(rows, 'inputTokens'),
-    outputTokens: mean(rows, 'outputTokens'), cachedInputTokens: mean(rows, 'cachedInputTokens'),
-    totalTokens: mean(rows, 'totalTokens'), durationMs: mean(rows, 'durationMs') });
+  const providerFailurePattern = new RegExp([
+    '429|Too Many Requests|model_not_found|stream disconnected|error sending request',
+    'ECONNRESET|ECONNREFUSED|ENOTFOUND|ETIMEDOUT',
+  ].join('|'), 'iu');
+  const summarize = rows => {
+    const measured = rows.filter(row => row.concluded);
+    return {
+      samples: rows.length,
+      completed: rows.filter(row => row.status === 'completed').length,
+      verified: rows.filter(row => row.concluded).length,
+      unverifiedCompletions: rows.filter(row => row.status === 'completed' && !row.verification.passed).length,
+      providerFailures: rows.filter(row => providerFailurePattern.test(row.failure ?? '')).length,
+      reportedTokensAcrossAllAttempts: rows.reduce((sum, row) => sum + row.totalTokens, 0),
+      measuredSamples: measured.length,
+      decisions: mean(measured, 'decisionCount'), nativeTools: mean(measured, 'toolCallCount'),
+      transportTools: mean(measured, 'transportToolCallCount'), inputTokens: mean(measured, 'inputTokens'),
+      outputTokens: mean(measured, 'outputTokens'), cachedInputTokens: mean(measured, 'cachedInputTokens'),
+      totalTokens: mean(measured, 'totalTokens'), durationMs: mean(measured, 'durationMs'),
+    };
+  };
   const pairs = [...new Set(results.map(row => row.pairId))].map(pairId => ({
     pairId, baseline: results.find(row => row.pairId === pairId && row.variant === 'baseline'),
     candidate: results.find(row => row.pairId === pairId && row.variant === 'candidate'),
@@ -636,7 +662,9 @@ async function writeReport() {
   }));
   const summary = { generatedAt: new Date().toISOString(), pilot,
     pairedVerifiedSamples: valid.length, comparable, deltaPercentOnVerifiedPairs: deltas, groups,
-    note: 'Efficiency comparisons require both runs to conclude and pass independent functional verification.' };
+    note: 'Efficiency comparisons require both runs to conclude and pass independent functional verification. ' +
+      'Scenario means use verified runs only. Reported totals across attempts are not complete billing totals; ' +
+      'unreported usage on failed requests remains unknown.' };
   await fs.writeFile(path.join(output, 'summary.json'), JSON.stringify(summary, null, 2));
   for (const variant of ['baseline', 'candidate']) {
     const rows = valid.map(pair => pair[variant]);
@@ -662,6 +690,8 @@ async function writeReport() {
     '| --- | --- | --- |', ...rows, '',
     `Pairs with verified functional completion on both sides: ${valid.length}.`, '',
     'Token counts include the CLI transport. Early failures are not considered savings.',
+    'Scenario means include verified runs only; global comparisons require verified paired runs.',
+    'Zero reported tokens on failed requests do not prove zero consumption; unavailable usage remains unknown.',
     'See summary.json, manifest.json and individual results for limitations and evidence.',
   ].join('\n') + '\n');
 }
@@ -860,6 +890,12 @@ async function validateFixtureCompilation() {
     log(`Fixture compilation verified: ${task.name}.`);
   }
   await fs.writeFile(path.join(output, 'fixture-compilation.json'), JSON.stringify(observations, null, 2));
+}
+
+if (reportOnly) {
+  await writeReport();
+  log(`Rebuilt reports for ${results.length} retained trials without model or IDE calls.`);
+  process.exit(0);
 }
 
 if (process.argv.includes('--validate-fixtures')) {

@@ -103,6 +103,8 @@ For native execution with the default contract, an explicit editor-only objectiv
 "do not save to disk" disables automatic build validation. Explicit caller contracts take precedence.
 Pure analysis needs no compiler diagnostics or build unless explicitly requested. The build requirement
 validates mutations; its presence alone does not turn analysis into a build task.
+Retained benchmark reports can be rebuilt offline without model or IDE calls. Failed requests remain
+visible and unavailable token usage stays unknown; see the [compaction guide](../guides/agent_result_compaction.md).
 
 ## Security & Consent
 
