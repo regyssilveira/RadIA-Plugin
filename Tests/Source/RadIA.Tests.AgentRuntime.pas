@@ -167,7 +167,9 @@ type
   [TestFixture]
   TTestRadIAAgentRuntime = class
   private
+    function BuildSaveBoundaryArguments(const AScenario: string): string;
     function BuildSaveBoundaryDecisions(const AScenario, ASaveArguments: string): TArray<TRadIAAgentDecision>;
+    function BuildSaveBoundaryGoal(const AScenario: string): string;
     procedure AssertDecisionContextBudgetAtStepCount(
       const AStepCount: Integer
     );
@@ -3923,6 +3925,26 @@ begin
   end;
 end;
 
+function TTestRadIAAgentRuntime.BuildSaveBoundaryArguments(const AScenario: string): string;
+begin
+  Result := '{"fileName":"Task.pas","expectedRevision":"mistyped"}';
+  if AScenario = 'other' then
+    Result := '{"fileName":"Other.pas","expectedRevision":"mistyped"}';
+  if AScenario = 'implicit' then
+    Result := '{"expectedRevision":"mistyped"}';
+  if AScenario = 'unpinned' then
+    Result := '{"fileName":"Task.pas"}';
+end;
+
+function TTestRadIAAgentRuntime.BuildSaveBoundaryGoal(const AScenario: string): string;
+begin
+  Result := 'Save the edited task file.';
+  if AScenario = 'explicit' then
+    Result := 'Save only at revision mistyped.';
+  if AScenario = 'explicit-case' then
+    Result := 'Save only at revision MiStYpEd.';
+end;
+
 function TTestRadIAAgentRuntime.BuildSaveBoundaryDecisions(
   const AScenario, ASaveArguments: string): TArray<TRadIAAgentDecision>;
 var
@@ -3977,18 +3999,8 @@ begin
       else
         LExecutorObject.ToolResult := TRadIAToolResult.Failed('precondition_failed', 'Concurrent edit rejected.');
     end;
-  LGoal := 'Save the edited task file.';
-  if AScenario = 'explicit' then
-    LGoal := 'Save only at revision mistyped.';
-  if AScenario = 'explicit-case' then
-    LGoal := 'Save only at revision MiStYpEd.';
-  LSaveArguments := '{"fileName":"Task.pas","expectedRevision":"mistyped"}';
-  if AScenario = 'other' then
-    LSaveArguments := '{"fileName":"Other.pas","expectedRevision":"mistyped"}';
-  if AScenario = 'implicit' then
-    LSaveArguments := '{"expectedRevision":"mistyped"}';
-  if AScenario = 'unpinned' then
-    LSaveArguments := '{"fileName":"Task.pas"}';
+  LGoal := BuildSaveBoundaryGoal(AScenario);
+  LSaveArguments := BuildSaveBoundaryArguments(AScenario);
   LProvider := TRadIAMockAgentDecisionProvider.Create(BuildSaveBoundaryDecisions(AScenario, LSaveArguments));
   LStore := TRadIAMemoryAgentCheckpointStore.Create;
   LRuntime := NewRuntime(LExecutor, LProvider, LStore);
