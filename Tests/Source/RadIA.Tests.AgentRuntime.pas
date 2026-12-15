@@ -167,6 +167,7 @@ type
   [TestFixture]
   TTestRadIAAgentRuntime = class
   private
+    function BuildSaveBoundaryDecisions(const AScenario, ASaveArguments: string): TArray<TRadIAAgentDecision>;
     procedure AssertDecisionContextBudgetAtStepCount(
       const AStepCount: Integer
     );
@@ -3922,6 +3923,31 @@ begin
   end;
 end;
 
+function TTestRadIAAgentRuntime.BuildSaveBoundaryDecisions(
+  const AScenario, ASaveArguments: string): TArray<TRadIAAgentDecision>;
+var
+  LDecisions: TList<TRadIAAgentDecision>;
+begin
+  LDecisions := TList<TRadIAAgentDecision>.Create;
+  try
+    LDecisions.Add(TRadIAAgentDecision.Plan('Save.', '[{"title":"Save"}]'));
+    if AScenario = 'read' then
+      LDecisions.Add(TRadIAAgentDecision.CallTool('GetEditorContent', '{}'))
+    else
+      LDecisions.Add(TRadIAAgentDecision.CallTool('ApplyPatch', '{"previewId":"reviewed"}'));
+    if AScenario = 'changed' then
+      LDecisions.Add(TRadIAAgentDecision.CallTool('GetEditorContent', '{}'));
+    if AScenario = 'saved' then
+      LDecisions.Add(TRadIAAgentDecision.CallTool('SaveActiveFile',
+        '{"fileName":"Task.pas","expectedRevision":"new"}'));
+    LDecisions.Add(TRadIAAgentDecision.CallTool('SaveActiveFile', ASaveArguments));
+    LDecisions.Add(TRadIAAgentDecision.Complete('Saved.'));
+    Result := LDecisions.ToArray;
+  finally
+    LDecisions.Free;
+  end;
+end;
+
 procedure TTestRadIAAgentRuntime.TestTaskSaveRevisionRepairKeepsBoundaries(const AScenario: string);
 var
   LExecutorObject: TRadIAMockAgentToolExecutor;
@@ -3930,7 +3956,6 @@ var
   LStore: IRadIAAgentCheckpointStore;
   LRuntime: TRadIAAgentRuntime;
   LResult: TRadIAAgentRunResult;
-  LDecisions: TList<TRadIAAgentDecision>;
   LArguments: TJSONObject;
   LGoal, LSaveArguments, LActual, LExpected: string;
 begin
@@ -3964,24 +3989,7 @@ begin
     LSaveArguments := '{"expectedRevision":"mistyped"}';
   if AScenario = 'unpinned' then
     LSaveArguments := '{"fileName":"Task.pas"}';
-  LDecisions := TList<TRadIAAgentDecision>.Create;
-  try
-    LDecisions.Add(TRadIAAgentDecision.Plan('Save.', '[{"title":"Save"}]'));
-    if AScenario = 'read' then
-      LDecisions.Add(TRadIAAgentDecision.CallTool('GetEditorContent', '{}'))
-    else
-      LDecisions.Add(TRadIAAgentDecision.CallTool('ApplyPatch', '{"previewId":"reviewed"}'));
-    if AScenario = 'changed' then
-      LDecisions.Add(TRadIAAgentDecision.CallTool('GetEditorContent', '{}'));
-    if AScenario = 'saved' then
-      LDecisions.Add(TRadIAAgentDecision.CallTool('SaveActiveFile',
-        '{"fileName":"Task.pas","expectedRevision":"new"}'));
-    LDecisions.Add(TRadIAAgentDecision.CallTool('SaveActiveFile', LSaveArguments));
-    LDecisions.Add(TRadIAAgentDecision.Complete('Saved.'));
-    LProvider := TRadIAMockAgentDecisionProvider.Create(LDecisions.ToArray);
-  finally
-    LDecisions.Free;
-  end;
+  LProvider := TRadIAMockAgentDecisionProvider.Create(BuildSaveBoundaryDecisions(AScenario, LSaveArguments));
   LStore := TRadIAMemoryAgentCheckpointStore.Create;
   LRuntime := NewRuntime(LExecutor, LProvider, LStore);
   try
