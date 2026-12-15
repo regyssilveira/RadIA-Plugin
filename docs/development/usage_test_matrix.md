@@ -1,5 +1,25 @@
 # Automated usage test matrix
 
+## Native dock identity regression
+
+`RadIA.Tests.DockWindowIdentity` exercises the real VCL host before handle creation, after native
+handle recreation, after identity loss, during host/form destruction, and during shutdown. The test
+build includes local Source directories in its unit search path so these integration units resolve
+without relying on IDE library-path customization. Run the suite with
+`build.ps1 -DelphiVersion 37.0 -Test` before the real Delphi 13 validation:
+
+```powershell
+powershell.exe -ExecutionPolicy Bypass -File scripts/Test-RadIA.IDESmoke.ps1 `
+  -DelphiVersion 37.0 -Cycles 2 -DevelopmentCandidate `
+  -ExerciseDocking -ExerciseWebViewLifecycle -ExerciseAgentRuntime `
+  -EvidencePath Output/docking-ide-smoke.json
+```
+
+The native smoke locates the dock by its window property, not by its caption. Failure diagnostics
+list chat-window candidates and their identity values; a matching title alone never counts as success.
+Also run `-Cycles 2 -ExpectDockHidden` without the docking/WebView switches to check that the saved
+hidden state does not open a panel. Keep the package provenance check enabled for final evidence.
+
 The usage matrix validates RadIA as a product inside Delphi, complementing unit and Web tests. It has
 separate levels so routine delivery does not become a multi-hour certification.
 

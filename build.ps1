@@ -498,6 +498,9 @@ if ($LASTEXITCODE -ne 0) {
 # 6.4 Check for DUnitX if tests were explicitly requested
 $runTests = $Test
 if ($runTests) {
+    $testSourcePaths = @((Get-Item -LiteralPath "Source").FullName)
+    $testSourcePaths += Get-ChildItem -LiteralPath "Source" -Directory -Recurse |
+        Select-Object -ExpandProperty FullName
     $dunitxPath = ""
     if ($selectedInstall) {
         $dunitxPath = Join-Path $selectedInstall.RootDir "source\DUnitX"
@@ -524,6 +527,7 @@ if ($runTests) {
         New-Item -ItemType Directory -Force -Path $testsDcuPath, $testsBinPath | Out-Null
 
         $dccParamsTests = @("-Q", "-LUdesignide", "-LUvclie", "-NU$testsDcuPath", "-E$testsBinPath", "-DTESTS", "-GD")
+        $dccParamsTests += "-U$($testSourcePaths -join ';')"
         if ($Release) {
             $dccParamsTests += @('-$D-', '-$L-', '-O+', '-DRELEASE')
         } else {

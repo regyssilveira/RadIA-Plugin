@@ -74,6 +74,8 @@ keeping search and Thinking outside the scrolling model list.
 Moving, resizing, or changing chat visibility updates the WebView2 position and visibility
 without reloading an initialized page. If the IDE recreates the native window while docking,
 only initialization for the current window may proceed; stale callbacks are discarded.
+The panel remains identifiable when Delphi recreates its native window during desktop restoration
+or docking. Use Delphi's window controls to move or dock it; no additional RadIA setting is required.
 Saved history and the in-memory draft remain subject to the recovery limits described in this
 guide. If content remains blank, close and reopen chat and inspect the logs.
 

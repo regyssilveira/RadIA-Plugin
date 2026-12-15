@@ -545,6 +545,37 @@ public static class RadIADockingSmokeNative
         return result;
     }
 
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern int GetWindowText(IntPtr handle, System.Text.StringBuilder text, int count);
+
+    public static string DescribeChatWindows(int processId)
+    {
+        var candidates = new System.Collections.Generic.List<string>();
+        EnumCallback inspect = delegate(IntPtr handle, IntPtr parameter)
+        {
+            uint ownerProcessId;
+            GetWindowThreadProcessId(handle, out ownerProcessId);
+            if (ownerProcessId != processId) return true;
+            var title = new System.Text.StringBuilder(256);
+            GetWindowText(handle, title, title.Capacity);
+            if (title.ToString().StartsWith("Rad IA Chat", StringComparison.Ordinal))
+                candidates.Add("handle=" + handle + ", identity=" + GetProp(handle, "RadIADockableForm"));
+            return true;
+        };
+        EnumWindows(delegate(IntPtr handle, IntPtr parameter)
+        {
+            uint ownerProcessId;
+            GetWindowThreadProcessId(handle, out ownerProcessId);
+            if (ownerProcessId == processId)
+            {
+                inspect(handle, IntPtr.Zero);
+                EnumChildWindows(handle, inspect, IntPtr.Zero);
+            }
+            return true;
+        }, IntPtr.Zero);
+        return candidates.Count == 0 ? "no chat-window candidates" : string.Join("; ", candidates);
+    }
+
 }
 "@
 }
@@ -1106,7 +1137,11 @@ function Wait-RadIADockInfo {
         }
         Start-Sleep -Milliseconds 250
     } while ([DateTime]::UtcNow -lt $deadline)
-    throw "The RadIA native dockable form did not open."
+    $candidates = [RadIADockingSmokeNative]::DescribeChatWindows($Process.Id)
+    throw (
+        "The RadIA dock identity was not found for Delphi PID $($Process.Id). " +
+        "Candidates: $candidates."
+    )
 }
 
 function Wait-RadIATerminalDiagnostic {

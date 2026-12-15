@@ -7,7 +7,9 @@ templates, logs, or screenshots. Saving provider settings refreshes models witho
 The terminal follows the IDE theme without additional configuration. Default text and background
 change together; explicit ANSI colors remain unchanged. See [terminal appearance](../guides/terminal.md#appearance-and-readability).
 
-Chat keeps its page when moving or resizing the window. See
+Chat keeps its page when moving or resizing the window.
+Its native panel identification is maintained when Delphi recreates the window; no additional
+setting is needed. Use Delphi's window controls to move or dock the panel. See
 [chat docking](../guides/user_guide_chat_sessions.md#docking-and-undocking-chat)
 for blank-content recovery and in-memory state limits.
 

@@ -2,6 +2,13 @@ unit RadIA.OTA.DockableForm;
 
 interface
 
+{$IFDEF TESTS}
+uses
+  Vcl.Forms;
+
+function CreateRadIADockableTestHost(AForm: TCustomForm): TObject;
+{$ENDIF}
+
 procedure ShowRadIAChat;
 procedure ShowRadIAChatCommand(const ACommand: string);
 procedure ShowRadIATerminal;
@@ -24,7 +31,9 @@ uses
   Vcl.ComCtrls,
   Vcl.Controls,
   Vcl.ExtCtrls,
+  {$IFNDEF TESTS}
   Vcl.Forms,
+  {$ENDIF}
   Vcl.ImgList,
   Vcl.Menus,
   ToolsAPI,
@@ -114,6 +123,22 @@ var
   GRadIATerminalDockableForm: INTACustomDockableForm;
   GRadIATerminalDockableFormHost: TRadIACustomDockableForm = nil;
   GRadIATerminalDockableFormRegistered: Boolean = False;
+
+{$IFDEF TESTS}
+function CreateRadIADockableTestHost(AForm: TCustomForm): TObject;
+var
+  LHost: TRadIACustomDockableForm;
+begin
+  LHost := TRadIACustomDockableForm.Create('Test dock', 'RadIADockableForm', TFrame, 990, 650);
+  try
+    LHost.AttachNativeForm(AForm);
+    Result := LHost;
+    LHost := nil;
+  finally
+    LHost.Free;
+  end;
+end;
+{$ENDIF}
 
 procedure ShowRadIAChat;
 begin
@@ -356,6 +381,8 @@ procedure TRadIACustomDockableForm.DetachNativeForm;
 begin
   if not Assigned(FForm) then
     Exit;
+  if FForm.HandleAllocated then
+    RemoveProp(FForm.Handle, PChar(FIdentifier));
   TRadIAAccessibleCustomForm(FForm).WindowProc := FPreviousWindowProc;
   FForm.RemoveFreeNotification(FObserver);
   FForm := nil;
@@ -386,7 +413,9 @@ end;
 
 procedure TRadIACustomDockableForm.ApplyWindowIdentity;
 begin
-  if not Assigned(FForm) or not FForm.HandleAllocated then
+  if GIsShuttingDown or not Assigned(FForm) or not FForm.HandleAllocated then
+    Exit;
+  if GetProp(FForm.Handle, PChar(FIdentifier)) = THandle(1) then
     Exit;
   SetProp(
     FForm.Handle,
@@ -437,6 +466,7 @@ var
 begin
   if not Assigned(FForm) then
     Exit;
+  ApplyWindowIdentity;
   LBounds := FForm.BoundsRect;
   LVisible := FForm.Visible;
   if not FObservedStateInitialized or (LVisible <> FObservedVisible) then
@@ -454,6 +484,8 @@ begin
     FPreviousWindowProc(AMessage);
   if not Assigned(FForm) then
     Exit;
+  if (AMessage.Msg = WM_CREATE) or (AMessage.Msg = CM_SHOWINGCHANGED) then
+    ApplyWindowIdentity;
   if AMessage.Msg = CM_SHOWINGCHANGED then
     SaveVisibility(FForm.Visible)
   else if AMessage.Msg = WM_EXITSIZEMOVE then

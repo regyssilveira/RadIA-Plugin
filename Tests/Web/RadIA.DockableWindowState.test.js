@@ -83,3 +83,9 @@ test('real IDE smoke rejects automatic chat opening from a hidden state', () => 
     /if \(\$ExpectDockHidden\)[\s\S]*Get-RadIADockInfo[\s\S]*opened despite the persisted hidden state/u
   );
 });
+
+test('dock failure diagnostics retain identity-based acceptance', () => {
+  assert.match(ideSmoke, /GetProp\(handle, "RadIADockableForm"\) != IntPtr.Zero/u);
+  assert.match(ideSmoke, /DescribeChatWindows\(\$Process.Id\)/u);
+  assert.match(ideSmoke, /dock identity was not found/u);
+});

@@ -5,6 +5,20 @@ const path = require('node:path');
 const test = require('node:test');
 
 const repositoryRoot = path.resolve('.');
+test('dock identity recovery and real validation are documented in both languages', () => {
+  for (const suffix of ['', '.pt-BR']) {
+    const guide = fs.readFileSync(`docs/guides/user_guide_chat_sessions${suffix}.md`, 'utf8');
+    const reference = fs.readFileSync(`docs/reference/settings_reference${suffix}.md`, 'utf8');
+    const matrix = fs.readFileSync(`docs/development/usage_test_matrix${suffix}.md`, 'utf8');
+    for (const text of [guide, reference]) {
+      assert.match(text, /recreates|recria/u);
+      assert.match(text, /no additional|sem configuração/u);
+    }
+    assert.match(matrix, /RadIA.Tests.DockWindowIdentity/u);
+    assert.match(matrix, /ExpectDockHidden/u);
+    assert.match(matrix, /caption|título/u);
+  }
+});
 test('web accessibility and clipboard recovery are explained in both user references', () => {
   for (const suffix of ['', '.pt-BR']) {
     for (const name of ['guides/user_guide_chat_sessions', 'reference/settings_reference']) {

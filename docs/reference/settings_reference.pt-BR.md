@@ -8,7 +8,9 @@ consulte o [manual do usuário](../guides/user_manual.pt-BR.md); para problemas,
 O terminal acompanha o tema da IDE sem configuração adicional. Texto e fundo padrão mudam juntos;
 cores ANSI explícitas são preservadas. Veja [aparência do terminal](../guides/terminal.pt-BR.md#aparência-e-legibilidade).
 
-O chat mantém a página ao mover ou redimensionar a janela. Consulte
+O chat mantém a página ao mover ou redimensionar a janela.
+A identificação do painel nativo é mantida quando o Delphi recria a janela, sem configuração
+adicional. Use os controles de janela do Delphi para mover ou acoplar o painel. Consulte o
 [acoplamento do chat](../guides/user_guide_chat_sessions.pt-BR.md#acoplar-e-desacoplar-o-chat)
 para recuperação de conteúdo vazio e limites do estado em memória.
 

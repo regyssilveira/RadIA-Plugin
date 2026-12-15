@@ -1,5 +1,26 @@
 # Matriz automatizada de testes de uso
 
+## Regressão da identificação do dock nativo
+
+`RadIA.Tests.DockWindowIdentity` exercita o host VCL real antes da criação do handle, após recriar
+o handle nativo, após perder a identificação, ao destruir host/formulário e durante o encerramento.
+O build dos testes inclui as pastas Source locais na busca de units, sem depender da personalização
+do library path da IDE. Execute a suíte com `build.ps1 -DelphiVersion 37.0 -Test` antes da validação
+real no Delphi 13:
+
+```powershell
+powershell.exe -ExecutionPolicy Bypass -File scripts/Test-RadIA.IDESmoke.ps1 `
+  -DelphiVersion 37.0 -Cycles 2 -DevelopmentCandidate `
+  -ExerciseDocking -ExerciseWebViewLifecycle -ExerciseAgentRuntime `
+  -EvidencePath Output/docking-ide-smoke.json
+```
+
+O smoke nativo localiza o dock pela propriedade da janela, não pelo título. O diagnóstico de falha
+lista as janelas candidatas e seus valores de identificação; um título correspondente nunca basta
+para aprovar. Execute também `-Cycles 2 -ExpectDockHidden`, sem as opções de docking/WebView, para
+confirmar que o estado oculto salvo não abre um painel. Mantenha a verificação da origem do pacote
+habilitada na evidência final.
+
 A matriz de uso valida o RadIA como produto dentro do Delphi, complementando testes unitários e Web.
 Ela possui níveis diferentes para não transformar toda entrega em uma certificação de várias horas.
 

@@ -76,6 +76,9 @@ da lista de modelos com rolagem.
 Mover, redimensionar ou alternar a visibilidade do chat atualiza a posição e a visibilidade
 do WebView2 sem recarregar uma página já inicializada. Se a IDE recriar a janela nativa ao
 acoplar, somente a inicialização da janela atual pode prosseguir; callbacks antigos são descartados.
+O painel continua identificável quando o Delphi recria sua janela nativa ao restaurar o desktop
+ou acoplar. Use os controles de janela do Delphi para mover ou acoplar o painel, sem configuração
+adicional no RadIA.
 O histórico salvo e o rascunho mantido em memória continuam sujeitos aos limites de recuperação
 descritos neste guia. Se o conteúdo continuar vazio, feche e reabra o chat e consulte os logs.
 

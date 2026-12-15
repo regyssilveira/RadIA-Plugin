@@ -4,6 +4,9 @@ program RadIATests;
 {$APPTYPE CONSOLE}
 
 uses
+  RadIA.OTA.DockableForm in '..\Source\Integration\RadIA.OTA.DockableForm.pas',
+  RadIA.UI.ChatFrame in '..\Source\UI\RadIA.UI.ChatFrame.pas',
+  RadIA.Tests.DockWindowIdentity in 'Source\RadIA.Tests.DockWindowIdentity.pas',
   System.IOUtils,
   System.SysUtils,
   DUnitX.Loggers.Console,
