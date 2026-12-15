@@ -4974,7 +4974,7 @@ function setRequestState(inProgress) {
   updateSessionControlsState();
   if (inProgress) {
     btnSendPrompt.classList.add('stop-btn');
-    btnSendPrompt.title = 'Cancel request';
+    btnSendPrompt.title = 'Cancel request and discard late output';
     btnSendPrompt.setAttribute('aria-label', 'Cancel request');
     selectProvider.disabled = true;
     providerDropdownWrapper.classList.add('disabled');

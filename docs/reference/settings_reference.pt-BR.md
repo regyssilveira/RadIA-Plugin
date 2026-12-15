@@ -375,5 +375,9 @@ da lista de modelos com rolagem.
 
 Os diagnósticos distinguem o cache local de respostas do cache de prefixo do provedor. Uma resposta nova
 do Codex CLI, inclusive após recuperar uma sessão, informa os tokens do provedor sem marcar acerto local.
+Com ChatGPT Pro via Codex CLI, **Cancel** encerra a árvore de processos da solicitação atual e descarta
+respostas tardias, inclusive decisões do agente nativo. O consumo já informado pelo provedor permanece
+registrado; consumo não informado antes do cancelamento permanece indisponível. Edições aplicadas não
+são desfeitas. Consulte o [guia de CLI](../guides/cli_executors.pt-BR.md) antes de tentar novamente.
 Contagens de cache de prefixo no benchmark não significam que a solicitação ao provedor foi evitada. Veja
 os campos e limites das medições no [guia de compactação](../guides/agent_result_compaction.pt-BR.md).

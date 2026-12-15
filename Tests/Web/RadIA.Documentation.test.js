@@ -5,6 +5,20 @@ const path = require('node:path');
 const test = require('node:test');
 
 const repositoryRoot = path.resolve('.');
+test('Codex cancellation documents process ownership, late output and recovery limits', () => {
+  for (const suffix of ['', '.pt-BR']) {
+    for (const name of ['guides/cli_executors', 'reference/settings_reference']) {
+      const content = fs.readFileSync(`docs/${name}${suffix}.md`, 'utf8');
+      assert.match(content, /process tree|árvore de processos/u);
+      assert.match(content, /late|tardias|tardio/u);
+      assert.match(content, /not\s+reported|never\s+reported|não informado|não informou/u);
+      assert.match(content, /not undone|does not undo|não\s+são desfeitas|nem desfaz/u);
+    }
+    const guide = fs.readFileSync(`docs/guides/user_guide_agentic_tools${suffix}.md`, 'utf8');
+    assert.match(guide, /Cancel/u);
+    assert.match(guide, /pending previews|prévias pendentes/u);
+  }
+});
 const documentationRoot = path.join(repositoryRoot, 'docs');
 
 function markdownFiles(directory) {

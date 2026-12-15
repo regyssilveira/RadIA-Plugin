@@ -3,13 +3,20 @@ unit RadIA.Provider.OpenAI;
 interface
 
 uses
-  System.SysUtils, System.JSON, RadIA.Core.Interfaces, RadIA.Provider.Base;
+  System.SysUtils, System.JSON, RadIA.Core.Interfaces, RadIA.Core.TokenUsage, RadIA.Provider.Base;
 
 type
   {$RTTI EXPLICIT METHODS([vcPrivate, vcProtected, vcPublic, vcPublished])}
   TRadIAOpenAIProvider = class(TRadIAOpenAICompatibleProvider)
   private
     FThreadId: string;
+    FActiveCodexJob: THandle;
+    procedure RegisterCodexJob(const AJob: THandle);
+    procedure ReleaseCodexJob(const AJob: THandle);
+    function CodexRequestCancelled: Boolean;
+    function RunCodexProcess(const ACmdLine, APrompt: string;
+      const AStreamCallback: TStreamChunkCallback; const AIsStream: Boolean;
+      out AResponseText: string; out AUsage: TTokenUsage; out AExitCode: Cardinal): Boolean;
     function ExtractDeltaText(const ADeltaObj: TJSONObject): string;
     procedure WritePromptToPipe(AWriteHandle: THandle; const APrompt: string);
     procedure ReadCodexOutputPipe(AReadHandle: THandle; const AIsStream: Boolean;
@@ -56,6 +63,7 @@ type
     function GetOAuthClientId: string; override;
   public
     constructor Create(const AConfig: IRadIAConfig); override;
+    procedure CancelCurrentRequest; override;
 
     procedure SendPromptAsync(const APrompt: string; const AHistory: TArray<IRadIAChatMessage>;
       const ACallback: TCompletionCallback; const ATemperature: Double; const AMaxTokens: Integer); override;
@@ -72,7 +80,7 @@ implementation
 uses
   System.Classes, System.StrUtils, Winapi.Windows,
   System.Generics.Collections, RadIA.Core.ProviderRegistry, RadIA.Core.Types,
-  RadIA.Core.TokenUsage, RadIA.Core.Logger, RadIA.Core.Container,
+  RadIA.Core.Logger, RadIA.Core.Container,
   RadIA.Core.CliManager, RadIA.Core.AgentExecutors, RadIA.Core.CliProcess;
 
 { TRadIAOpenAIProvider }
@@ -81,6 +89,46 @@ constructor TRadIAOpenAIProvider.Create(const AConfig: IRadIAConfig);
 begin
   inherited Create(AConfig);
   FProviderId := 'OpenAI';
+end;
+
+procedure TRadIAOpenAIProvider.CancelCurrentRequest;
+begin
+  inherited CancelCurrentRequest;
+  TMonitor.Enter(Self);
+  try
+    if FActiveCodexJob <> 0 then
+      TerminateJobObject(FActiveCodexJob, Cardinal(-1));
+  finally
+    TMonitor.Exit(Self);
+  end;
+end;
+
+procedure TRadIAOpenAIProvider.RegisterCodexJob(const AJob: THandle);
+begin
+  TMonitor.Enter(Self);
+  try
+    FActiveCodexJob := AJob;
+    if FCancelled then
+      TerminateJobObject(AJob, Cardinal(-1));
+  finally
+    TMonitor.Exit(Self);
+  end;
+end;
+
+procedure TRadIAOpenAIProvider.ReleaseCodexJob(const AJob: THandle);
+begin
+  TMonitor.Enter(Self);
+  try
+    if FActiveCodexJob = AJob then
+      FActiveCodexJob := 0;
+  finally
+    TMonitor.Exit(Self);
+  end;
+end;
+
+function TRadIAOpenAIProvider.CodexRequestCancelled: Boolean;
+begin
+  Result := FCancelled or GIsShuttingDown;
 end;
 
 function TRadIAOpenAIProvider.BuildCodexCommandLine(
@@ -431,21 +479,29 @@ procedure ProcessSingleCodexLine(const AJsonStr: string; AProvider: TRadIAOpenAI
   var AResponseText: string; var AInputTokens, AOutputTokens: Integer);
 var
   LDeltaText: string;
+  LProviderRef: IRadIAProvider;
 begin
   if AJsonStr.IsEmpty then
     Exit;
 
   LDeltaText := '';
   AProvider.ProcessCodexJsonLine(AJsonStr, LDeltaText, AResponseText, AInputTokens, AOutputTokens);
+  // Preserve reported usage even when cancellation suppresses the assistant output.
+  if AProvider.CodexRequestCancelled then
+  begin
+    AResponseText := '';
+    Exit;
+  end;
   if not LDeltaText.IsEmpty then
   begin
     if AIsStream and not GIsShuttingDown then
     begin
+      LProviderRef := AProvider;
       TThread.Queue(nil,
         TThreadProcedure(
         procedure
         begin
-          if Assigned(AStreamCallback) then
+          if Assigned(LProviderRef) and Assigned(AStreamCallback) and not AProvider.CodexRequestCancelled then
             AStreamCallback(LDeltaText, False, '');
         end));
     end;
@@ -453,7 +509,7 @@ begin
   end;
 end;
 
-function CreateCodexProcess(const ACmdLine: string; out AHReadOut, AHWriteIn: THandle;
+function CreateCodexProcess(const ACmdLine: string; const AJob: THandle; out AHReadOut, AHWriteIn: THandle;
   out APi: TProcessInformation): Boolean;
 var
   LSa: TSecurityAttributes;
@@ -489,11 +545,19 @@ begin
   LSi.hStdInput := LHReadIn;
 
   if CreateProcess(nil, PChar(ACmdLine), nil, nil, True,
-    CREATE_NO_WINDOW, nil, nil, LSi, APi) then
+    CREATE_NO_WINDOW or CREATE_SUSPENDED, nil, nil, LSi, APi) then
   begin
     CloseHandle(LHWriteOut);
     CloseHandle(LHReadIn);
-    Result := True;
+    Result := AssignProcessToJobObject(AJob, APi.hProcess);
+    if not Result then
+    begin
+      TerminateProcess(APi.hProcess, Cardinal(-1));
+      CloseHandle(APi.hProcess);
+      CloseHandle(APi.hThread);
+      CloseHandle(AHReadOut);
+      CloseHandle(AHWriteIn);
+    end;
   end
   else
   begin
@@ -520,50 +584,66 @@ begin
     ContainsText(AResponseText, 'Usage: codex');
 end;
 
-procedure QueueCompletion(const AIsStream: Boolean; const AStreamCallback: TStreamChunkCallback;
+procedure DeliverCodexError(const AIsStream: Boolean; const AStreamCallback: TStreamChunkCallback;
+  const ACallback: TCompletionCallback; const AErrorMsg: string; const AUsage: TTokenUsage);
+begin
+  if AIsStream then
+  begin
+    if Assigned(AStreamCallback) then
+      AStreamCallback('', True, AErrorMsg);
+  end
+  else if Assigned(ACallback) then
+    ACallback('', AErrorMsg, False, AUsage);
+end;
+
+procedure DeliverCodexCompletion(const AIsStream: Boolean; const AStreamCallback: TStreamChunkCallback;
   const ACallback: TCompletionCallback; const AResponseText: string; const AUsage: TTokenUsage);
 begin
+  if AIsStream then
+  begin
+    if Assigned(AStreamCallback) then
+    begin
+      AStreamCallback(AResponseText, False, '');
+      AStreamCallback('', True, '');
+    end;
+  end
+  else if Assigned(ACallback) then
+    ACallback(AResponseText, '', False, AUsage);
+end;
+
+procedure QueueCompletion(const AProvider: TRadIAOpenAIProvider;
+  const AIsStream: Boolean; const AStreamCallback: TStreamChunkCallback;
+  const ACallback: TCompletionCallback; const AResponseText: string; const AUsage: TTokenUsage);
+var
+  LProviderRef: IRadIAProvider;
+begin
   if GIsShuttingDown then Exit;
+  LProviderRef := AProvider;
   TThread.Queue(nil,
     TThreadProcedure(
       procedure
       begin
-        if AIsStream then
+        LProviderRef.GetProviderId;
+        if AProvider.CodexRequestCancelled then
         begin
-          if Assigned(AStreamCallback) then
-          begin
-            AStreamCallback(AResponseText, False, '');
-            AStreamCallback('', True, '');
-          end;
-        end
-        else
-        begin
-          if Assigned(ACallback) then
-            ACallback(AResponseText, '', False, AUsage);
+          DeliverCodexError(AIsStream, AStreamCallback, ACallback, 'Request cancelled.', AUsage);
+          Exit;
         end;
+        DeliverCodexCompletion(AIsStream, AStreamCallback, ACallback, AResponseText, AUsage);
       end
     )
   );
 end;
 
 procedure QueueError(const AIsStream: Boolean; const AStreamCallback: TStreamChunkCallback;
-  const ACallback: TCompletionCallback; const AErrorMsg: string);
+  const ACallback: TCompletionCallback; const AErrorMsg: string; const AUsage: TTokenUsage);
 begin
   if GIsShuttingDown then Exit;
   TThread.Queue(nil,
     TThreadProcedure(
       procedure
       begin
-        if AIsStream then
-        begin
-          if Assigned(AStreamCallback) then
-            AStreamCallback('', True, AErrorMsg);
-        end
-        else
-        begin
-          if Assigned(ACallback) then
-            ACallback('', AErrorMsg, False, TTokenUsage.Empty);
-        end;
+        DeliverCodexError(AIsStream, AStreamCallback, ACallback, AErrorMsg, AUsage);
       end
     )
   );
@@ -624,44 +704,92 @@ begin
   end;
 end;
 
+function NewCodexProcessJob: THandle;
+var
+  LLimits: TJobObjectExtendedLimitInformation;
+begin
+  Result := CreateJobObject(nil, nil);
+  if Result = 0 then
+    Exit;
+  ZeroMemory(@LLimits, SizeOf(LLimits));
+  LLimits.BasicLimitInformation.LimitFlags := JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+  if not SetInformationJobObject(Result, JobObjectExtendedLimitInformation, @LLimits, SizeOf(LLimits)) then
+  begin
+    CloseHandle(Result);
+    Result := 0;
+  end;
+end;
+
+function TRadIAOpenAIProvider.RunCodexProcess(const ACmdLine, APrompt: string;
+  const AStreamCallback: TStreamChunkCallback; const AIsStream: Boolean;
+  out AResponseText: string; out AUsage: TTokenUsage; out AExitCode: Cardinal): Boolean;
+var
+  LJob, LReadOut, LWriteIn: THandle;
+  LProcess: TProcessInformation;
+  LInputTokens, LOutputTokens: Integer;
+begin
+  Result := False;
+  AUsage := TTokenUsage.Empty;
+  AResponseText := '';
+  AExitCode := Cardinal(-1);
+  LInputTokens := 0;
+  LOutputTokens := 0;
+  LJob := NewCodexProcessJob;
+  if LJob = 0 then
+    Exit;
+  try
+    if not CreateCodexProcess(ACmdLine, LJob, LReadOut, LWriteIn, LProcess) then
+      Exit;
+    try
+      RegisterCodexJob(LJob);
+      if ResumeThread(LProcess.hThread) = Cardinal(-1) then
+        TerminateJobObject(LJob, Cardinal(-1));
+      WritePromptToPipe(LWriteIn, APrompt);
+      LWriteIn := 0;
+      ReadCodexOutputPipe(LReadOut, AIsStream, AStreamCallback, AResponseText, LInputTokens, LOutputTokens);
+      WaitForSingleObject(LProcess.hProcess, INFINITE);
+      GetExitCodeProcess(LProcess.hProcess, AExitCode);
+      AUsage.PromptTokens := LInputTokens;
+      AUsage.CompletionTokens := LOutputTokens;
+      AUsage.TotalTokens := LInputTokens + LOutputTokens;
+      Result := True;
+    finally
+      ReleaseCodexJob(LJob);
+      if LWriteIn <> 0 then
+        CloseHandle(LWriteIn);
+      CloseHandle(LReadOut);
+      CloseHandle(LProcess.hThread);
+      CloseHandle(LProcess.hProcess);
+    end;
+  finally
+    CloseHandle(LJob);
+  end;
+end;
+
 procedure TRadIAOpenAIProvider.RunCodexLoop(const ACmdLine: string; const APrompt: string;
   const ACallback: TCompletionCallback; const AStreamCallback: TStreamChunkCallback;
   const AIsStream: Boolean; const ARecoveryCmdLine: string);
 var
-  LHReadOut, LHWriteIn: THandle;
-  LPi: TProcessInformation;
   LResponseText: string;
-  LInputTokens, LOutputTokens: Integer;
   LUsage: TTokenUsage;
   LExitCode: DWORD;
 begin
-  if not CreateCodexProcess(ACmdLine, LHReadOut, LHWriteIn, LPi) then
+  if not RunCodexProcess(ACmdLine, APrompt, AStreamCallback, AIsStream, LResponseText, LUsage, LExitCode) then
   begin
     QueueError(
       AIsStream,
       AStreamCallback,
       ACallback,
-      BuildCodexExecutableError('Failed to create the Codex process.')
+      BuildCodexExecutableError('Failed to create the Codex process.'),
+      LUsage
     );
     Exit;
   end;
-  WritePromptToPipe(LHWriteIn, APrompt);
-
-  LResponseText := '';
-  LInputTokens := 0;
-  LOutputTokens := 0;
-
-  ReadCodexOutputPipe(LHReadOut, AIsStream, AStreamCallback, LResponseText, LInputTokens, LOutputTokens);
-  CloseHandle(LHReadOut);
-
-  WaitForSingleObject(LPi.hProcess, INFINITE);
-  GetExitCodeProcess(LPi.hProcess, LExitCode);
-  CloseHandle(LPi.hProcess);
-  CloseHandle(LPi.hThread);
-
-  LUsage.PromptTokens := LInputTokens;
-  LUsage.CompletionTokens := LOutputTokens;
-  LUsage.TotalTokens := LInputTokens + LOutputTokens;
+  if CodexRequestCancelled then
+  begin
+    QueueError(AIsStream, AStreamCallback, ACallback, 'Request cancelled.', LUsage);
+    Exit;
+  end;
   if LExitCode <> 0 then
   begin
     if not ARecoveryCmdLine.IsEmpty and IsCodexUsageError(LResponseText) then
@@ -691,7 +819,8 @@ begin
       AIsStream,
       AStreamCallback,
       ACallback,
-      LResponseText
+      LResponseText,
+      LUsage
     );
   end
   else if LResponseText.StartsWith('Codex CLI error:', True) or
@@ -700,17 +829,20 @@ begin
       AIsStream,
       AStreamCallback,
       ACallback,
-      NormalizeCodexResponseError(LResponseText)
+      NormalizeCodexResponseError(LResponseText),
+      LUsage
     )
   else if LResponseText.IsEmpty then
     QueueError(
       AIsStream,
       AStreamCallback,
       ACallback,
-      'Codex CLI completed without returning an assistant response.'
+      'Codex CLI completed without returning an assistant response.',
+      LUsage
     )
   else
     QueueCompletion(
+      Self,
       AIsStream,
       AStreamCallback,
       ACallback,
@@ -876,7 +1008,9 @@ var
   LSystemPrompt: string;
   LPromptToSend: string;
   LRecoveryCmdLine: string;
+  LProviderRef: IRadIAProvider;
 begin
+  FCancelled := False;
   LActiveModel := GetActiveModel;
 
   LCodexPath := GetCodexExecutablePath;
@@ -924,9 +1058,12 @@ begin
       LPromptToSend := LSystemPrompt + sLineBreak + sLineBreak + APrompt;
   end;
 
+  LProviderRef := Self;
   LThread := TThread.CreateAnonymousThread(
     procedure
     begin
+      // Keep the provider alive until the background transport releases its process handles.
+      LProviderRef.GetProviderId;
       RunCodexLoop(
         LCmdLine,
         LPromptToSend,

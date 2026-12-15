@@ -303,5 +303,9 @@ keeping search and Thinking outside the scrolling model list.
 
 Usage diagnostics distinguish the local response cache from the provider prefix cache. A new Codex CLI
 response, including a recovered session, reports its provider token usage and is not a local cache hit.
+With ChatGPT Pro via Codex CLI, **Cancel** stops the current request's process tree and discards late
+output, including native agent decisions. Known provider-reported usage remains recorded; usage not
+reported before cancellation remains unavailable. Applied edits are not undone. See the
+[CLI guide](../guides/cli_executors.md) before retrying.
 Benchmark prefix-cache counts do not mean that the response avoided a provider request. See the
 [result compaction guide](../guides/agent_result_compaction.md) for diagnostic fields and measurement limits.

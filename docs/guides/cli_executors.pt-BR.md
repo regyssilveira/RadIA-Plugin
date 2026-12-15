@@ -152,6 +152,11 @@ MCP, regras e configurações externas não podem executar operações IDE fora 
 Em jornadas de criação, a interface mostra o orquestrador nativo efetivo mesmo quando a preferência
 persistida para outras tarefas é um executor CLI.
 
+Com ChatGPT Pro via Codex CLI, **Cancel** também encerra a árvore de processos da solicitação atual
+quando o Codex transporta decisões do agente nativo. Texto enfileirado e sucesso tardio são descartados;
+o consumo de tokens já informado pelo provedor é preservado. Cancelar não recupera consumo que o provedor
+não informou nem desfaz edições aplicadas. Revise o editor ou as prévias pendentes antes de tentar novamente.
+
 Essa configuração estabelece os perfis e a preferência persistente usados pelo transporte descrito
 a seguir.
 
