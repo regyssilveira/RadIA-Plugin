@@ -37,6 +37,10 @@ source of truth.
 
 ## Preservation and recovery
 
+For pure analysis, the planner should inspect the relevant sources and answer without compiler diagnostics
+or a build unless explicitly requested. Required builds still validate mutations. Build results supply
+current diagnostics, so reading stale compiler messages before every build adds no validation evidence.
+
 Complete results are stored by session and step with SHA-256 and atomic writes. A session keeps its
 100 newest artifacts within 64 Mi characters; reaching either limit evicts the oldest artifacts
 instead of blocking new runs. An artifact accepts 8 Mi characters. Artifacts also expire after 14

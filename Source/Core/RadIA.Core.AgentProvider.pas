@@ -392,9 +392,13 @@ begin
     'remain subject to RadIA consent and audit policies. After any source, ' +
     'project, or Designer mutation, inspect the applicable structured diagnostics. ' +
     'Run BuildProject only when CURRENT_STATE.executionContract.requireBuild is true. ' +
+    'That flag gates validation after mutations; it does not require building a read-only objective. ' +
     'For a mutation that requires build, never complete while ' +
     'CURRENT_STATE.validation.buildPassed is false. Read-only objectives do ' +
-    'not require BuildProject. Call StartDebugging or runtime scenario tools ' +
+    'not require BuildProject. For pure analysis, plan inspection and the answer; do not request ' +
+    'compiler diagnostics or build unless the user explicitly requests them. ' +
+    'BuildProject returns current build diagnostics; do not query stale compiler messages before every build. ' +
+    'Call StartDebugging or runtime scenario tools ' +
     'only when the ' +
     'objective contains runtimeValidation="required". Keep a runtime failure ' +
     'separate from successful build evidence. Run RunDUnitXTests after a ' +

@@ -2066,6 +2066,10 @@ begin
   Assert.DoesNotContain(LApprovedPrompt, 'Before the first tool call');
   Assert.DoesNotContain(LApprovedPrompt, 'PreviewProjectTemplate');
   Assert.Contains(LApprovedPrompt, 'Read-only objectives do not require BuildProject');
+  Assert.Contains(LApprovedPrompt, 'it does not require building a read-only objective');
+  Assert.Contains(LApprovedPrompt, 'For pure analysis, plan inspection and the answer');
+  Assert.Contains(LApprovedPrompt, 'unless the user explicitly requests them');
+  Assert.Contains(LApprovedPrompt, 'BuildProject returns current build diagnostics');
 
   LProvider.NextDecision('{"objective":"Inspect source","planApproved":false}');
 

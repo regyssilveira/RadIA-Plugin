@@ -101,6 +101,8 @@ also receive the language instruction while **Automatic** remains selected.
 
 For native execution with the default contract, an explicit editor-only objective such as
 "do not save to disk" disables automatic build validation. Explicit caller contracts take precedence.
+Pure analysis needs no compiler diagnostics or build unless explicitly requested. The build requirement
+validates mutations; its presence alone does not turn analysis into a build task.
 
 ## Security & Consent
 

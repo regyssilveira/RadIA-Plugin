@@ -156,6 +156,8 @@ versão também recebem a instrução de idioma enquanto **Automatic** estiver s
 
 Na execução nativa com o contrato padrão, um pedido explícito como "não grave em disco" desativa a
 validação automática por build. Contratos explícitos do chamador mantêm precedência.
+Uma análise pura dispensa diagnósticos do compilador e build, salvo pedido explícito. A exigência de
+build valida alterações; sua presença sozinha não transforma uma análise em tarefa de compilação.
 
 ## Security & Consent
 

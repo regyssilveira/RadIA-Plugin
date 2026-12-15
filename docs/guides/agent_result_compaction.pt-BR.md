@@ -36,6 +36,11 @@ o estado auditado são a fonte de verdade da decisão.
 
 ## Preservação e recuperação
 
+Em uma análise pura, o planejador deve inspecionar os fontes relevantes e responder sem diagnósticos do
+compilador ou build, salvo pedido explícito. Builds obrigatórios continuam validando alterações. O resultado
+do build fornece os diagnósticos atuais; consultar mensagens antigas antes de cada build não acrescenta
+evidência de validação.
+
 Resultados integrais são armazenados por sessão e etapa, com SHA-256 e gravação atômica. Cada sessão
 mantém os 100 artefatos mais recentes dentro de 64 Mi caracteres; ao atingir um limite, remove os
 mais antigos sem bloquear novas execuções. Cada artefato aceita 8 Mi caracteres. Artefatos também

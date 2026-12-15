@@ -1252,6 +1252,8 @@ test('agent evidence reuse and completion recovery are documented in both langua
   const english = fs.readFileSync(documentationPath('guides', 'agent_result_compaction.md'), 'utf8');
   const portuguese = fs.readFileSync(documentationPath('guides', 'agent_result_compaction.pt-BR.md'), 'utf8');
   assert.match(english, /32 references to successful evidence/u);
+  assert.match(english, /without compiler diagnostics\s+or a build unless explicitly requested/u);
+  assert.match(portuguese, /sem diagnósticos do\s+compilador ou build, salvo pedido explícito/u);
   assert.match(portuguese, /32 referências a evidências bem-sucedidas/u);
   assert.match(english, /every distinct prepared change/u);
   assert.match(portuguese, /Cada alteração distinta preparada/u);
