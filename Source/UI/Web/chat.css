@@ -892,7 +892,7 @@ body.light-theme .message-content tr:nth-child(even) {
   color: var(--fg-primary);
   padding: 6px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1375,7 +1375,7 @@ body.light-theme .apply-btn:hover {
   justify-content: center;
   cursor: pointer;
   font-size: 14px;
-  transition: all 0.15s ease;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
   outline: none;
 }
 
@@ -1951,7 +1951,7 @@ body.light-theme .radia-project-panel {
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid rgba(255, 255, 255, 0.02);
   border-radius: 6px;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
   height: 36px;
 }
 
@@ -1975,10 +1975,21 @@ body.light-theme .radia-project-file-item {
 }
 
 .file-item-icon {
+  color: var(--fg-secondary);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+}
+
+.project-header-icon {
+  color: var(--accent);
+}
+
+.project-action-icon {
+  margin-right: 6px;
+  display: inline-block;
+  vertical-align: middle;
 }
 
 .file-item-name {
@@ -2005,7 +2016,7 @@ body.light-theme .radia-project-file-item {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, color 0.15s ease;
   outline: none;
 }
 
@@ -2027,7 +2038,7 @@ body.light-theme .file-item-btn:hover {
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: filter 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
   outline: none;
   box-shadow: 0 4px 16px rgba(0, 122, 204, 0.25);
   display: flex;
@@ -2250,7 +2261,8 @@ body.light-theme .message-avatar.provider-avatar-badge {
   padding: 10px;
   overflow: auto;
   white-space: pre-wrap;
-  word-break: break-word;
+  overflow-wrap: anywhere;
+  word-break: normal;
   border-radius: 6px;
   background: var(--bg-secondary);
 }
@@ -3009,7 +3021,8 @@ body.light-theme .agent-step-git-diff .is-removal {
   padding: 7px;
   overflow: auto;
   white-space: pre-wrap;
-  word-break: break-word;
+  overflow-wrap: anywhere;
+  word-break: normal;
   border-radius: 5px;
   background: var(--bg-secondary);
 }
@@ -4017,5 +4030,15 @@ body.light-theme .agent-step-git-diff .is-removal {
   #thinking-effort-description {
     min-height: 0;
     margin-top: 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
   }
 }

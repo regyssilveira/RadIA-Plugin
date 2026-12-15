@@ -8,6 +8,17 @@ This guide details the operation of **Rad IA**'s chat interface, productivity sh
 
 ---
 
+## Accessibility and clipboard recovery
+
+The chat follows the Windows reduced-motion preference automatically: animations, transitions and
+smooth file navigation are disabled when reduced motion is requested. Existing controls and progress
+text remain available. Decorative icons do not repeat the buttons' accessible names to screen readers.
+
+Use **Copy Code** or the generator's copy button as usual. If clipboard access is denied or unavailable,
+the chat shows a manual-copy hint and leaves the copy icon unchanged. Select the text and copy it
+manually, or retry after clipboard access is restored. **Apply to Editor** and **View file code**
+remain available. Chat and diff scripts load only from bundled local files; inline JavaScript is blocked.
+
 ## Choosing provider, model, and thinking effort
 
 In the chat footer, the brain-icon button combines **Provider**, **Model**, and **Thinking**

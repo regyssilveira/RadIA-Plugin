@@ -8,6 +8,19 @@ Este guia detalha o funcionamento da interface de chat do **Rad IA**, os atalhos
 
 ---
 
+## Acessibilidade e recuperação da cópia
+
+O chat segue automaticamente a preferência de movimento reduzido do Windows: animações, transições
+e rolagem suave na navegação são desativadas quando essa preferência é solicitada. Os controles e o
+texto de progresso permanecem disponíveis. Ícones decorativos não repetem os nomes acessíveis dos
+botões nos leitores de tela.
+
+Use **Copy Code** ou o botão de copiar do gerador normalmente. Se o acesso à área de transferência
+for negado ou estiver indisponível, o chat orienta a copiar manualmente e mantém o ícone de cópia.
+Selecione o texto e copie manualmente ou tente novamente quando o acesso for restabelecido.
+**Apply to Editor** e **View file code** continuam disponíveis. Os scripts de chat e diff são
+carregados somente de arquivos locais incluídos no produto; JavaScript inline é bloqueado.
+
 ## Escolher provedor, modelo e raciocínio
 
 No rodapé do chat, o botão com ícone de cérebro reúne **Provider**, **Model** e **Thinking**

@@ -309,3 +309,11 @@ reported before cancellation remains unavailable. Applied edits are not undone. 
 [CLI guide](../guides/cli_executors.md) before retrying.
 Benchmark prefix-cache counts do not mean that the response avoided a provider request. See the
 [result compaction guide](../guides/agent_result_compaction.md) for diagnostic fields and measurement limits.
+
+The chat and diff views run bundled local scripts under a Content Security Policy that blocks inline
+JavaScript and remote connections. Copy, apply, and file navigation work through registered controls.
+Decorative icons are hidden from screen readers; the buttons retain their accessible names.
+When Windows requests reduced motion, chat animations, transitions, and smooth file navigation are
+disabled automatically. There is no separate RadIA setting. If clipboard access fails, the chat
+shows a hint to select the text and copy it manually without displaying a success checkmark. See the
+[chat guide](../guides/user_guide_chat_sessions.md) for recovery.

@@ -5,6 +5,18 @@ const path = require('node:path');
 const test = require('node:test');
 
 const repositoryRoot = path.resolve('.');
+test('web accessibility and clipboard recovery are explained in both user references', () => {
+  for (const suffix of ['', '.pt-BR']) {
+    for (const name of ['guides/user_guide_chat_sessions', 'reference/settings_reference']) {
+      const content = fs.readFileSync(`docs/${name}${suffix}.md`, 'utf8');
+      assert.match(content, /reduced.motion|movimento reduzido/u);
+      assert.match(content, /Windows/u);
+      assert.match(content, /manually|manualmente/u);
+      assert.match(content, /inline/u);
+      assert.match(content, /screen readers|leitores de tela/u);
+    }
+  }
+});
 test('Codex cancellation documents process ownership, late output and recovery limits', () => {
   for (const suffix of ['', '.pt-BR']) {
     for (const name of ['guides/cli_executors', 'reference/settings_reference']) {

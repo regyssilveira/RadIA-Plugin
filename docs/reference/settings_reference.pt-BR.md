@@ -381,3 +381,12 @@ registrado; consumo não informado antes do cancelamento permanece indisponível
 são desfeitas. Consulte o [guia de CLI](../guides/cli_executors.pt-BR.md) antes de tentar novamente.
 Contagens de cache de prefixo no benchmark não significam que a solicitação ao provedor foi evitada. Veja
 os campos e limites das medições no [guia de compactação](../guides/agent_result_compaction.pt-BR.md).
+
+As telas de chat e diff executam scripts locais incluídos no produto sob uma Content Security Policy
+que bloqueia JavaScript inline e conexões remotas. Copiar, aplicar e navegar pelos arquivos continuam
+disponíveis pelos controles registrados. Ícones decorativos são ocultos dos leitores de tela; os botões
+mantêm seus nomes acessíveis. Quando o Windows solicita movimento reduzido, animações, transições e
+rolagem suave na navegação são desativadas automaticamente, sem configuração separada no RadIA.
+Se o acesso à área de transferência falhar, o chat mostra uma orientação para copiar manualmente,
+sem exibir a marca de sucesso. Consulte a recuperação no
+[guia do chat](../guides/user_guide_chat_sessions.pt-BR.md).
