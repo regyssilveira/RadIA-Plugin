@@ -127,3 +127,12 @@ aprove `ApplyMultiFilePatch`; use `RevertMultiFilePatch` para restaurar exatamen
 O RadIA bloqueia tipos associados a DFM ou recursos, buffers incompletos, destino homônimo, rotina local
 ambígua, dependência privada da implementação de origem, referência candidata e qualquer ciclo detectado
 no grafo completo de `uses` da interface. Corrija a precondição informada e prepare novamente.
+
+As leituras de arquivos fechados reconhecem as marcas de ordem de bytes de UTF-8 e UTF-16. Sem uma marca,
+o RadIA aceita primeiro UTF-8 sem perda e depois a página ANSI padrão do Windows. As gravações transacionais
+preservam a codificação e a marca detectadas e rejeitam conteúdo que perderia caracteres na conversão.
+Para outras páginas de código legadas, abra primeiro o arquivo no Delphi com a codificação correta.
+
+Patches no editor substituem somente o intervalo de bytes UTF-8 alterado, respeitando os limites dos caracteres.
+O sufixo inalterado, incluindo finais LF ou CRLF e a última linha sem quebra quando ela não mudou, permanece no buffer.
+O conteúdo aplicado ainda deve corresponder exatamente à revisão aprovada; edições concorrentes continuam rejeitadas.

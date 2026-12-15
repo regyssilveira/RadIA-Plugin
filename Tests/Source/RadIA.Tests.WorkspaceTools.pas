@@ -12,8 +12,14 @@ type
   TRadIAFakeWorkspaceFacade = class(
     TInterfacedObject,
     IRadIAWorkspaceFacade,
-    IRadIAEditorPersistenceFacade
+    IRadIAEditorMutationFacade,
+    IRadIAEditorPersistenceFacade,
+    IRadIARevisionPersistenceFacade
   )
+  private
+    FSaveCalls: Integer;
+    FAtomicSaveCalls: Integer;
+    FRejectAtomicSave: Boolean;
   public
     function GetIDEState: TRadIAIDEState;
     function GetActiveProject: TRadIAProjectSnapshot;
@@ -29,13 +35,21 @@ type
       const AMaxCount: Integer
     ): TArray<TRadIACompilerMessage>;
     function SaveFile(const AFileName: string): Boolean;
+    function SaveFileAtRevision(const AFileName, AExpectedRevision: string): Boolean;
     function ReloadFile(const AFileName: string): Boolean;
+    function ReadContent(const AFileName: string; const AMaxCharacters: Integer): TRadIAEditorContent;
+    function ApplyContent(const AFileName, AExpectedRevision, ANewContent: string;
+      out AAppliedRevision: string): Boolean;
+    property SaveCalls: Integer read FSaveCalls;
+    property AtomicSaveCalls: Integer read FAtomicSaveCalls;
+    property RejectAtomicSave: Boolean read FRejectAtomicSave write FRejectAtomicSave;
   end;
 
   [TestFixture]
   TTestRadIAWorkspaceTools = class
   private
     FExecutor: IRadIAToolExecutor;
+    FWorkspaceObject: TRadIAFakeWorkspaceFacade;
     FRegistry: IRadIAToolRegistry;
     function ExecuteTool(
       const AName: string;
@@ -55,6 +69,16 @@ type
     procedure TestGetEditorContentReportsTruncation;
     [Test]
     procedure TestSaveActiveFileUsesPersistence;
+    [Test]
+    procedure TestBatchSaveReportsPartialFailure;
+    [Test]
+    procedure TestBatchSaveRejectsStaleRevisionBeforeAnyWrite;
+    [Test]
+    procedure TestSaveRejectsChangedFileOrRevision;
+    [Test]
+    procedure TestSaveDoesNotFallBackAfterAtomicRevisionFailure;
+    [Test]
+    procedure TestGroupedReadsPreserveScopeAndCharacterBudget;
     [Test]
     procedure TestGetCompilerMessagesReturnsStructuredMessages;
     [Test]
@@ -111,6 +135,23 @@ function TRadIAFakeWorkspaceFacade.GetCursorPosition:
   TRadIAEditorPosition;
 begin
   Result := TRadIAEditorPosition.Create(42, 7);
+end;
+
+function TRadIAFakeWorkspaceFacade.ReadContent(const AFileName: string;
+  const AMaxCharacters: Integer): TRadIAEditorContent;
+var
+  LContent: string;
+begin
+  LContent := 'live buffer';
+  Result := TRadIAEditorContent.Create('Sample.Unit', AFileName,
+    Copy(LContent, 1, AMaxCharacters), 'live-revision', Length(LContent), Length(LContent) > AMaxCharacters);
+end;
+
+function TRadIAFakeWorkspaceFacade.ApplyContent(const AFileName, AExpectedRevision, ANewContent: string;
+  out AAppliedRevision: string): Boolean;
+begin
+  AAppliedRevision := '';
+  Result := False; // This read-only test facade never applies mutations.
 end;
 
 function TRadIAFakeWorkspaceFacade.GetEditorContent(
@@ -179,10 +220,25 @@ function TRadIAFakeWorkspaceFacade.SaveFile(
   const AFileName: string
 ): Boolean;
 begin
-  Result := SameText(AFileName, 'C:\Sample\Sample.Unit.pas');
+  Inc(FSaveCalls);
+  Result := SameText(AFileName, 'C:\Sample\Sample.Unit.pas') or
+    SameText(AFileName, 'C:\Sample\First.pas');
 end;
 
 { TTestRadIAWorkspaceTools }
+
+function TRadIAFakeWorkspaceFacade.SaveFileAtRevision(const AFileName, AExpectedRevision: string): Boolean;
+begin
+  Inc(FAtomicSaveCalls);
+  if FRejectAtomicSave then
+    Exit(False);
+  if SameText(AFileName, 'C:\Sample\Sample.Unit.pas') then
+    Result := AExpectedRevision = 'revision-1'
+  else
+    Result := AExpectedRevision = 'live-revision';
+  if Result then
+    Result := SaveFile(AFileName);
+end;
 
 function TTestRadIAWorkspaceTools.ExecuteTool(
   const AName: string;
@@ -204,7 +260,8 @@ var
   LWorkspace: IRadIAWorkspaceFacade;
 begin
   FRegistry := TRadIAToolRegistry.Create;
-  LWorkspace := TRadIAFakeWorkspaceFacade.Create;
+  FWorkspaceObject := TRadIAFakeWorkspaceFacade.Create;
+  LWorkspace := FWorkspaceObject;
   RegisterRadIAWorkspaceTools(FRegistry, LWorkspace);
   FExecutor := TRadIAToolExecutor.Create(FRegistry);
 end;
@@ -300,13 +357,84 @@ begin
   Assert.IsTrue(LResult.Success, LResult.ErrorMessage);
   Assert.Contains(LResult.ContentJson, '"saved":true');
   Assert.Contains(LResult.ContentJson, 'Sample.Unit.pas');
+  Assert.AreEqual<Integer>(0, FWorkspaceObject.AtomicSaveCalls);
+end;
+
+procedure TTestRadIAWorkspaceTools.TestSaveDoesNotFallBackAfterAtomicRevisionFailure;
+var
+  LResult: TRadIAToolResult;
+begin
+  FWorkspaceObject.RejectAtomicSave := True;
+  LResult := ExecuteTool('SaveActiveFile', '{"expectedRevision":"revision-1"}');
+  Assert.IsFalse(LResult.Success);
+  Assert.AreEqual('editor_save_failed', LResult.ErrorCode);
+  Assert.AreEqual<Integer>(1, FWorkspaceObject.AtomicSaveCalls);
+  Assert.AreEqual<Integer>(0, FWorkspaceObject.SaveCalls);
+end;
+
+procedure TTestRadIAWorkspaceTools.TestBatchSaveReportsPartialFailure;
+var
+  LResult: TRadIAToolResult;
+begin
+  LResult := ExecuteTool('SaveTaskFiles',
+    '{"fileNames":["First.pas","Second.pas"],"expectedRevisions":["live-revision","live-revision"]}');
+  Assert.IsTrue(LResult.Success, LResult.ErrorMessage);
+  Assert.Contains(LResult.ContentJson, 'First.pas');
+  Assert.Contains(LResult.ContentJson, 'Second.pas');
+  Assert.Contains(LResult.ContentJson, '"saved":true');
+  Assert.Contains(LResult.ContentJson, '"saved":false');
+end;
+
+procedure TTestRadIAWorkspaceTools.TestBatchSaveRejectsStaleRevisionBeforeAnyWrite;
+var
+  LResult: TRadIAToolResult;
+begin
+  LResult := ExecuteTool('SaveTaskFiles',
+    '{"fileNames":["First.pas","Second.pas"],"expectedRevisions":["live-revision","stale"]}');
+  Assert.IsFalse(LResult.Success);
+  Assert.AreEqual<Integer>(0, FWorkspaceObject.SaveCalls);
+end;
+
+procedure TTestRadIAWorkspaceTools.TestSaveRejectsChangedFileOrRevision;
+var
+  LResult: TRadIAToolResult;
+begin
+  LResult := ExecuteTool('SaveActiveFile', '{"fileName":"C:\\Other.pas"}');
+  Assert.IsFalse(LResult.Success);
+  Assert.AreEqual('active_file_changed', LResult.ErrorCode);
+  LResult := ExecuteTool('SaveActiveFile', '{"expectedRevision":"stale"}');
+  Assert.IsFalse(LResult.Success);
+  Assert.AreEqual('precondition_failed', LResult.ErrorCode);
+  LResult := ExecuteTool('SaveActiveFile', '{"expectedRevision":"revision-1"}');
+  Assert.IsTrue(LResult.Success, LResult.ErrorMessage);
+  Assert.AreEqual<Integer>(1, FWorkspaceObject.AtomicSaveCalls);
+end;
+
+procedure TTestRadIAWorkspaceTools.TestGroupedReadsPreserveScopeAndCharacterBudget;
+var
+  LResult: TRadIAToolResult;
+begin
+  LResult := ExecuteTool('GetEditorContent', '{"fileNames":["First.pas","Second.pas"]}');
+  Assert.IsTrue(LResult.Success, LResult.ErrorMessage);
+  Assert.Contains(LResult.ContentJson, 'live buffer');
+  Assert.Contains(LResult.ContentJson, 'live-revision');
+  Assert.Contains(LResult.ContentJson, 'Second.pas');
+  LResult := ExecuteTool('GetEditorContent',
+    '{"fileNames":["First.pas","Second.pas"],"maxTotalCharacters":3}');
+  Assert.IsTrue(LResult.Success, LResult.ErrorMessage);
+  Assert.IsTrue(LResult.Truncated);
+  Assert.Contains(LResult.ContentJson, '"content":"liv"');
+  Assert.Contains(LResult.ContentJson, 'remainingFileNames');
+  LResult := ExecuteTool('GetEditorContent', '{"fileNames":["C:\\Outside.pas"]}');
+  Assert.IsFalse(LResult.Success);
 end;
 
 procedure TTestRadIAWorkspaceTools.TestRegistersCompleteWorkspaceSlice;
 var
   LTool: IRadIATool;
 begin
-  Assert.AreEqual(10, FRegistry.Count);
+  Assert.AreEqual(11, FRegistry.Count);
+  Assert.IsTrue(FRegistry.TryResolve('SaveTaskFiles', LTool));
   Assert.IsTrue(FRegistry.TryResolve('GetIDEState', LTool));
   Assert.IsTrue(FRegistry.TryResolve('GetActiveProject', LTool));
   Assert.IsTrue(FRegistry.TryResolve('GetActiveUnit', LTool));

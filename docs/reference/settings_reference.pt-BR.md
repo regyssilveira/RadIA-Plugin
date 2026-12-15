@@ -8,7 +8,9 @@ consulte o [manual do usuário](../guides/user_manual.pt-BR.md); para problemas,
 O terminal acompanha o tema da IDE sem configuração adicional. Texto e fundo padrão mudam juntos;
 cores ANSI explícitas são preservadas. Veja [aparência do terminal](../guides/terminal.pt-BR.md#aparência-e-legibilidade).
 
-O chat mantém a página ao mover ou redimensionar a janela. Consulte
+O chat mantém a página ao mover ou redimensionar a janela.
+A identificação do painel nativo é mantida quando o Delphi recria a janela, sem configuração
+adicional. Use os controles de janela do Delphi para mover ou acoplar o painel. Consulte o
 [acoplamento do chat](../guides/user_guide_chat_sessions.pt-BR.md#acoplar-e-desacoplar-o-chat)
 para recuperação de conteúdo vazio e limites do estado em memória.
 
@@ -152,7 +154,15 @@ versão também recebem a instrução de idioma enquanto **Automatic** estiver s
 | Monthly Used Tokens | Para acompanhar consumo estimado | Contador local; pode divergir da contabilização oficial do provider. |
 | Reset Usage | Ao iniciar deliberadamente um novo acompanhamento | Zera somente o contador local, sem alterar cobrança externa. |
 | Agent result compaction profile | Para equilibrar economia e diagnóstico | `Balanced` é o padrão; `Conservative` preserva uma margem maior; `Off` restaura o contexto integral. Não altera checkpoints nem resultados das tools. |
-| Maximum agent decision context characters | Quando a janela do modelo ou a jornada exigir outro limite | Aceita 16.000–1.000.000; padrão 120.000. O agente envia somente as quatro etapas recentes e mantém resultados omitidos recuperáveis pelas tools de resultado. |
+| Maximum agent decision context characters | Quando a janela do modelo ou a jornada exigir outro limite | Aceita 16.000–1.000.000; padrão 120.000. O agente envia quatro etapas recentes e até 32 referências limitadas a evidências bem-sucedidas; resultados omitidos continuam recuperáveis pelas tools de resultado. |
+
+Na execução nativa com o contrato padrão, um pedido explícito como "não grave em disco" desativa a
+validação automática por build. Contratos explícitos do chamador mantêm precedência.
+Uma análise pura dispensa diagnósticos do compilador e build, salvo pedido explícito. A exigência de
+build valida alterações; sua presença sozinha não transforma uma análise em tarefa de compilação.
+Relatórios de benchmark retidos podem ser reconstruídos offline, sem chamar modelos nem abrir a IDE.
+Falhas continuam visíveis e consumo não informado permanece desconhecido; veja o
+[guia de compactação](../guides/agent_result_compaction.pt-BR.md).
 
 ## Security & Consent
 
@@ -364,3 +374,21 @@ iniciam recolhidas; More abre e Less recolhe. Abaixo de 420 px, o ícone de reti
 o tooltip e o nome acessível. O espaçamento menor deixa mais área para o prompt e a conversa.
 Em janelas baixas, o menu de resposta também reduz os espaços, mantendo busca e Thinking fora
 da lista de modelos com rolagem.
+
+Os diagnósticos distinguem o cache local de respostas do cache de prefixo do provedor. Uma resposta nova
+do Codex CLI, inclusive após recuperar uma sessão, informa os tokens do provedor sem marcar acerto local.
+Com ChatGPT Pro via Codex CLI, **Cancel** encerra a árvore de processos da solicitação atual e descarta
+respostas tardias, inclusive decisões do agente nativo. O consumo já informado pelo provedor permanece
+registrado; consumo não informado antes do cancelamento permanece indisponível. Edições aplicadas não
+são desfeitas. Consulte o [guia de CLI](../guides/cli_executors.pt-BR.md) antes de tentar novamente.
+Contagens de cache de prefixo no benchmark não significam que a solicitação ao provedor foi evitada. Veja
+os campos e limites das medições no [guia de compactação](../guides/agent_result_compaction.pt-BR.md).
+
+As telas de chat e diff executam scripts locais incluídos no produto sob uma Content Security Policy
+que bloqueia JavaScript inline e conexões remotas. Copiar, aplicar e navegar pelos arquivos continuam
+disponíveis pelos controles registrados. Ícones decorativos são ocultos dos leitores de tela; os botões
+mantêm seus nomes acessíveis. Quando o Windows solicita movimento reduzido, animações, transições e
+rolagem suave na navegação são desativadas automaticamente, sem configuração separada no RadIA.
+Se o acesso à área de transferência falhar, o chat mostra uma orientação para copiar manualmente,
+sem exibir a marca de sucesso. Consulte a recuperação no
+[guia do chat](../guides/user_guide_chat_sessions.pt-BR.md).

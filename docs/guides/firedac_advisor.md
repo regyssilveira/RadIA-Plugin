@@ -50,10 +50,19 @@ Automatic fixes are limited to proven findings and supported rules. The flow is:
 1. validate the finding;
 2. prepare the preview and open Smart Diff;
 3. consent to application;
-4. build and run DUnitX;
-5. revert after a failed gate or on request, while preconditions remain valid.
+4. save only the reviewed task buffers at their expected revisions;
+5. build and run the test gates required by the task;
+6. revert after a failed gate or on request, while preconditions remain valid.
+
+Application changes editor buffers. Before accepting a disk build, confirm those buffers match the
+saved files. A reversal also changes the buffers and invalidates earlier validation. For memory-only
+requests, leave the changes unsaved and do not claim that they passed a disk build.
 
 Current deterministic fixes cover incompatible parameter accessors and missing rollback handling.
+Parameter previews include the assigned literal when its type must change: for example, changing
+`AsString := '1'` to `AsLargeInt := 1`. Integer ranges and supported numeric/Boolean literals are checked.
+Dynamic string expressions, ambiguous dates and values outside the target range require an explicit
+reviewed conversion; the tool does not prepare an accessor-only change that would leave an invalid assignment.
 Optimization and thread-safety plans neither promise gains nor apply changes on their own.
 
 ## Legacy data-access migration

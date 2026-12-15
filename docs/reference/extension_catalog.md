@@ -66,3 +66,6 @@ Catalogs and packages are downloaded in the background without blocking the IDE 
 is remembered in `%USERPROFILE%\RadIA\extension-catalog.json`; URL credentials are rejected and are
 never stored. The package enters the shared installation flow only after every check succeeds, so
 local and remote packages use the same trust policy.
+
+Rejected updates preserve the previous manifest and resources. Retrying cleanup or reload after resource restoration
+does not remove the restored files. The same protection applies to local and catalog packages.

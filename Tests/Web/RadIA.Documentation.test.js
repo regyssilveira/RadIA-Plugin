@@ -5,6 +5,46 @@ const path = require('node:path');
 const test = require('node:test');
 
 const repositoryRoot = path.resolve('.');
+test('dock identity recovery and real validation are documented in both languages', () => {
+  for (const suffix of ['', '.pt-BR']) {
+    const guide = fs.readFileSync(`docs/guides/user_guide_chat_sessions${suffix}.md`, 'utf8');
+    const reference = fs.readFileSync(`docs/reference/settings_reference${suffix}.md`, 'utf8');
+    const matrix = fs.readFileSync(`docs/development/usage_test_matrix${suffix}.md`, 'utf8');
+    for (const text of [guide, reference]) {
+      assert.match(text, /recreates|recria/u);
+      assert.match(text, /no additional|sem configuração/u);
+    }
+    assert.match(matrix, /RadIA.Tests.DockWindowIdentity/u);
+    assert.match(matrix, /ExpectDockHidden/u);
+    assert.match(matrix, /caption|título/u);
+  }
+});
+test('web accessibility and clipboard recovery are explained in both user references', () => {
+  for (const suffix of ['', '.pt-BR']) {
+    for (const name of ['guides/user_guide_chat_sessions', 'reference/settings_reference']) {
+      const content = fs.readFileSync(`docs/${name}${suffix}.md`, 'utf8');
+      assert.match(content, /reduced.motion|movimento reduzido/u);
+      assert.match(content, /Windows/u);
+      assert.match(content, /manually|manualmente/u);
+      assert.match(content, /inline/u);
+      assert.match(content, /screen readers|leitores de tela/u);
+    }
+  }
+});
+test('Codex cancellation documents process ownership, late output and recovery limits', () => {
+  for (const suffix of ['', '.pt-BR']) {
+    for (const name of ['guides/cli_executors', 'reference/settings_reference']) {
+      const content = fs.readFileSync(`docs/${name}${suffix}.md`, 'utf8');
+      assert.match(content, /process tree|árvore de processos/u);
+      assert.match(content, /late|tardias|tardio/u);
+      assert.match(content, /not\s+reported|never\s+reported|não informado|não informou/u);
+      assert.match(content, /not undone|does not undo|não\s+são desfeitas|nem desfaz/u);
+    }
+    const guide = fs.readFileSync(`docs/guides/user_guide_agentic_tools${suffix}.md`, 'utf8');
+    assert.match(guide, /Cancel/u);
+    assert.match(guide, /pending previews|prévias pendentes/u);
+  }
+});
 const documentationRoot = path.join(repositoryRoot, 'docs');
 
 function markdownFiles(directory) {
@@ -1248,6 +1288,23 @@ test('planning and update documentation follow the new separation', () => {
   assert.doesNotMatch(releaseWorkflow, /Output\\Distribution\\stable\.json/u);
 });
 
+test('agent evidence reuse and completion recovery are documented in both languages', () => {
+  const english = fs.readFileSync(documentationPath('guides', 'agent_result_compaction.md'), 'utf8');
+  const portuguese = fs.readFileSync(documentationPath('guides', 'agent_result_compaction.pt-BR.md'), 'utf8');
+  assert.match(english, /32 references to successful evidence/u);
+  assert.match(english, /--report-only/u);
+  assert.match(portuguese, /--report-only/u);
+  assert.match(english, /unavailable usage remains unknown/u);
+  assert.match(portuguese, /consumo não informado permanece desconhecido/u);
+  assert.match(english, /without compiler diagnostics\s+or a build unless explicitly requested/u);
+  assert.match(portuguese, /sem diagnósticos do\s+compilador ou build, salvo pedido explícito/u);
+  assert.match(portuguese, /32 referências a evidências bem-sucedidas/u);
+  assert.match(english, /every distinct prepared change/u);
+  assert.match(portuguese, /Cada alteração distinta preparada/u);
+  assert.match(english, /Equivalent previews count once only after a successful/u);
+  assert.match(portuguese, /Prévias equivalentes contam uma\s+única vez somente após uma aplicação bem-sucedida/u);
+});
+
 test('agent metrics documentation describes safe logging and unknown usage', () => {
   const source = fs.readFileSync(
     path.join(repositoryRoot, 'Source', 'Core', 'RadIA.Core.AgentProvider.pas'),
@@ -1447,6 +1504,135 @@ test('thinking guidance discloses adapter support and conversational override', 
   }
 });
 
+
+test('agent persistence and bounded decision repair are documented in both languages', () => {
+  for (const suffix of ['', '.pt-BR']) {
+    const content = fs.readFileSync(`docs/guides/autonomous_execution_contract${suffix}.md`, 'utf8');
+    for (const term of ['SaveActiveFile', 'GetEditorContent', 'fileName', 'expectedRevision',
+      'unsaved_task_buffers', 'fileNames', 'maxTotalCharacters', 'remainingFileNames']) {
+      assert.ok(content.includes(term), `Missing ${term} in ${suffix || 'English'}`);
+    }
+    assert.match(content, /at most one|no máximo uma/u);
+    assert.match(content, /without repeating|sem repetir/u);
+  }
+});
+
+test('real-model benchmark guidance requires native completion and complete source reads', () => {
+  for (const suffix of ['', '.pt-BR']) {
+    const content = fs.readFileSync(`docs/guides/agent_result_compaction${suffix}.md`, 'utf8');
+    assert.match(content, /Invoke-RadIA\.RealModelBenchmark\.mjs --repetitions=1/u);
+    assert.match(content, /--probe-fixtures/u);
+    assert.match(content, /native build executable|executável\s+gerado no build nativo/u);
+    assert.match(content, /without truncation|sem truncamento/u);
+    assert.match(content, /Fewer than 20 verified|Menos de 20 pares verificados/u);
+    assert.match(content, /never counted as savings|sem serem contabilizados como economia/u);
+  }
+});
+
+test('conditional tool completion documents validation and compatibility', () => {
+  for (const suffix of ['', '.pt-BR']) {
+    const content = fs.readFileSync(`docs/guides/autonomous_execution_contract${suffix}.md`, 'utf8');
+    assert.match(content, /completionMessage/u);
+    assert.match(content, /tool success|após sucesso/u);
+    assert.match(content, /completion check|validações de\s+conclusão/u);
+    assert.match(content, /separate completion decision|decisão separada/u);
+  }
+});
+
+test('equivalent patch completion documents revision and success boundaries', () => {
+  for (const suffix of ['', '.pt-BR']) {
+    for (const name of ['guides/autonomous_execution_contract', 'reference/internal_tools_reference']) {
+      const content = fs.readFileSync(`docs/${name}${suffix}.md`, 'utf8');
+      assert.match(content, /base revisions|revisões-base/u);
+      assert.match(content, /proposed revisions|revisões propostas/u);
+      assert.match(content, /successful application|aplicação\s+bem-sucedida/u);
+      assert.match(content, /remain pending|still block completion|continuam pendentes|continuam bloqueando/u);
+    }
+  }
+});
+
+test('bounded editor reads document Balanced recovery and global budget boundaries', () => {
+  for (const suffix of ['', '.pt-BR']) {
+    for (const name of ['guides/agent_result_compaction', 'reference/internal_tools_reference']) {
+      const content = fs.readFileSync(`docs/${name}${suffix}.md`, 'utf8');
+      assert.match(content, /4096/u);
+      assert.match(content, /Balanced/u);
+      assert.match(content, /tight context budgets|orçamentos restritos|orçamentos\s+restritos/u);
+    }
+  }
+});
+
+test('agent task save normalization preserves consent and concurrent edit boundaries', () => {
+  for (const suffix of ['', '.pt-BR']) {
+    for (const name of ['guides/autonomous_execution_contract', 'reference/internal_tools_reference']) {
+      const content = fs.readFileSync(`docs/${name}${suffix}.md`, 'utf8');
+      assert.match(content, /argumentsNormalized/u);
+      assert.match(content, /SaveActiveFile and SaveTaskFiles|SaveActiveFile e SaveTaskFiles/u);
+      assert.match(content, /concurrent|concorrente/u);
+      assert.match(content, /consent/u);
+      assert.match(content, /objective|objetivo/u);
+    }
+  }
+});
+
+test('extension update recovery documents preservation across cleanup retries', () => {
+  for (const suffix of ['', '.pt-BR']) {
+    for (const name of ['guides/declarative_extensions', 'reference/extension_catalog']) {
+      const content = fs.readFileSync(`docs/${name}${suffix}.md`, 'utf8');
+      assert.match(content, /cleanup or reload|limpeza ou o recarregamento/u);
+      assert.match(content, /restored resources|restored files|recursos já restaurados|arquivos restaurados/u);
+      assert.match(content, /remain intact|does not remove|permanecem intactos|não remove/u);
+    }
+  }
+});
+
+test('closed-file encoding documentation explains preservation and legacy limits', () => {
+  for (const suffix of ['', '.pt-BR']) {
+    const guide = fs.readFileSync(`docs/guides/semantic_refactoring${suffix}.md`, 'utf8');
+    const reference = fs.readFileSync(`docs/reference/internal_tools_reference${suffix}.md`, 'utf8');
+    for (const content of [guide, reference]) {
+      for (const encoding of ['UTF-8', 'UTF-16', 'ANSI', 'Windows']) {
+        assert.ok(content.includes(encoding));
+      }
+      assert.match(content, /reject.*character loss|rejeitam.*perda de caracteres|perderia caracteres/u);
+    }
+    assert.match(guide, /Other legacy code pages|outras páginas de código legadas/u);
+    assert.match(guide, /unchanged suffix|sufixo inalterado/u);
+    assert.match(guide, /LF or CRLF|LF ou CRLF/u);
+    assert.match(guide, /in Delphi first|primeiro o arquivo no Delphi/u);
+  }
+});
+
+test('usage diagnostics distinguish CLI responses from local and provider caches', () => {
+  for (const suffix of ['', '.pt-BR']) {
+    for (const name of ['guides/agent_result_compaction', 'reference/settings_reference']) {
+      const content = fs.readFileSync(`docs/${name}${suffix}.md`, 'utf8');
+      assert.match(content, /Codex CLI/u);
+      assert.match(content, /local response.cache|cache local de respostas/u);
+      assert.match(content, /prefix.cache|cache de prefixo/u);
+      assert.match(content, /CLI session recovery|recovered session|recuperação de sessão CLI|recuperar uma sessão/u);
+    }
+  }
+});
+
+test('FireDAC and grouped reversal guidance require saved revisions before disk builds', () => {
+  for (const suffix of ['', '.pt-BR']) {
+    const contract = fs.readFileSync(`docs/guides/autonomous_execution_contract${suffix}.md`, 'utf8');
+    const guide = fs.readFileSync(`docs/guides/firedac_advisor${suffix}.md`, 'utf8');
+    const reference = fs.readFileSync(`docs/reference/internal_tools_reference${suffix}.md`, 'utf8');
+    assert.match(contract, /does not count as saving|não equivale a salvá/u);
+    for (const content of [contract, guide, reference]) {
+      assert.match(content, /FireDAC/u);
+      assert.match(content, /disk build|build em disco/u);
+      assert.match(content, /reversal|revert|reversão|reversões/iu);
+    }
+    assert.match(guide, /expected revisions|revisões esperadas/u);
+    assert.match(guide, /memory.only|somente em memória/u);
+    assert.match(guide, /AsString := '1'/u);
+    assert.match(guide, /AsLargeInt := 1/u);
+    assert.match(guide, /Dynamic string expressions|Expressões de string dinâmicas/u);
+  }
+});
 
 test('compact footer documentation covers default state and narrow advanced entry point', () => {
   for (const suffix of ['', '.pt-BR']) {

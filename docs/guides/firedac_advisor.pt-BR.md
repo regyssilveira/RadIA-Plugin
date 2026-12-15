@@ -50,11 +50,20 @@ Correções automáticas são limitadas a findings comprovados e regras suportad
 1. validar o finding;
 2. preparar o preview e abrir o Smart Diff;
 3. consentir a aplicação;
-4. compilar e executar DUnitX;
-5. reverter se um gate falhar ou se o usuário solicitar, desde que as precondições permaneçam
+4. salvar somente os buffers revisados da tarefa nas revisões esperadas;
+5. compilar e executar os gates de testes exigidos pela tarefa;
+6. reverter se um gate falhar ou se o usuário solicitar, desde que as precondições permaneçam
    válidas.
 
+A aplicação altera buffers do editor. Antes de aceitar um build em disco, confirme que os buffers
+correspondem aos arquivos salvos. Uma reversão também altera os buffers e invalida a validação anterior.
+Em solicitações somente em memória, mantenha as alterações sem salvar e não afirme que passaram no build em disco.
+
 As correções determinísticas atuais incluem accessor incompatível de parâmetro e rollback ausente.
+O preview inclui o literal atribuído quando seu tipo precisa mudar: por exemplo, transforma
+`AsString := '1'` em `AsLargeInt := 1`. Faixas inteiras e literais numéricos/booleanos suportados são conferidos.
+Expressões de string dinâmicas, datas ambíguas e valores fora da faixa exigem conversão explícita revisada;
+a ferramenta não prepara uma troca isolada de accessor que deixaria uma atribuição inválida.
 Planos de otimização e thread safety não prometem ganho nem aplicam mudanças por conta própria.
 
 ## Migração de acesso a dados legado

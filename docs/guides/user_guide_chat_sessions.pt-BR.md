@@ -8,6 +8,19 @@ Este guia detalha o funcionamento da interface de chat do **Rad IA**, os atalhos
 
 ---
 
+## Acessibilidade e recuperação da cópia
+
+O chat segue automaticamente a preferência de movimento reduzido do Windows: animações, transições
+e rolagem suave na navegação são desativadas quando essa preferência é solicitada. Os controles e o
+texto de progresso permanecem disponíveis. Ícones decorativos não repetem os nomes acessíveis dos
+botões nos leitores de tela.
+
+Use **Copy Code** ou o botão de copiar do gerador normalmente. Se o acesso à área de transferência
+for negado ou estiver indisponível, o chat orienta a copiar manualmente e mantém o ícone de cópia.
+Selecione o texto e copie manualmente ou tente novamente quando o acesso for restabelecido.
+**Apply to Editor** e **View file code** continuam disponíveis. Os scripts de chat e diff são
+carregados somente de arquivos locais incluídos no produto; JavaScript inline é bloqueado.
+
 ## Escolher provedor, modelo e raciocínio
 
 No rodapé do chat, o botão com ícone de cérebro reúne **Provider**, **Model** e **Thinking**
@@ -63,6 +76,9 @@ da lista de modelos com rolagem.
 Mover, redimensionar ou alternar a visibilidade do chat atualiza a posição e a visibilidade
 do WebView2 sem recarregar uma página já inicializada. Se a IDE recriar a janela nativa ao
 acoplar, somente a inicialização da janela atual pode prosseguir; callbacks antigos são descartados.
+O painel continua identificável quando o Delphi recria sua janela nativa ao restaurar o desktop
+ou acoplar. Use os controles de janela do Delphi para mover ou acoplar o painel, sem configuração
+adicional no RadIA.
 O histórico salvo e o rascunho mantido em memória continuam sujeitos aos limites de recuperação
 descritos neste guia. Se o conteúdo continuar vazio, feche e reabra o chat e consulte os logs.
 

@@ -238,7 +238,7 @@ type
       const AResources: TArray<TRadIADeclarativeExtensionPackageFile>
     ); static;
     class procedure RollbackResources(
-      const AState: TRadIAResourceInstallState;
+      var AState: TRadIAResourceInstallState;
       const AManager: TRadIADeclarativeExtensionManager;
       const AReservedCommands: TArray<string>
     ); static;
@@ -1015,7 +1015,7 @@ begin
 end;
 
 class procedure TRadIADeclarativeExtensionPackageInstaller.RollbackResources(
-  const AState: TRadIAResourceInstallState;
+  var AState: TRadIAResourceInstallState;
   const AManager: TRadIADeclarativeExtensionManager;
   const AReservedCommands: TArray<string>
 );
@@ -1023,6 +1023,8 @@ begin
   if AState.Installed and
     TDirectory.Exists(AState.TargetDirectory) then
     TDirectory.Delete(AState.TargetDirectory, True);
+  // A later reload or cleanup failure must not delete resources already restored by this rollback.
+  AState.Installed := False;
   if TDirectory.Exists(AState.BackupDirectory) and
     not TDirectory.Exists(AState.TargetDirectory) then
     RestoreResourceBackup(

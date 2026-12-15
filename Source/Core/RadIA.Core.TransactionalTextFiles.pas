@@ -25,6 +25,35 @@ uses
   System.SysUtils,
   Winapi.Windows;
 
+type
+  TRadIATextFileFormat = record
+    // TEncoding returns shared instances; this record borrows them.
+    Encoding: TEncoding;
+    PreambleLength: Integer;
+  end;
+
+function SameBytes(const ALeft, ARight: TBytes): Boolean;
+begin
+  Result := Length(ALeft) = Length(ARight);
+  if Result and (Length(ALeft) > 0) then
+    Result := CompareMem(@ALeft[0], @ARight[0], Length(ALeft));
+end;
+
+function TryDecodeLosslessly(const ABytes: TBytes; const AEncoding: TEncoding;
+  out AContent: string): Boolean;
+begin
+  AContent := '';
+  try
+    AContent := AEncoding.GetString(ABytes);
+    Result := SameBytes(ABytes, AEncoding.GetBytes(AContent));
+  except
+    on E: EEncodingError do
+      Result := False;
+  end;
+  if not Result then
+    AContent := '';
+end;
+
 function IsBinaryForm(const AFileName: string; const ABytes: TBytes): Boolean;
 begin
   Result := SameText(ExtractFileExt(AFileName), '.dfm') and
@@ -36,40 +65,53 @@ end;
 function DecodeText(
   const AFileName: string;
   out AContent: string;
-  out AHasUtf8Preamble: Boolean
+  out AFormat: TRadIATextFileFormat
 ): Boolean;
 var
   LBytes: TBytes;
+  LTextBytes: TBytes;
 begin
   Result := False;
   AContent := '';
-  AHasUtf8Preamble := False;
+  AFormat := Default(TRadIATextFileFormat);
   if not TFile.Exists(AFileName) then
     Exit;
   LBytes := TFile.ReadAllBytes(AFileName);
   if IsBinaryForm(AFileName, LBytes) then
     Exit;
-  AHasUtf8Preamble := (Length(LBytes) >= 3) and
-    (LBytes[0] = $EF) and (LBytes[1] = $BB) and (LBytes[2] = $BF);
-  if AHasUtf8Preamble then
-    AContent := TEncoding.UTF8.GetString(LBytes, 3, Length(LBytes) - 3)
-  else
-    AContent := TEncoding.UTF8.GetString(LBytes);
-  Result := True;
+  AFormat.PreambleLength := TEncoding.GetBufferEncoding(LBytes, AFormat.Encoding, TEncoding.UTF8);
+  LTextBytes := Copy(LBytes, AFormat.PreambleLength, Length(LBytes) - AFormat.PreambleLength);
+  Result := TryDecodeLosslessly(LTextBytes, AFormat.Encoding, AContent);
+  if not Result and (AFormat.PreambleLength = 0) then
+  begin
+    AFormat.Encoding := TEncoding.Default;
+    Result := TryDecodeLosslessly(LTextBytes, AFormat.Encoding, AContent);
+  end;
 end;
 
 function EncodeText(
   const AContent: string;
-  const AHasUtf8Preamble: Boolean
-): TBytes;
+  const AFormat: TRadIATextFileFormat;
+  out ABytes: TBytes
+): Boolean;
 var
   LContentBytes: TBytes;
 begin
-  LContentBytes := TEncoding.UTF8.GetBytes(AContent);
-  if AHasUtf8Preamble then
-    Result := TEncoding.UTF8.GetPreamble + LContentBytes
-  else
-    Result := LContentBytes;
+  Result := False;
+  ABytes := nil;
+  try
+    LContentBytes := AFormat.Encoding.GetBytes(AContent);
+    if AFormat.Encoding.GetString(LContentBytes) <> AContent then
+      Exit;
+    if AFormat.PreambleLength > 0 then
+      ABytes := AFormat.Encoding.GetPreamble + LContentBytes
+    else
+      ABytes := LContentBytes;
+    Result := True;
+  except
+    on E: EEncodingError do
+      Result := False;
+  end;
 end;
 
 class function TRadIATransactionalTextFile.Apply(
@@ -80,21 +122,24 @@ class function TRadIATransactionalTextFile.Apply(
 ): Boolean;
 var
   LCurrentContent: string;
-  LHasUtf8Preamble: Boolean;
+  LFormat: TRadIATextFileFormat;
+  LNewBytes: TBytes;
   LTemporaryFile: string;
 begin
   Result := False;
   AAppliedRevision := '';
-  if not DecodeText(AFileName, LCurrentContent, LHasUtf8Preamble) then
+  if not DecodeText(AFileName, LCurrentContent, LFormat) then
     Exit;
   AAppliedRevision := THashSHA2.GetHashString(LCurrentContent);
   if not SameText(AAppliedRevision, AExpectedRevision) then
+    Exit;
+  if not EncodeText(ANewContent, LFormat, LNewBytes) then
     Exit;
   LTemporaryFile := AFileName + '.radia-' + TGUID.NewGuid.ToString + '.tmp';
   try
     TFile.WriteAllBytes(
       LTemporaryFile,
-      EncodeText(ANewContent, LHasUtf8Preamble)
+      LNewBytes
     );
     Result := MoveFileEx(
       PChar(LTemporaryFile),
@@ -114,9 +159,9 @@ class function TRadIATransactionalTextFile.Read(
   out AContent: string
 ): Boolean;
 var
-  LHasUtf8Preamble: Boolean;
+  LFormat: TRadIATextFileFormat;
 begin
-  Result := DecodeText(AFileName, AContent, LHasUtf8Preamble);
+  Result := DecodeText(AFileName, AContent, LFormat);
 end;
 
 end.

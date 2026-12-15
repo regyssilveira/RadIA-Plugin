@@ -8,6 +8,17 @@ This guide details the operation of **Rad IA**'s chat interface, productivity sh
 
 ---
 
+## Accessibility and clipboard recovery
+
+The chat follows the Windows reduced-motion preference automatically: animations, transitions and
+smooth file navigation are disabled when reduced motion is requested. Existing controls and progress
+text remain available. Decorative icons do not repeat the buttons' accessible names to screen readers.
+
+Use **Copy Code** or the generator's copy button as usual. If clipboard access is denied or unavailable,
+the chat shows a manual-copy hint and leaves the copy icon unchanged. Select the text and copy it
+manually, or retry after clipboard access is restored. **Apply to Editor** and **View file code**
+remain available. Chat and diff scripts load only from bundled local files; inline JavaScript is blocked.
+
 ## Choosing provider, model, and thinking effort
 
 In the chat footer, the brain-icon button combines **Provider**, **Model**, and **Thinking**
@@ -63,6 +74,8 @@ keeping search and Thinking outside the scrolling model list.
 Moving, resizing, or changing chat visibility updates the WebView2 position and visibility
 without reloading an initialized page. If the IDE recreates the native window while docking,
 only initialization for the current window may proceed; stale callbacks are discarded.
+The panel remains identifiable when Delphi recreates its native window during desktop restoration
+or docking. Use Delphi's window controls to move or dock it; no additional RadIA setting is required.
 Saved history and the in-memory draft remain subject to the recovery limits described in this
 guide. If content remains blank, close and reopen chat and inspect the logs.
 

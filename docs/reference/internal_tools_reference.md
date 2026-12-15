@@ -1,6 +1,6 @@
 # Operational reference of internal tools
 
-This page explains RadIA's 213 internal tools: what each one does and at what stage
+This page explains RadIA's 214 internal tools: what each one does and at what stage
 it is usually triggered.
 
 The [generated catalog](runtime_tool_catalog.md) remains the technical source for registered names.
@@ -33,8 +33,8 @@ Groups with `Prepare`, `Apply` and `Revert` follow this cycle:
 |`GetActiveUnit`|Identifies the active unit in the editor.|When the request refers to the file or code the user is viewing.|
 |`ListOpenFiles`|Lists open files and available buffers.|To locate live context or avoid reading an outdated copy of the disk.|
 |`ListProjectUnits`|Lists the units belonging to the active project.|In architectural analysis, dependency search and multi-file planning.|
-|`GetEditorContent`|Reads the live contents of an IDE buffer.|Before analyzing or preparing a change, including when there are unsaved changes.|
-|`SaveActiveFile`|Saves the active buffer through the IDE.|After an approved change that must be persisted before build or tests.|
+|`GetEditorContent`|Reads the active buffer, or up to 16 named workspace buffers without navigation.|Before analysis or patch preparation. Optional fileNames and maxTotalCharacters group live reads; only open files and active-project units are allowed, with explicit truncation.|
+|`SaveActiveFile`|Saves the task buffer through the IDE; optional fileName and expectedRevision pin the target.|After an approved task change that must be persisted before build or tests. Rejects a different active file or stale revision; never use for editor-only objectives.|
 |`GetEditorSelection`|Reads the current editor selection.|In actions directed at a snippet, such as explaining, reviewing, testing or refactoring.|
 |`GetCursorPosition`|Returns cursor file, row and column.|To contextualize errors, symbols, insertions and anchored revisions.|
 |`GetCompilerMessages`|Collects structured errors and warnings.|After a build or when the objective involves fixing build failures.|
@@ -152,10 +152,10 @@ Groups with `Prepare`, `Apply` and `Revert` follow this cycle:
 | `GenerateFireDACTests` | Prepares a DUnitX fixture for the FireDAC artifact without writing it. | When planning automated coverage together with the data code. |
 | `PrepareFireDACQueryOptimization` | Prepares an optimization plan without executing SQL and keeps gains without an execution plan as hypotheses. | After deterministic analysis and before any change or benchmark. |
 | `PrepareFireDACThreadSafetyPlan` | Prepares a worker-isolation plan for connections, datasets, transactions, and UI. | After locating cross-thread sharing and before preparing a patch. |
-| `PrepareFireDACParameterFix` | Prepares a deterministic parameter accessor replacement for a proven finding. | After validating a type mismatch and before application consent. |
+| `PrepareFireDACParameterFix` | Prepares a proven accessor change, including required literal-value conversion. | After type validation; ambiguous or out-of-range conversions require an explicit reviewed patch. |
 | `PrepareFireDACTransactionFix` | Prepares deterministic rollback insertion for a proven finding. | After the audit locates a handler without rollback and before consent. |
 | `PrepareFireDACFix` | Routes a supported, proven FireDAC rule to its deterministic preparer. | From the fix action of a finding in the problems panel. |
-| `ApplyFireDACFix` | Applies only an Advisor-owned preview whose fingerprint remains valid. | After review and explicit user consent. |
+| `ApplyFireDACFix` | Applies an Advisor-owned preview to editor buffers while its fingerprint remains valid. | After review and consent; save the reviewed revision before a disk build. |
 | `RevertFireDACFix` | Reverts only an applied FireDAC fix with no later editor changes. | When the user undoes the fix or a later gate requests rollback. |
 |`DiagnoseDelphiDependencies`|Check project paths and dependency manifests without installing components.|Before preparing a machine or repairing dependency-related build failures.|
 |`AuditDelphiLocalization`|Find visible Pascal and DFM text that may move to `resourcestring`.|Before preparing a reviewable extraction or comparing languages.|
@@ -236,6 +236,10 @@ passes `execution` classification and does not accept arbitrary names received f
 |`RevertPatch`|Restores previous content when preconditions remain valid.|When the user or agent decides to undo an applied patch.|
 
 ## Multi-file patches
+
+The agent treats duplicate previews as one change only after a successful application with identical target files,
+base revisions and proposed revisions. Different or incompletely identified changes remain pending. A failed
+application never satisfies another preview. Retry using the exact identifier returned by the preparation tool.
 
 |Tool|What it does|When it is triggered|
 |---|---|---|
@@ -529,3 +533,36 @@ For MCP, first query `tools/list` and then use `tools/call`. Look
 - Build, testing, execution, Git, and mutations may require consent.
 - `Apply` and `Revert` depend on the identifier and preconditions produced by the previous step.
 - Paths outside the workspace, outdated content, and unsupported operations are rejected.
+
+SaveTaskFiles saves up to 16 task buffers using matching fileNames and expectedRevisions arrays.
+All revisions are checked before writing. Each returned files entry reports saved and revision.
+A false aggregate saved flag requires inspecting partial results before building.
+The Delphi adapter checks each revision and saves on the IDE main thread without editor navigation.
+
+Native patch application opens closed text modules without showing or activating their editor.
+It changes buffers and does not fall back to writing a closed file directly. Grouped persistence saves
+the target module without navigation. A modified associated editor outside the target causes that save
+to be declined. An already persisted closed file is accepted only when its disk revision matches.
+
+SaveActiveFile with expectedRevision uses the IDE's revision-checked persistence operation when available.
+Calls without a revision retain the existing save behavior. A pinned save rejects a concurrent buffer edit.
+
+Native agent orchestration can pin SaveActiveFile and SaveTaskFiles to its own successful patch or reversal
+revision for an explicitly named, still-unsaved task file. A later read showing different content disables this
+normalization. Explicit objective revisions and calls without a pin or filename are preserved. Native atomic
+checks and write consent remain required; normalization never saves a concurrent edit or adds another file.
+Requested and executed arguments remain available in local history, with the argumentsNormalized metric flag.
+
+Closed-file text reads preserve UTF-8 or UTF-16 byte-order marks and use the Windows default ANSI code
+page when unmarked bytes are not lossless UTF-8. Transactional writes reject character loss. See the
+[semantic refactoring guide](../guides/semantic_refactoring.md) for legacy encoding limits.
+
+Editor patch writes preserve the unchanged suffix and its final-line representation by replacing only the changed
+UTF-8 byte range at character boundaries. Exact revision checks remain required before and after the write.
+
+With Balanced result compaction, small successful GetEditorContent results stay inline up to 4096 serialized
+characters when the unhalved per-result allocation permits. Larger reads and tight context budgets still use
+artifact recovery. This avoids recovering a small source read through another model decision.
+
+Source and Designer mutations invalidate earlier validation and reusable reads. Reverting a buffer
+does not persist it; grouped and FireDAC reversals require explicit saving before a disk build.

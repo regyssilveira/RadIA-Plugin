@@ -13,7 +13,8 @@ type
     TInterfacedObject,
     IRadIAWorkspaceFacade,
     IRadIAEditorMutationFacade,
-    IRadIAEditorPersistenceFacade
+    IRadIAEditorPersistenceFacade,
+    IRadIARevisionPersistenceFacade
   )
   private
     FIDEAdapter: IRadIAIDEAdapter;
@@ -48,6 +49,7 @@ type
       const AMaxCharacters: Integer
     ): TRadIAEditorContent;
     function SaveFile(const AFileName: string): Boolean;
+    function SaveFileAtRevision(const AFileName, AExpectedRevision: string): Boolean;
     function ReloadFile(const AFileName: string): Boolean;
   end;
 
@@ -62,6 +64,7 @@ uses
   ToolsAPI,
   Winapi.Windows,
   RadIA.Core.Types,
+  RadIA.Core.EditorTextChange,
   RadIA.Core.TransactionalTextFiles,
   RadIA.OTA.TextReader;
 
@@ -142,6 +145,42 @@ begin
   end;
 end;
 
+function OpenRadIASourceEditor(const AFileName: string): IOTASourceEditor;
+var
+  LServices: IOTAModuleServices;
+  LModule: IOTAModule;
+begin
+  Result := FindSourceEditor(AFileName);
+  if Assigned(Result) then
+    Exit;
+  if not Supports(BorlandIDEServices, IOTAModuleServices, LServices) then
+    Exit;
+  LModule := LServices.OpenModule(AFileName);
+  if Assigned(LModule) then
+    Result := FindSourceEditor(AFileName);
+end;
+
+function SaveRadIASourceModule(const AEditor: IOTASourceEditor): Boolean;
+var
+  LModule: IOTAModule;
+  LIndex: Integer;
+  LOther: IOTAEditor;
+begin
+  Result := False;
+  LModule := AEditor.Module;
+  if not Assigned(LModule) then
+    Exit;
+  for LIndex := 0 to LModule.ModuleFileCount - 1 do
+  begin
+    LOther := LModule.ModuleFileEditors[LIndex];
+    if Assigned(LOther) and LOther.Modified and not SameFileName(LOther.FileName, AEditor.FileName) then
+      Exit;
+  end;
+  if not AEditor.Modified and not AEditor.MarkModified then
+    Exit;
+  Result := LModule.Save(False, True);
+end;
+
 function ReloadModuleFile(const AFileName: string): Boolean;
 var
   LActionServices: IOTAActionServices;
@@ -214,19 +253,6 @@ begin
     Result := LModule.FileName;
 end;
 
-function PrepareEditorWriterContent(const AContent: string): string;
-begin
-  Result := AContent;
-  if Result.EndsWith(sLineBreak) then
-    Delete(
-      Result,
-      Length(Result) - Length(sLineBreak) + 1,
-      Length(sLineBreak)
-    )
-  else if Result.EndsWith(#10) then
-    Delete(Result, Length(Result), 1);
-end;
-
 function ReplaceEditorContent(
   const ASourceEditor: IOTASourceEditor;
   const AContent: string
@@ -234,20 +260,20 @@ function ReplaceEditorContent(
 var
   LCurrentContent: string;
   LEditWriter: IOTAEditWriter;
-  LUtf8Bytes: TBytes;
-  LUtf8Text: UTF8String;
+  LChange: TRadIAEditorTextChange;
 begin
   Result := False;
   LCurrentContent := ReadRadIAEditReaderText(ASourceEditor.CreateReader);
-  LUtf8Bytes := TEncoding.UTF8.GetBytes(LCurrentContent);
+  if LCurrentContent = AContent then
+    Exit(True);
+  LChange := TRadIAEditorTextChange.Create(LCurrentContent, AContent);
   LEditWriter := ASourceEditor.CreateUndoableWriter;
   if not Assigned(LEditWriter) then
     Exit;
-  LEditWriter.CopyTo(0);
-  if Length(LUtf8Bytes) > 0 then
-    LEditWriter.DeleteTo(Length(LUtf8Bytes));
-  LUtf8Text := UTF8Encode(PrepareEditorWriterContent(AContent));
-  LEditWriter.Insert(PAnsiChar(LUtf8Text));
+  // Preserve the unchanged suffix, including the editor's original final-line representation.
+  LEditWriter.CopyTo(LChange.StartByte);
+  LEditWriter.DeleteTo(LChange.EndByte);
+  LEditWriter.Insert(PAnsiChar(LChange.Replacement));
   LEditWriter := nil;
   Result := True;
 end;
@@ -314,16 +340,17 @@ function TRadIAOTAWorkspaceFacade.ApplyContent(
 var
   LAppliedRevision: string;
   LResult: Boolean;
-  LWasOpen: Boolean;
+  LBufferAvailable: Boolean;
+  LContent: string;
 begin
   LAppliedRevision := '';
   LResult := False;
-  LWasOpen := False;
+  LBufferAvailable := False;
   RunOnMainThread(
     procedure
     begin
-      LWasOpen := Assigned(FindSourceEditor(AFileName));
-      if not LWasOpen then
+      LBufferAvailable := Assigned(OpenRadIASourceEditor(AFileName));
+      if not LBufferAvailable then
         Exit;
       LResult := TryApplyEditorContent(
         AFileName,
@@ -333,13 +360,8 @@ begin
       );
     end
   );
-  if not LWasOpen then
-    LResult := TRadIATransactionalTextFile.Apply(
-      AFileName,
-      AExpectedRevision,
-      ANewContent,
-      LAppliedRevision
-    );
+  if not LBufferAvailable and TRadIATransactionalTextFile.Read(AFileName, LContent) then
+    LAppliedRevision := THashSHA2.GetHashString(LContent);
   AAppliedRevision := LAppliedRevision;
   Result := LResult;
 end;
@@ -358,6 +380,7 @@ begin
     var
       LContent: string;
       LOriginalLength: Integer;
+      LRevision: string;
       LSourceEditor: IOTASourceEditor;
       LTruncated: Boolean;
     begin
@@ -371,6 +394,7 @@ begin
         LSourceEditor.CreateReader
       );
       LOriginalLength := Length(LContent);
+      LRevision := THashSHA2.GetHashString(LContent);
       LTruncated := (AMaxCharacters > 0) and
         (LOriginalLength > AMaxCharacters);
       if LTruncated then
@@ -379,7 +403,7 @@ begin
         TPath.GetFileNameWithoutExtension(AFileName),
         AFileName,
         LContent,
-        THashSHA2.GetHashString(LContent),
+        LRevision,
         LOriginalLength,
         LTruncated
       );
@@ -440,6 +464,37 @@ begin
     end
   );
   Result := LResult;
+end;
+
+function TRadIAOTAWorkspaceFacade.SaveFileAtRevision(
+  const AFileName, AExpectedRevision: string): Boolean;
+var
+  LSaved: Boolean;
+  LHadEditor: Boolean;
+  LCurrentContent: string;
+begin
+  LSaved := False;
+  LHadEditor := False;
+  RunOnMainThread(
+    procedure
+    var
+      LEditor: IOTASourceEditor;
+      LContent: string;
+    begin
+      LEditor := FindSourceEditor(AFileName);
+      LHadEditor := Assigned(LEditor);
+      if not Assigned(LEditor) or (AExpectedRevision = '') then
+        Exit;
+      LContent := ReadRadIAEditReaderText(LEditor.CreateReader);
+      if THashSHA2.GetHashString(LContent) <> AExpectedRevision then
+        Exit;
+      LSaved := SaveRadIASourceModule(LEditor);
+    end
+  );
+  if not LHadEditor and (AExpectedRevision <> '') and
+    TRadIATransactionalTextFile.Read(AFileName, LCurrentContent) then
+    LSaved := THashSHA2.GetHashString(LCurrentContent) = AExpectedRevision;
+  Result := LSaved;
 end;
 
 function TRadIAOTAWorkspaceFacade.GetActiveProject:

@@ -291,6 +291,9 @@ substitui integralmente o conjunto anterior, removendo recursos obsoletos. Se o 
 conseguir carregar seu `contentFile` ou qualquer validação falhar, o RadIA restaura o manifesto e
 os recursos anteriores. Remover a extensão também remove sua pasta em `.resources/<ExtensionId>`.
 
+Se a limpeza ou o recarregamento precisar ser repetido após uma atualização rejeitada, os recursos já restaurados
+permanecem intactos.
+
 ### Integridade e identidade
 
 SHA-256 comprova que o conteúdo recebido corresponde aos metadados do pacote, mas não identifica

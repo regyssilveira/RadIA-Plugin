@@ -10,6 +10,7 @@ const chatHtml = fs.readFileSync(path.join(webRoot, 'chat.html'), 'utf8');
 const chatJs = fs.readFileSync(path.join(webRoot, 'chat.js'), 'utf8');
 const chatCss = fs.readFileSync(path.join(webRoot, 'chat.css'), 'utf8');
 const diffHtml = fs.readFileSync(path.join(webRoot, 'diff.html'), 'utf8');
+const diffJs = fs.readFileSync(path.join(webRoot, 'diff.js'), 'utf8');
 const webDependencies = fs.readFileSync(
   path.join(webRoot, 'vendor', 'DEPENDENCIES.md'),
   'utf8'
@@ -248,7 +249,7 @@ test('CLI and MCP setup exposes guided and recoverable actions', () => {
 test('diff review announces selection state and errors', () => {
   assert.match(diffHtml, /<output id="selection-summary" aria-live="polite"/);
   assert.match(diffHtml, /id="selection-error" role="alert" aria-live="assertive"/);
-  assert.match(diffHtml, /setAttribute\(\s*'aria-pressed'/);
+  assert.match(diffJs, /setAttribute\(\s*'aria-pressed'/);
 });
 
 test('web surfaces declare a content security policy that blocks exfiltration', () => {

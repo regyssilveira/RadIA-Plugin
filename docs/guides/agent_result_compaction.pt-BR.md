@@ -36,6 +36,11 @@ o estado auditado são a fonte de verdade da decisão.
 
 ## Preservação e recuperação
 
+Em uma análise pura, o planejador deve inspecionar os fontes relevantes e responder sem diagnósticos do
+compilador ou build, salvo pedido explícito. Builds obrigatórios continuam validando alterações. O resultado
+do build fornece os diagnósticos atuais; consultar mensagens antigas antes de cada build não acrescenta
+evidência de validação.
+
 Resultados integrais são armazenados por sessão e etapa, com SHA-256 e gravação atômica. Cada sessão
 mantém os 100 artefatos mais recentes dentro de 64 Mi caracteres; ao atingir um limite, remove os
 mais antigos sem bloquear novas execuções. Cada artefato aceita 8 Mi caracteres. Artefatos também
@@ -129,3 +134,92 @@ powershell.exe -ExecutionPolicy Bypass -File scripts\Test-RadIA.ResultCompaction
 ```
 
 Evidências históricas de viabilidade permanecem disponíveis no histórico Git e no GitHub Releases.
+
+Para chamadas reais de modelos pelo Codex CLI instalado e ferramentas nativas do Delphi 13, execute
+`node scripts/Invoke-RadIA.RealModelBenchmark.mjs --repetitions=1` com o Delphi inicialmente fechado.
+Use primeiro `--probe-fixtures` para verificar as transições sem chamar modelos; o teste confere as
+units no editor e no disco. O programa fixo informa os dois valores para asserções independentes.
+O supervisor abre um projeto descartável e testa conclusão por comentário, reparo de compilação,
+alteração de duas units, conclusão somente em memória e análise de oito arquivos. É necessária uma
+autenticação válida no CLI. O relatório registra tokens de entrada, saída e cache reportados pelo
+provedor; o tempo inclui a pausa deliberada entre chamadas.
+Tarefas com build exigem buffers iguais aos arquivos salvos e aprovação das asserções pelo executável
+gerado no build nativo. Compilar separadamente uma cópia dos buffers não prova que a IDE compilou as
+alterações. Tarefas somente em memória devem preservar o disco. A análise deve ler todos os arquivos
+exigidos sem truncamento. Limites do provedor e interrupções da IDE ficam registrados como falhas,
+sem serem contabilizados como economia. Somente pares concluídos e verificados nas duas versões
+entram na comparação de eficiência. Menos de 20 pares verificados deixam o gate formal sem aprovação;
+não reduza esse limite nem contabilize builds que falharam.
+
+O contexto de decisão mantém quatro etapas recentes e até 32 referências a evidências bem-sucedidas.
+Argumentos equivalentes de leitura são normalizados; ReadFile e SearchInFiles podem reutilizar evidências
+até uma mutação ou falha registrada invalidá-las. Consultas de status não contam como progresso.
+Cada alteração distinta preparada precisa ser aplicada antes da conclusão. Prévias equivalentes contam uma
+única vez somente após uma aplicação bem-sucedida: arquivos, revisões-base e revisões propostas devem coincidir.
+Alterações diferentes e prévias com metadados de revisão incompletos continuam pendentes. Um novo passo bem-sucedido com
+progresso reinicia a contagem de conclusões rejeitadas. A exigência de build segue o contrato de execução,
+inclusive nos fluxos em memória. A repetição manual de uma etapa continua executando a ferramenta.
+Pedidos explícitos como "não grave em disco" ou "sem salvar" desativam a exigência automática de build
+no contrato padrão. Um contrato fornecido explicitamente pelo chamador mantém precedência.
+
+Os envelopes de orçamento preservam identificadores de patch, arquivos da tarefa e revisões do buffer
+e da proposta, com tamanho limitado. Assim, o agente pode gravar o buffer revisado sem recuperar novamente
+um patch inteiro apenas para obter sua revisão. Leituras do editor continuam atualizadas. Gravação,
+navegação, indexação e abertura de projeto invalidam o reaproveitamento de leituras anteriores do disco;
+mudanças só na consulta ou no ranking não contam como progresso quando a evidência de código é a mesma.
+
+As métricas incluem instructionEnvelopeCharacters, formatRepair, planCharacters, evidenceCharacters,
+recentStepsCharacters e summaryCharacters. Os tamanhos contam caracteres JSON serializados, incluindo
+delimitadores. São contagens de diagnóstico e não representam tokens reportados pelo provedor. O envelope inclui
+rótulos fixos e instruções de recuperação de formato quando utilizadas. O conteúdo das seções não é registrado.
+
+A compactação Balanced mantém leituras bem-sucedidas do editor de até 4096 caracteres serializados no contexto
+quando a alocação por resultado, antes da redução desse perfil, permite. Isso evita uma nova chamada ao modelo
+apenas para recuperar uma leitura pequena. Resultados grandes e orçamentos restritos continuam usando artefatos.
+
+Use scripts/Measure-RadIA.DecisionContext.ps1 -LogPath <log> para agregar os tamanhos das seções.
+Métricas ausentes ficam indisponíveis. As subseções não devem ser somadas ao total do contexto.
+
+Um processo Codex CLI concluído é registrado como resposta do provedor, incluindo os tokens reportados,
+sem marcar acerto do cache local de respostas. A recuperação de sessão CLI segue a mesma regra. Tokens
+de cache de prefixo do provedor registrados no benchmark real são uma medida separada e não significam
+uma resposta local gratuita.
+
+Resultados pequenos de persistência por arquivo são preservados pelo RTK, incluindo gravações que falharam.
+Aplica-se o limite existente de 1.024 caracteres por campo. Resultados maiores usam recuperação por artefato.
+
+A matriz padrão agora tem oito cenários. Os adicionais conferem declarações de variáveis locais,
+preservação de marcador Unicode e BOM UTF-8 e uma constante pública da interface. Duas repetições com
+dois modelos e duas revisões produzem 64 execuções e até 32 pares verificados. O piloto permite selecionar
+cenários com --tasks=2. Esses projetos de console não certificam forms herdados ou componentes de terceiros.
+
+Para reconstruir os relatórios de uma execução retida sem chamar modelos nem abrir o Delphi, use:
+
+```powershell
+node scripts/Invoke-RadIA.RealModelBenchmark.mjs --report-only `
+  --resume="caminho/da/execucao-retida"
+```
+
+O comando preserva as medições brutas e as referências de código registradas. As médias por cenário
+incluem somente execuções verificadas; a comparação global exige aprovação funcional dos dois lados
+de cada par. Desconexões continuam sendo falhas. Zero tokens informados em uma falha não comprova
+consumo zero: o consumo não informado permanece desconhecido. Os totais informados de todas as
+tentativas podem omitir consumo não reportado.
+
+Execute node scripts/Invoke-RadIA.RealModelBenchmark.mjs --validate-fixtures para compilar os oito projetos
+iniciais sem abrir o Delphi nem chamar modelos. Sete devem compilar. O cenário compiler-error deve falhar
+por MissingBenchmarkValue. O teste também confere que todos os cenários usam o mesmo programa.
+
+O catálogo normaliza schemas JSON em texto para objetos, preservando suas definições.
+A memória de evidências guarda etapas anteriores às quatro recentes, evitando repetir seus metadados.
+Checkpoints e interface mantêm o histórico completo. As referências permitem recuperar resultados anteriores.
+
+O modo --probe-batch-persistence confere um arquivo da tarefa inicialmente fechado. Ele verifica que
+a aplicação mantém o disco intacto, a gravação agrupada preserva o editor ativo e o executável nativo
+retorna os valores esperados. O teste usa ferramentas nativas sem chamadas a modelos.
+
+Use --probe-designer para conferir PAS/DFM somente em memória em um projeto VCL descartável. Ele aplica
+uma edição Pascal e uma mudança de Caption no Designer, confere que os dois arquivos em disco continuam
+intactos e reverte ambas. O Pascal compila numa cópia independente com o DFM original; a propriedade
+alterada no Designer é verificada separadamente. O teste não certifica componentes de terceiros nem
+declara um build do projeto na IDE.

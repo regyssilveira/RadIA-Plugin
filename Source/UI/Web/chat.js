@@ -207,10 +207,11 @@ renderer.code = function(codeOrToken, lang) {
       <div class="code-header">
         <span>${headerTitle}</span>
         <div class="code-header-actions">
-          <button class="copy-btn" title="Copy Code" onclick="copyCode(this, '${id}')">${SVG_ICONS.copy}</button>
+          <button class="copy-btn" title="Copy Code" data-code-action="copy"
+            data-code-id="${id}">${SVG_ICONS.copy}</button>
           ${isPascal
             ? `<button class="apply-btn" title="Apply to Editor" ` +
-              `onclick="applyCode('${id}')">${SVG_ICONS.apply}</button>`
+              `data-code-action="apply" data-code-id="${id}">${SVG_ICONS.apply}</button>`
             : ''}
         </div>
       </div>
@@ -225,6 +226,7 @@ marked.use({
 });
 
 const chatContainer   = document.getElementById('chat-container');
+document.addEventListener('click', handleCodeAction);
 const btnClearChat    = document.getElementById('btn-clear-chat');
 const btnHistory      = document.getElementById('btn-history');
 const btnSettings     = document.getElementById('btn-settings');
@@ -1520,12 +1522,17 @@ function createResponseTechnicalSummary(wrapper, provider, model) {
   wrapper.querySelector('.message-body')?.appendChild(details);
 }
 
-function copyTextWithFeedback(button, text) {
-  return navigator.clipboard.writeText(String(text ?? '')).then(() => {
+async function copyTextWithFeedback(button, text) {
+  try {
+    await navigator.clipboard.writeText(String(text ?? ''));
     const original = button.innerHTML;
     button.innerHTML = SVG_ICONS.check;
     setTimeout(() => { button.innerHTML = original; }, 2000);
-  });
+    return true;
+  } catch {
+    showTransientStatus('Could not copy to the clipboard. Select the text and copy it manually.');
+    return false;
+  }
 }
 
 function createTextCopyButton(textProvider, title, className = '') {
@@ -3844,13 +3851,8 @@ btnGenerateModel.addEventListener('click', () => {
   });
 });
 
-btnCopyGenerator.addEventListener('click', () => {
-  navigator.clipboard.writeText(generatorAccumulatedCode).then(() => {
-    const orig = btnCopyGenerator.innerHTML;
-    btnCopyGenerator.innerHTML = SVG_ICONS.check;
-    setTimeout(() => { btnCopyGenerator.innerHTML = orig; }, 2000);
-  });
-});
+btnCopyGenerator.addEventListener('click', () =>
+  copyTextWithFeedback(btnCopyGenerator, generatorAccumulatedCode));
 
 btnInsertGenerator.addEventListener('click', () => {
   postMessageToDelphi({ action: 'apply_code', code: generatorAccumulatedCode });
@@ -4423,12 +4425,29 @@ function setTheme(themeInfo) {
 
 function copyCode(btn, id) {
   const code = _codeRegistry[id] || '';
-  copyTextWithFeedback(btn, code);
+  return copyTextWithFeedback(btn, code);
 }
 
 function applyCode(id) {
   const code = _codeRegistry[id] || '';
   postMessageToDelphi({ action: 'insert_code', code: code });
+}
+
+async function handleCodeAction(event) {
+  const button = event.target.closest?.('button[data-code-action]');
+  const id = button?.dataset.codeId;
+  if (!id || !Object.hasOwn(_codeRegistry, id)) return;
+  switch (button.dataset.codeAction) {
+    case 'copy':
+      await copyCode(button, id);
+      break;
+    case 'apply':
+      applyCode(id);
+      break;
+    case 'view':
+      scrollToBlock(id);
+      break;
+  }
 }
 
 function renderTokenStats(text) {
@@ -4662,7 +4681,7 @@ function processProjectFiles(contentElement) {
   header.innerHTML = `
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
       stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
-      stroke-linejoin="round" style="color: var(--accent);">
+      stroke-linejoin="round" class="project-header-icon">
       <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
     </svg>
     <span>PROJETO DELPHI GERADO</span>
@@ -4678,9 +4697,7 @@ function processProjectFiles(contentElement) {
     const ext = filepath.split('.').pop().toLowerCase();
     const copyBtn = block.querySelector('.copy-btn');
     if (!copyBtn) return;
-    const onclickAttr = copyBtn.getAttribute('onclick') || '';
-    const onclickMatch = onclickAttr.match(/'([^']+)'/);
-    const blockId = onclickMatch ? onclickMatch[1] : '';
+    const blockId = copyBtn.dataset.codeId || '';
 
     let iconColor = 'var(--fg-secondary)';
     let fileIconSvg = `
@@ -4728,11 +4745,12 @@ function processProjectFiles(contentElement) {
     item.className = 'radia-project-file-item';
     item.innerHTML = `
       <div class="file-item-info">
-        <span class="file-item-icon" style="color: ${iconColor};">${fileIconSvg}</span>
+        <span class="file-item-icon">${fileIconSvg}</span>
         <span class="file-item-name" title="${safeDisplayPath}">${safeDisplayPath}</span>
       </div>
       <div class="file-item-actions">
-        <button class="file-item-btn" title="View file code" onclick="scrollToBlock('${blockId}')">
+        <button class="file-item-btn" title="View file code"
+          data-code-action="view" data-code-id="${blockId}">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
             stroke="currentColor" stroke-width="2" stroke-linecap="round"
             stroke-linejoin="round">
@@ -4753,7 +4771,7 @@ function processProjectFiles(contentElement) {
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
       stroke="currentColor" stroke-width="2" stroke-linecap="round"
       stroke-linejoin="round"
-      style="margin-right: 6px; display: inline-block; vertical-align: middle;">
+      class="project-action-icon">
       <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
       <polyline points="17 21 17 13 7 13 7 21"></polyline>
       <polyline points="7 3 7 8 15 8"></polyline>
@@ -4789,13 +4807,13 @@ function processProjectFiles(contentElement) {
 }
 
 function scrollToBlock(blockId) {
-  const codeRegistryKey = Object.keys(_codeRegistry).find(key => key === blockId);
-  if (codeRegistryKey) {
-    const copyButton = document.querySelector(`button[onclick*="${blockId}"]`);
+  if (Object.hasOwn(_codeRegistry, blockId)) {
+    const copyButton = document.querySelector(`button.copy-btn[data-code-id="${blockId}"]`);
     if (copyButton) {
       const container = copyButton.closest('.code-block-container');
       if (container) {
-        container.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        const reduceMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        container.scrollIntoView({ behavior: reduceMotion ? 'instant' : 'smooth', block: 'center' });
         container.classList.add('highlight-flash');
         setTimeout(() => {
           container.classList.remove('highlight-flash');
@@ -4974,7 +4992,7 @@ function setRequestState(inProgress) {
   updateSessionControlsState();
   if (inProgress) {
     btnSendPrompt.classList.add('stop-btn');
-    btnSendPrompt.title = 'Cancel request';
+    btnSendPrompt.title = 'Cancel request and discard late output';
     btnSendPrompt.setAttribute('aria-label', 'Cancel request');
     selectProvider.disabled = true;
     providerDropdownWrapper.classList.add('disabled');

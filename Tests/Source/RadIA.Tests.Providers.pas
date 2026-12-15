@@ -25,6 +25,7 @@ type
     FConfig: IRadIAConfig;
     FGeminiProv: TRadIAGeminiProvider;
     FOpenAIProv: TTestRadIAOpenAIProvider;
+    FOpenAIProviderOwner: IRadIAProvider;
     FClaudeProv: TRadIAClaudeProvider;
 
     function InvokeBuildRequestBody(AProvider: TObject; const APrompt: string;
@@ -55,6 +56,13 @@ type
     [Test]
     procedure TestOpenAI_ReadCodexOutputPipe;
     [Test]
+    procedure TestOpenAI_CancelledPipeKeepsReportedUsage;
+    [Test]
+    [TestCase('NoAssistantResponse', '0,False')]
+    [TestCase('ProcessFailure', '1,False')]
+    [TestCase('StructuredFailure', '0,True')]
+    procedure TestOpenAI_CodexFailureKeepsReportedUsage(const AExitCode: Integer; const AIncludeError: Boolean);
+    [Test]
     procedure TestOpenAI_RunCodexLoop_FailurePath;
     [Test]
     procedure TestOpenAI_RunCodexLoop_SuccessPath;
@@ -62,6 +70,16 @@ type
     procedure TestOpenAI_RunCodexLoop_SemanticErrorPath;
     [Test]
     procedure TestOpenAI_RunCodexLoop_RecoversFromRejectedResume;
+    [Test]
+    [TestCase('PipeRead', 'False,False,False')]
+    [TestCase('StreamRead', 'True,False,False')]
+    [TestCase('BlockedInput', 'False,True,False')]
+    [TestCase('BeforeStartup', 'False,False,True')]
+    procedure TestOpenAI_CodexCancellation(const AStreaming, ABlockedInput, APreCancelled: Boolean);
+    [Test]
+    [TestCase('Completion', 'False')]
+    [TestCase('QueuedStream', 'True')]
+    procedure TestOpenAI_QueuedCodexResponseHonorsCancellation(const AStreaming: Boolean);
     [Test]
     procedure TestOpenAI_ParseCodexModelList;
     [Test]
@@ -92,7 +110,7 @@ type
 implementation
 
 uses
-  Winapi.Windows, System.Classes, System.SysUtils, System.Rtti, System.JSON,
+  Winapi.Windows, System.Classes, System.SysUtils, System.Rtti, System.JSON, System.SyncObjs,
   RadIA.Tests.Service, RadIA.Core.ChatMessage, RadIA.Provider.Generic,
   RadIA.Core.SettingsStorage, RadIA.Core.Types, RadIA.Core.Config;
 
@@ -148,13 +166,15 @@ begin
   FConfig := TRadIAConfig.Create;
   FGeminiProv := TRadIAGeminiProvider.Create(FConfig);
   FOpenAIProv := TTestRadIAOpenAIProvider.Create(FConfig);
+  FOpenAIProviderOwner := FOpenAIProv;
   FClaudeProv := TRadIAClaudeProvider.Create(FConfig);
 end;
 
 procedure TTestRadIAProviders.TearDown;
 begin
   FGeminiProv.Free;
-  FOpenAIProv.Free;
+  FOpenAIProv := nil;
+  FOpenAIProviderOwner := nil;
   FClaudeProv.Free;
   FConfig := nil;
   TRadIAConfig.SetStorage(nil);
@@ -526,6 +546,105 @@ begin
   Assert.Contains(LResponse, 'For more information');
 end;
 
+procedure TTestRadIAProviders.TestOpenAI_CodexFailureKeepsReportedUsage(
+  const AExitCode: Integer; const AIncludeError: Boolean);
+var
+  LContext: TRttiContext;
+  LMethod: TRttiMethod;
+  LArguments: TArray<TValue>;
+  LCallback: TCompletionCallback;
+  LCommand, LResponse, LError: string;
+  LTotalTokens, LCallbackCount: Integer;
+begin
+  LTotalTokens := 0;
+  LCallbackCount := 0;
+  LContext := TRttiContext.Create;
+  try
+    LMethod := LContext.GetType(TRadIAOpenAIProvider).GetMethod('RunCodexLoop');
+    Assert.IsNotNull(LMethod);
+    LCallback :=
+      procedure(const AResponse, AError: string; AFromCache: Boolean; const AUsage: TTokenUsage)
+      begin
+        Inc(LCallbackCount);
+        LResponse := AResponse;
+        LError := AError;
+        LTotalTokens := AUsage.TotalTokens;
+      end;
+    LCommand := 'cmd.exe /d /s /c "';
+    if AIncludeError then
+      LCommand := LCommand + 'echo {"type":"error","message":"Controlled failure"} & ';
+    LCommand := LCommand + 'echo {"type":"turn.completed","usage":{"input_tokens":7,"output_tokens":1}}' +
+      ' & exit /b ' + IntToStr(AExitCode) + '"';
+    LArguments := [TValue.From<string>(LCommand), TValue.From<string>('Usage failure probe.'),
+      TValue.From<TCompletionCallback>(LCallback), TValue.From<TStreamChunkCallback>(nil),
+      TValue.From<Boolean>(False), TValue.From<string>('')];
+    LMethod.Invoke(FOpenAIProv, LArguments);
+    CheckSynchronize(100);
+    Assert.AreEqual(1, LCallbackCount);
+    Assert.AreEqual('', LResponse);
+    Assert.IsNotEmpty(LError);
+    Assert.AreEqual(8, LTotalTokens, 'Reported usage must survive a failed response.');
+  finally
+    LContext.Free;
+  end;
+end;
+
+procedure TTestRadIAProviders.TestOpenAI_CancelledPipeKeepsReportedUsage;
+var
+  LContext: TRttiContext;
+  LMethod: TRttiMethod;
+  LRead, LWrite: THandle;
+  LSecurity: TSecurityAttributes;
+  LData: RawByteString;
+  LWritten: DWORD;
+  LArguments: TArray<TValue>;
+  LStreamCallback: TStreamChunkCallback;
+  LChunkCount: Integer;
+begin
+  LRead := 0;
+  LWrite := 0;
+  LChunkCount := 0;
+  ZeroMemory(@LSecurity, SizeOf(LSecurity));
+  LSecurity.nLength := SizeOf(LSecurity);
+  LSecurity.bInheritHandle := True;
+  if not CreatePipe(LRead, LWrite, @LSecurity, 0) then
+    RaiseLastOSError;
+  try
+    LData := '{"type":"item.completed","item":{"text":"late response"}}' + #10 +
+      '{"type":"turn.completed","usage":{"input_tokens":7,"output_tokens":1}}' + #10;
+    if not WriteFile(LWrite, LData[1], Length(LData), LWritten, nil) then
+      RaiseLastOSError;
+    CloseHandle(LWrite);
+    LWrite := 0;
+    FOpenAIProv.CancelCurrentRequest;
+    LStreamCallback :=
+      procedure(const AChunk: string; const ADone: Boolean; const AError: string)
+      begin
+        Inc(LChunkCount);
+      end;
+    LArguments := [TValue.From<THandle>(LRead), TValue.From<Boolean>(True),
+      TValue.From<TStreamChunkCallback>(LStreamCallback), TValue.From<string>(''),
+      TValue.From<Integer>(0), TValue.From<Integer>(0)];
+    LContext := TRttiContext.Create;
+    try
+      LMethod := LContext.GetType(TRadIAOpenAIProvider).GetMethod('ReadCodexOutputPipe');
+      Assert.IsNotNull(LMethod);
+      LMethod.Invoke(FOpenAIProv, LArguments);
+      CheckSynchronize(100);
+      Assert.AreEqual('', LArguments[3].AsString);
+      Assert.AreEqual(7, LArguments[4].AsInteger);
+      Assert.AreEqual(1, LArguments[5].AsInteger);
+      Assert.AreEqual(0, LChunkCount);
+    finally
+      LContext.Free;
+    end;
+  finally
+    if LWrite <> 0 then
+      CloseHandle(LWrite);
+    CloseHandle(LRead);
+  end;
+end;
+
 procedure TTestRadIAProviders.TestOpenAI_ReadCodexOutputPipe;
 var
   LContext: TRttiContext;
@@ -570,6 +689,138 @@ begin
     Assert.AreEqual('part1part2', LResponse);
   finally
     CloseHandle(LHRead);
+  end;
+end;
+
+procedure TTestRadIAProviders.TestOpenAI_QueuedCodexResponseHonorsCancellation(const AStreaming: Boolean);
+var
+  LContext: TRttiContext;
+  LMethod: TRttiMethod;
+  LArguments: TArray<TValue>;
+  LCallback: TCompletionCallback;
+  LStreamCallback: TStreamChunkCallback;
+  LWorker: TThread;
+  LReady: TEvent;
+  LResponse, LError: string;
+  LTotalTokens: Integer;
+begin
+  LTotalTokens := 0;
+  LContext := TRttiContext.Create;
+  try
+    LMethod := LContext.GetType(TRadIAOpenAIProvider).GetMethod('RunCodexLoop');
+    Assert.IsNotNull(LMethod);
+    LCallback :=
+      procedure(const AResponse, AError: string; AFromCache: Boolean; const AUsage: TTokenUsage)
+      begin
+        LResponse := AResponse;
+        LError := AError;
+        LTotalTokens := AUsage.TotalTokens;
+      end;
+    LStreamCallback :=
+      procedure(const AChunk: string; const ADone: Boolean; const AError: string)
+      begin
+        LResponse := LResponse + AChunk;
+        LError := AError;
+      end;
+    LArguments := [
+      TValue.From<string>('cmd.exe /d /s /c "echo {"type":"message.delta","delta":' +
+        '{"content":[{"type":"text","text":{"value":"queued response"}}]}} & ' +
+        'echo {"type":"turn.completed","usage":{"input_tokens":7,"output_tokens":1}}"'),
+      TValue.From<string>('Queued cancellation.'), TValue.From<TCompletionCallback>(LCallback),
+      TValue.From<TStreamChunkCallback>(LStreamCallback), TValue.From<Boolean>(AStreaming), TValue.From<string>('')];
+    LReady := TEvent.Create(nil, True, False, '');
+    try
+      LWorker := TThread.CreateAnonymousThread(
+        procedure
+        begin
+          try
+            LMethod.Invoke(FOpenAIProv, LArguments);
+          finally
+            LReady.SetEvent;
+          end;
+        end);
+      try
+        LWorker.FreeOnTerminate := False;
+        LWorker.Start;
+        Assert.AreEqual(wrSignaled, LReady.WaitFor(5000));
+        FOpenAIProv.CancelCurrentRequest;
+        CheckSynchronize(100);
+        LWorker.WaitFor;
+        Assert.IsNull(LWorker.FatalException);
+        Assert.AreEqual('', LResponse);
+        Assert.Contains(LowerCase(LError), 'cancelled');
+        if not AStreaming then
+          Assert.AreEqual(8, LTotalTokens, 'Cancellation must retain provider-reported usage when available.');
+      finally
+        LWorker.Free;
+      end;
+    finally
+      LReady.Free;
+    end;
+  finally
+    LContext.Free;
+  end;
+end;
+
+procedure TTestRadIAProviders.TestOpenAI_CodexCancellation(const AStreaming, ABlockedInput, APreCancelled: Boolean);
+var
+  LContext: TRttiContext;
+  LMethod: TRttiMethod;
+  LArguments: TArray<TValue>;
+  LCallback: TCompletionCallback;
+  LStreamCallback: TStreamChunkCallback;
+  LCancelThread: TThread;
+  LPrompt, LResponse, LError: string;
+  LStartedAt, LDuration: UInt64;
+begin
+  LContext := TRttiContext.Create;
+  try
+    LMethod := LContext.GetType(TRadIAOpenAIProvider).GetMethod('RunCodexLoop');
+    Assert.IsNotNull(LMethod);
+    LCallback :=
+      procedure(const AResponse, AError: string; AFromCache: Boolean; const AUsage: TTokenUsage)
+      begin
+        LResponse := AResponse;
+        LError := AError;
+      end;
+    LStreamCallback :=
+      procedure(const AChunk: string; const ADone: Boolean; const AError: string)
+      begin
+        LResponse := LResponse + AChunk;
+        LError := AError;
+      end;
+    LPrompt := 'Cancel before any response.';
+    if ABlockedInput then
+      LPrompt := StringOfChar('x', 1024 * 1024);
+    if APreCancelled then
+      FOpenAIProv.CancelCurrentRequest;
+    LArguments := [
+      TValue.From<string>('cmd.exe /d /s /c "ping 127.0.0.1 -n 5 > nul & ' +
+        'echo {"type":"item.completed","item":{"text":"late response"}}"'),
+      TValue.From<string>(LPrompt), TValue.From<TCompletionCallback>(LCallback),
+      TValue.From<TStreamChunkCallback>(LStreamCallback), TValue.From<Boolean>(AStreaming), TValue.From<string>('')];
+    LCancelThread := TThread.CreateAnonymousThread(
+      procedure
+      begin
+        Sleep(200);
+        FOpenAIProv.CancelCurrentRequest;
+      end);
+    try
+      LCancelThread.FreeOnTerminate := False;
+      LStartedAt := GetTickCount64;
+      LCancelThread.Start;
+      LMethod.Invoke(FOpenAIProv, LArguments);
+      LDuration := GetTickCount64 - LStartedAt;
+      LCancelThread.WaitFor;
+    finally
+      LCancelThread.Free;
+    end;
+    CheckSynchronize(100);
+    Assert.IsTrue(LDuration < 1500, Format('Cancellation took %d ms.', [LDuration]));
+    Assert.AreEqual('', LResponse);
+    Assert.Contains(LowerCase(LError), 'cancelled');
+  finally
+    LContext.Free;
   end;
 end;
 
@@ -632,7 +883,8 @@ begin
   Assert.IsNotNull(LMethod, 'RunCodexLoop method must exist');
 
   LCallbackCalled := False;
-  LCmdLine := 'cmd.exe /c echo {"type": "item.completed", "item": {"text": "hello from cmd"}}';
+  LCmdLine := 'cmd.exe /d /s /c "echo {"type":"item.completed","item":{"text":"hello from cmd"}} & ' +
+    'echo {"type":"turn.completed","usage":{"input_tokens":75,"output_tokens":5}}"';
   LCallback :=
     procedure(
       const AResponse: string;
@@ -642,8 +894,11 @@ begin
     )
     begin
       LCallbackCalled := True;
-      Assert.IsTrue(AFromCache);
+      Assert.IsFalse(AFromCache, 'A completed CLI process is not a local response-cache hit.');
       Assert.AreEqual('hello from cmd', AResponse);
+      Assert.AreEqual<Integer>(75, AUsage.PromptTokens);
+      Assert.AreEqual<Integer>(5, AUsage.CompletionTokens);
+      Assert.AreEqual<Integer>(80, AUsage.TotalTokens);
     end;
 
   SetLength(LInvokeParams, 6);
@@ -737,7 +992,7 @@ begin
     )
     begin
       LCallbackCalled := True;
-      Assert.IsTrue(AFromCache);
+      Assert.IsFalse(AFromCache, 'CLI recovery still performs a provider request.');
       Assert.IsEmpty(AError);
       Assert.AreEqual('recovered response', AResponse);
     end;

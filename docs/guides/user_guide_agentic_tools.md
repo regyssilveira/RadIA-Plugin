@@ -35,7 +35,9 @@ For a complete product overview, see the [Complete RadIA User Manual](user_manua
 - **Allow category:** reuses it for the same risk category, project, origin, and scope.
 - **Trust session:** reuses it for safe tools in the same project, origin, and scope.
 - **Deny:** rejects the operation without changing the IDE or workspace.
-- **Cancel:** requests cancellation of an operation in progress.
+- **Cancel:** requests cancellation of an operation in progress. With ChatGPT Pro via Codex CLI,
+  it stops the request's process tree and discards late output. Cancellation does not undo edits
+  already applied; review the editor or pending previews before starting another request.
 
 The configured level can be `Strict`, `Tool`, `Category`, or `Trusted`. Destructive, sensitive,
 mandatory-consent, and AI control-file operations always remain outside broad grants.

@@ -244,7 +244,7 @@ type
       const AReservedCommands: TArray<string>;
       out AMessage: string
     ): Boolean;
-    procedure Reload(const AReservedCommands: TArray<string>);
+    procedure Reload(const AReservedCommands: TArray<string>); virtual;
     procedure ReportRuntimeError(const AMessage: string);
     function SetEnabled(
       const AExtensionId: string;

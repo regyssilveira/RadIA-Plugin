@@ -18,7 +18,8 @@ uses
   System.Generics.Collections,
   System.JSON,
   System.RegularExpressions,
-  System.SysUtils;
+  System.SysUtils,
+  RadIA.Core.FireDAC.ParameterValues;
 
 type
   TRadIAFireDACFixState = (
@@ -199,6 +200,7 @@ function TRadIAFireDACFixService.PrepareParameterFix(
 ): TRadIAPatchResult;
 var
   LBaseRevision: string;
+  LAdjustedSpec: TRadIAPatchSpec;
   LFromAccessor: string;
   LOriginalText: string;
   LParameterName: string;
@@ -234,12 +236,14 @@ begin
     QuotedStr(LParameterName) + ').' + LFromAccessor;
   LReplacementText := LQueryVariable + '.ParamByName(' +
     QuotedStr(LParameterName) + ').' + LToAccessor;
-  Result := PrepareSpec(TRadIAPatchSpec.Create(
+  Result := TRadIAFireDACParameterValueFix.AdjustSpec(FPatches, TRadIAPatchSpec.Create(
     LTargetFile,
     LBaseRevision,
     LOriginalText,
     LReplacementText
-  ));
+  ), LFromAccessor, LToAccessor, LAdjustedSpec);
+  if Result.Success then
+    Result := PrepareSpec(LAdjustedSpec);
 end;
 
 function TRadIAFireDACFixService.PrepareTransactionFix(
@@ -432,7 +436,7 @@ begin
       Result := TRadIAToolDescriptor.Create(
         'PrepareFireDACParameterFix',
         '1.0.0',
-        'Prepares a proven FireDAC parameter accessor fix without changing the editor.',
+        'Prepares a proven FireDAC accessor and literal-value correction without changing the editor.',
         CParameterInputSchema,
         CFixOutputSchema,
         trReadOnly

@@ -42,6 +42,7 @@ type
     FArgumentsJson: string;
     FMessage: string;
     FPlanJson: string;
+    FCompletionMessage: string;
   public
     class function Plan(
       const AMessage: string;
@@ -54,6 +55,8 @@ type
     class function Complete(
       const AMessage: string
     ): TRadIAAgentDecision; static;
+    class function CallToolWithCompletion(const AToolName, AArgumentsJson,
+      ACompletionMessage: string): TRadIAAgentDecision; static;
     class function Fail(
       const AMessage: string
     ): TRadIAAgentDecision; static;
@@ -62,6 +65,7 @@ type
     property ArgumentsJson: string read FArgumentsJson;
     property Message: string read FMessage;
     property PlanJson: string read FPlanJson;
+    property CompletionMessage: string read FCompletionMessage;
   end;
 
   TRadIAAgentLimits = record
@@ -128,6 +132,8 @@ type
       const ACompletionCriteria: string
     );
     class function Default: TRadIAAgentExecutionContract; static;
+    class function ForObjective(const AObjective: string): TRadIAAgentExecutionContract; static;
+    class function IsEditorOnlyObjective(const AObjective: string): Boolean; static;
     property MaxFiles: Integer read FMaxFiles;
     property MaxOperations: Integer read FMaxOperations;
     property SummaryEverySteps: Integer read FSummaryEverySteps;
@@ -265,6 +271,7 @@ type
       Index: Integer;
       ToolName: string;
       ArgumentsJson: string;
+      RequestedArgumentsJson: string;
       CorrelationId: string;
       Success: Boolean;
       ResultJson: string;
@@ -359,7 +366,7 @@ type
     ): Boolean;
     function CanContinueLoop: Boolean;
     function HasRecentStepProgress: Boolean;
-    function IsNovelSuccessfulStep(const AIndex: Integer): Boolean;
+    function IsNovelSuccessfulStep(const AIndex: NativeInt): Boolean;
     function StepProgressFingerprint(
       const AStep: TRadIAAgentStep
     ): string;
@@ -374,6 +381,8 @@ type
     function BuildSnapshotJson(const ACompactResults: Boolean): string;
     function BuildDecisionContextJson: string;
     function BuildValidationJson: TJSONObject;
+    function BuildEvidenceMemory: TJSONArray;
+    function HasReusableRead(const ADecision: TRadIAAgentDecision): Boolean;
     function BuildStepsJson(
       const ACompactResults: Boolean;
       const AProfile: TRadIACompactionProfile;
@@ -419,7 +428,8 @@ type
       const AResult: TRadIAToolResult;
       const AStartedElapsedMilliseconds: Int64;
       const ADurationMilliseconds: Int64;
-      const AExecuted: Boolean = True
+      const AExecuted: Boolean = True;
+      const ARequestedArgumentsJson: string = ''
     );
     procedure ChangeStatus(
       const AStatus: TRadIAAgentStatus;
@@ -493,12 +503,25 @@ type
       var AValidation: TRadIAAgentValidationState
     );
     function IsMutationTool(const AToolName: string): Boolean;
+    function HasUnsavedTaskPatch: Boolean;
+    function HasUnsavedMultiFilePatch(const AIndex: Integer; const AResultJson: string): Boolean;
+    function HasLaterPersistence(const AIndex: Integer; const AFileName: string): Boolean;
+    function HasLaterDifferentRead(const AIndex: Integer; const AFileName, ARevision: string): Boolean;
+    function PendingTaskSaveRevision(const AFileName: string): string;
+    function ResolveTaskSaveRevision(const AFileName, ARequestedRevision: string): string;
+    function NormalizeSingleTaskSave(const AArguments: TJSONObject): Boolean;
+    function NormalizeBatchTaskSave(const AArguments: TJSONObject): Boolean;
+    function NormalizeTaskSaveDecision(const ADecision: TRadIAAgentDecision;
+      out ARequestedArguments: string): TRadIAAgentDecision;
+    function CheckSelectedTool(const AToolName: string): Boolean;
+    function ExecuteSelectedTool(const ARequest: TRadIAToolRequest;
+      out AExecuted: Boolean): TRadIAToolResult;
     function HasUnappliedPreparedPatch: Boolean;
+    class function PatchFileIdentity(const AFile: TJSONObject): string; static;
+    class function PreparedPatchIdentity(const AResultJson: string): string; static;
+    procedure RemoveAppliedPreviews(const AStep: TRadIAAgentStep;
+      const APending: TDictionary<string, string>);
     function GetPreparedPreviewId(const AResultJson: string): string;
-    function IsPreparedPatchApplied(
-      const AArgumentsJson: string;
-      const APreviewId: string
-    ): Boolean;
     function HasSuccessfulToolStep(const AToolName: string): Boolean;
     function IsProjectCreationObjective: Boolean;
     function ProjectCreationHasRequestedTestsOrCoverage: Boolean;
@@ -524,6 +547,7 @@ type
     function ProjectCreationAllowsCompletion(
       out AMessage: string
     ): Boolean;
+    function TryCompleteToolResult(const ADecision: TRadIAAgentDecision; const ASucceeded: Boolean): Boolean;
     function TryCompleteValidatedProjectCreation(
       const AToolName: string
     ): Boolean;
@@ -583,6 +607,7 @@ uses
   System.Math,
   System.Hash,
   System.StrUtils,
+  System.Classes,
   System.SyncObjs,
   System.SysUtils,
   RadIA.Core.Logger;
@@ -652,6 +677,13 @@ begin
   Result.FKind := adToolCall;
   Result.FToolName := AToolName;
   Result.FArgumentsJson := AArgumentsJson;
+end;
+
+class function TRadIAAgentDecision.CallToolWithCompletion(const AToolName, AArgumentsJson,
+  ACompletionMessage: string): TRadIAAgentDecision;
+begin
+  Result := CallTool(AToolName, AArgumentsJson);
+  Result.FCompletionMessage := Trim(ACompletionMessage);
 end;
 
 class function TRadIAAgentDecision.Complete(
@@ -821,7 +853,38 @@ begin
   );
 end;
 
-{ TRadIAAgentRunResult }
+class function TRadIAAgentExecutionContract.ForObjective(
+  const AObjective: string
+): TRadIAAgentExecutionContract;
+begin
+  Result := Default;
+  if IsEditorOnlyObjective(AObjective) then
+  begin
+    Result.FRequireBuild := False;
+    Result.FCompletionCriteria :=
+      'Apply the requested changes to editor buffers without saving files or running a build.';
+  end;
+end;
+
+class function TRadIAAgentExecutionContract.IsEditorOnlyObjective(
+  const AObjective: string
+): Boolean;
+const
+  CEditorOnlyRequests: array[0..7] of string = (
+    'writeMode="editorOnly"', 'do not save to disk', 'do not save files',
+    'in memory only', 'sem salvar', 'não grave em disco', 'nao grave em disco',
+    'somente em memória'
+  );
+var
+  LRequest: string;
+begin
+  Result := False;
+  for LRequest in CEditorOnlyRequests do
+    if ContainsText(AObjective, LRequest) then
+    begin
+      Exit(True);
+    end;
+end;
 
 constructor TRadIAAgentRunResult.Create(
   const AStatus: TRadIAAgentStatus;
@@ -1298,7 +1361,8 @@ procedure TRadIAAgentRuntime.AddToolStep(
   const AResult: TRadIAToolResult;
   const AStartedElapsedMilliseconds: Int64;
   const ADurationMilliseconds: Int64;
-  const AExecuted: Boolean
+  const AExecuted: Boolean;
+  const ARequestedArgumentsJson: string
 );
 var
   LArtifact: TRadIAAgentResultArtifact;
@@ -1313,6 +1377,7 @@ begin
     LStep.Index := FSteps.Last.Index + 1;
   LStep.ToolName := ADecision.ToolName;
   LStep.ArgumentsJson := ADecision.ArgumentsJson;
+  LStep.RequestedArgumentsJson := ARequestedArgumentsJson;
   LStep.CorrelationId := ACorrelationId;
   LStep.Success := AResult.Success;
   LStep.ResultJson := AResult.ContentJson;
@@ -1343,6 +1408,8 @@ begin
   else
     LStep.AffectedFiles := [];
   FSteps.Add(LStep);
+  if LStep.Success and IsNovelSuccessfulStep(FSteps.Count - 1) then
+    FValidationRejectionCount := 0;
   if AExecuted and not LStep.Success then
     Inc(FToolFailureCount);
   try
@@ -1360,6 +1427,7 @@ begin
       LEvent.AddPair('risk', LStep.Risk);
       LEvent.AddPair('success', TJSONBool.Create(LStep.Success));
       LEvent.AddPair('executed', TJSONBool.Create(AExecuted));
+      LEvent.AddPair('argumentsNormalized', TJSONBool.Create(ARequestedArgumentsJson <> ''));
       LEvent.AddPair('mutation', TJSONBool.Create(LStep.Mutation));
       LEvent.AddPair('durationMilliseconds', TJSONNumber.Create(LStep.DurationMilliseconds));
       LEvent.AddPair('resultCharacters', TJSONNumber.Create(Length(LStep.ResultJson)));
@@ -1599,12 +1667,160 @@ begin
   end;
 end;
 
+function CanonicalAgentJson(const AValue: TJSONValue): string;
+var
+  LKeys: TStringList;
+  LPair: TJSONPair;
+  LKey: string;
+  LIndex: Integer;
+begin
+  if not Assigned(AValue) then
+    Exit('');
+  if AValue is TJSONObject then
+  begin
+    LKeys := TStringList.Create;
+    try
+      LKeys.CaseSensitive := True;
+      for LPair in TJSONObject(AValue) do
+        LKeys.Add(LPair.JsonString.Value);
+      LKeys.Sort;
+      Result := '{';
+      for LKey in LKeys do
+        Result := Result + IntToStr(Length(LKey)) + ':' + LKey + ':' +
+          CanonicalAgentJson(TJSONObject(AValue).GetValue(LKey)) + ';';
+      Result := Result + '}';
+    finally
+      LKeys.Free;
+    end;
+    Exit;
+  end;
+  if AValue is TJSONArray then
+  begin
+    Result := '[';
+    for LIndex := 0 to TJSONArray(AValue).Count - 1 do
+      Result := Result + CanonicalAgentJson(TJSONArray(AValue)[LIndex]) + ',';
+    Exit(Result + ']');
+  end;
+  Result := AValue.ToJSON;
+end;
+
+function AgentKnowledgeProgressFingerprint(const AResultJson: string): string;
+var
+  LRoot: TJSONValue;
+  LValue: TJSONValue;
+  LResults: TJSONArray;
+  LEntry: TJSONValue;
+  LKeys: TStringList;
+begin
+  Result := '';
+  LRoot := TJSONObject.ParseJSONValue(AResultJson);
+  try
+    if not (LRoot is TJSONObject) then
+      Exit;
+    LValue := TJSONObject(LRoot).GetValue('results');
+    if not (LValue is TJSONArray) then
+      Exit;
+    LResults := TJSONArray(LValue);
+    LKeys := TStringList.Create;
+    try
+      for LEntry in LResults do
+        if LEntry is TJSONObject then
+          LKeys.Add(TJSONObject(LEntry).GetValue<string>('fileName', '') + #10 +
+            TJSONObject(LEntry).GetValue<string>('revision', '') + #10 +
+            IntToStr(TJSONObject(LEntry).GetValue<Integer>('startLine', 0)) + #10 +
+            IntToStr(TJSONObject(LEntry).GetValue<Integer>('endLine', 0)) + #10 +
+            TJSONObject(LEntry).GetValue<string>('content', ''));
+      LKeys.Sort;
+      if LKeys.Count > 0 then
+        Result := THashSHA2.GetHashString(LKeys.Text);
+    finally
+      LKeys.Free;
+    end;
+  finally
+    LRoot.Free;
+  end;
+end;
+
 function TRadIAAgentRuntime.BuildCallSignature(
   const ADecision: TRadIAAgentDecision
 ): string;
+var
+  LValue: TJSONValue;
 begin
-  Result := LowerCase(Trim(ADecision.ToolName)) + #10 +
-    Trim(ADecision.ArgumentsJson);
+  LValue := TJSONObject.ParseJSONValue(ADecision.ArgumentsJson);
+  try
+    Result := LowerCase(Trim(ADecision.ToolName)) + #10;
+    if Assigned(LValue) then
+      Result := Result + CanonicalAgentJson(LValue)
+    else
+      Result := Result + Trim(ADecision.ArgumentsJson);
+  finally
+    LValue.Free;
+  end;
+end;
+
+function TRadIAAgentRuntime.HasReusableRead(
+  const ADecision: TRadIAAgentDecision
+): Boolean;
+var
+  LIndex: Integer;
+  LDecision: TRadIAAgentDecision;
+begin
+  Result := False;
+  if IndexText(ADecision.ToolName, ['ReadFile', 'SearchInFiles']) < 0 then
+    Exit;
+  for LIndex := FSteps.Count - 1 downto 0 do
+  begin
+    if FSteps[LIndex].Mutation or not FSteps[LIndex].Success or
+      (IndexText(FSteps[LIndex].ToolName,
+        ['SaveActiveFile', 'SaveTaskFiles', 'NavigateToFile', 'IndexProjectKnowledge', 'OpenCreatedProject']) >= 0) then
+      Exit;
+    LDecision := TRadIAAgentDecision.CallTool(
+      FSteps[LIndex].ToolName, FSteps[LIndex].ArgumentsJson);
+    if BuildCallSignature(LDecision) = BuildCallSignature(ADecision) then
+      Exit(True);
+  end;
+end;
+
+procedure AddAgentCriticalResultFields(const AEnvelope: TJSONObject; const AResultJson: string); forward;
+
+function TRadIAAgentRuntime.BuildEvidenceMemory: TJSONArray;
+var
+  LIndex: NativeInt;
+  LFirstStep: NativeInt;
+  LItem: TJSONObject;
+  LCharacters: Integer;
+  LItemCharacters: Integer;
+begin
+  Result := TJSONArray.Create;
+  LCharacters := 0;
+  LFirstStep := FSteps.Count - 36;
+  if LFirstStep < 0 then
+    LFirstStep := 0;
+  for LIndex := FSteps.Count - 5 downto LFirstStep do
+  begin
+    if not FSteps[LIndex].Success then
+      Continue;
+    LItem := TJSONObject.Create;
+    try
+      LItem.AddPair('tool', FSteps[LIndex].ToolName);
+      LItem.AddPair('step', TJSONNumber.Create(FSteps[LIndex].Index));
+      LItem.AddPair('artifactId', FSteps[LIndex].ResultArtifactId);
+      LItem.AddPair('fullResultAvailable',
+        TJSONBool.Create(FSteps[LIndex].ResultArtifactId <> ''));
+      LItem.AddPair('arguments', Copy(FSteps[LIndex].ArgumentsJson, 1, 256));
+      LItem.AddPair('mutation', TJSONBool.Create(FSteps[LIndex].Mutation));
+      AddAgentCriticalResultFields(LItem, FSteps[LIndex].ResultJson);
+      LItemCharacters := Length(LItem.ToJSON);
+      if LCharacters + LItemCharacters > FLimits.MaxDecisionContextCharacters div 4 then
+        Break;
+      Inc(LCharacters, LItemCharacters);
+      Result.AddElement(LItem);
+      LItem := nil;
+    finally
+      LItem.Free;
+    end;
+  end;
 end;
 
 function TRadIAAgentRuntime.BuildDecisionContextJson: string;
@@ -1652,6 +1868,77 @@ begin
   AStepJson.AddPair('resultCompaction', LCompactionJson);
 end;
 
+function RadIACriticalFileMetadata(const AFiles: TJSONArray): TJSONArray;
+const
+  CFields: array[0..5] of string = ('fileName', 'targetFile', 'revision',
+    'baseRevision', 'proposedRevision', 'saved');
+var
+  LFile: TJSONValue;
+  LItem: TJSONObject;
+  LValue: TJSONValue;
+  LField: string;
+begin
+  Result := TJSONArray.Create;
+  try
+    for LFile in AFiles do
+      if LFile is TJSONObject then
+      begin
+        LItem := TJSONObject.Create;
+        Result.AddElement(LItem);
+        for LField in CFields do
+        begin
+          LValue := TJSONObject(LFile).GetValue(LField);
+          if Assigned(LValue) then
+            LItem.AddPair(LField, TJSONObject.ParseJSONValue(LValue.ToJSON));
+        end;
+      end;
+  except
+    Result.Free;
+    raise;
+  end;
+end;
+
+procedure AddAgentCriticalResultFields(const AEnvelope: TJSONObject; const AResultJson: string);
+const
+  CFields: array[0..10] of string = ('previewId', 'targetFile', 'fileName', 'revision',
+    'baseRevision', 'proposedRevision', 'saved', 'status', 'truncated', 'files', 'state');
+var
+  LRoot: TJSONValue;
+  LValue: TJSONValue;
+  LField: string;
+  LFiles: TJSONArray;
+begin
+  LRoot := TJSONObject.ParseJSONValue(AResultJson);
+  try
+    if not (LRoot is TJSONObject) then
+      Exit;
+    for LField in CFields do
+    begin
+      LValue := TJSONObject(LRoot).GetValue(LField);
+      if (LField = 'files') and (LValue is TJSONArray) then
+      begin
+        if TJSONArray(LValue).Count > 32 then
+          Continue;
+        LFiles := RadIACriticalFileMetadata(TJSONArray(LValue));
+        try
+          if Length(LFiles.ToJSON) <= 1024 then
+          begin
+            AEnvelope.AddPair(LField, LFiles);
+            LFiles := nil;
+          end;
+        finally
+          LFiles.Free;
+        end;
+        Continue;
+      end;
+      if Assigned(LValue) and (Length(LValue.ToJSON) <= 1024) then
+        AEnvelope.AddPair(LField, TJSONObject.ParseJSONValue(LValue.ToJSON));
+    end;
+  finally
+    LRoot.Free;
+  end;
+end;
+
 function TRadIAAgentRuntime.BuildCompactedStepResult(
   const AStep: TRadIAAgentStep;
   const AProfile: TRadIACompactionProfile;
@@ -1672,6 +1959,11 @@ begin
   if (AProfile = cpOff) or (Length(Result) <= AResultBudget) or
     (AStep.ResultArtifactId = '') then
     Exit;
+  // A bounded source read is cheaper inline than another model turn to recover its artifact.
+  if AStep.Success and SameText(AStep.ToolName, 'GetEditorContent') and
+    (AProfile = cpBalanced) and (AResultBudget > 512) and
+    (Length(Result) <= Min(4096, AResultBudget * 2)) then
+    Exit;
   LEnvelopeJson := TJSONObject.Create;
   try
     LEnvelopeJson.AddPair('compactedHistory', TJSONBool.Create(True));
@@ -1679,6 +1971,7 @@ begin
     LEnvelopeJson.AddPair('success', TJSONBool.Create(AStep.Success));
     LEnvelopeJson.AddPair('artifactId', AStep.ResultArtifactId);
     LEnvelopeJson.AddPair('artifactHash', AStep.ResultArtifactHash);
+    AddAgentCriticalResultFields(LEnvelopeJson, AStep.ResultJson);
     LEnvelopeJson.AddPair(
       'originalCharacters',
       TJSONNumber.Create(Length(AStep.ResultJson))
@@ -1708,6 +2001,8 @@ begin
   Result.AddPair('index', TJSONNumber.Create(AStep.Index));
   Result.AddPair('toolName', AStep.ToolName);
   Result.AddPair('arguments', AStep.ArgumentsJson);
+  if not FBuildingDecisionContext and (AStep.RequestedArgumentsJson <> '') then
+    Result.AddPair('requestedArguments', AStep.RequestedArgumentsJson);
   Result.AddPair('correlationId', AStep.CorrelationId);
   Result.AddPair('success', TJSONBool.Create(AStep.Success));
   if ACompactResults then
@@ -1733,6 +2028,7 @@ begin
       Result.AddPair('success', TJSONBool.Create(AStep.Success));
       Result.AddPair('compactedHistory', TJSONBool.Create(True));
       Result.AddPair('artifactId', AStep.ResultArtifactId);
+      AddAgentCriticalResultFields(Result, AStep.ResultJson);
       Exit;
     end;
     Result.AddPair('result', LCompactedResult);
@@ -1834,9 +2130,14 @@ end;
 function TRadIAAgentRuntime.BuildValidationJson: TJSONObject;
 var
   LValidation: TRadIAAgentValidationState;
+  LCompletionMessage: string;
+  LCanComplete: Boolean;
 begin
   LValidation := AnalyzeValidationState;
   Result := TJSONObject.Create;
+  LCanComplete := ValidationAllowsCompletion(LCompletionMessage);
+  Result.AddPair('canComplete', TJSONBool.Create(LCanComplete));
+  Result.AddPair('nextRequiredAction', LCompletionMessage);
   Result.AddPair(
     'mutationPending',
     TJSONBool.Create(LValidation.MutationPending)
@@ -2013,6 +2314,8 @@ begin
       )
     );
     LRoot.AddPair('validation', BuildValidationJson);
+    if FBuildingDecisionContext then
+      LRoot.AddPair('evidenceMemory', BuildEvidenceMemory);
     if FStatus in [asCompleted, asFailed, asCancelled] then
       LRoot.AddPair('finalReport', BuildFinalReportJson);
     LStepArray := BuildStepsJson(ACompactResults, LProfile, LMetrics);
@@ -2348,15 +2651,18 @@ var
   LRecoveryResult: TRadIAToolResult;
 begin
   Result := False;
+  if FReplayOfStepIndex <> 0 then
+    Exit;
   if (FLimits.MaxRepeatedCalls <= 1) or (FSteps.Count = 0) then
     Exit;
-  if not FSteps.Last.Success or
-    (BuildCallSignature(ADecision) <> FLastCallSignature) then
+  if not HasReusableRead(ADecision) and
+    (not FSteps.Last.Success or
+     (BuildCallSignature(ADecision) <> FLastCallSignature)) then
     Exit;
   LRecoveryResult := TRadIAToolResult.Failed(
     'successful_result_already_available',
-    'The identical tool call already succeeded in the preceding step. ' +
-      'Reuse that result and continue with the next unmet requirement.'
+    'An equivalent tool call already succeeded and its evidence is available. ' +
+      'Reuse that evidence and continue with the next unmet requirement.'
   );
   AddToolStep(
     ADecision,
@@ -2422,12 +2728,12 @@ begin
 end;
 
 function TRadIAAgentRuntime.IsNovelSuccessfulStep(
-  const AIndex: Integer
+  const AIndex: NativeInt
 ): Boolean;
 var
   LCurrentStep: TRadIAAgentStep;
   LFingerprint: string;
-  LIndex: Integer;
+  LIndex: NativeInt;
   LPriorStep: TRadIAAgentStep;
 begin
   Result := False;
@@ -2458,6 +2764,13 @@ var
   LBuild: TJSONObject;
   LValue: TJSONValue;
 begin
+  if SameText(AStep.ToolName, 'SearchProjectKnowledge') then
+    Exit(AgentKnowledgeProgressFingerprint(AStep.ResultJson));
+  if IndexText(AStep.ToolName, [
+    'GetIDEState', 'GetBuildStatus', 'GetDebuggerState',
+    'GetRuntimeScenarioStatus', 'GetKnowledgeStatus'
+  ]) >= 0 then
+    Exit('');
   if SameText(AStep.ToolName, 'BuildProject') then
   begin
     LValue := TJSONObject.ParseJSONValue(AStep.ResultJson);
@@ -2796,6 +3109,45 @@ begin
   Result := 'paused';
 end;
 
+function TRadIAAgentRuntime.CheckSelectedTool(const AToolName: string): Boolean;
+begin
+  Result := False;
+  if Trim(AToolName) = '' then
+  begin
+    ChangeStatus(
+      asFailed,
+      'Agent selected an empty tool name.',
+      'emptyToolName'
+    );
+    Exit;
+  end;
+  if (SameText(AToolName, 'SaveActiveFile') or
+      SameText(AToolName, 'SaveTaskFiles') or
+      (SameText(AToolName, 'BuildProject') and not FExecutionContract.RequireBuild)) and
+    TRadIAAgentExecutionContract.IsEditorOnlyObjective(FObjective) then
+  begin
+    ChangeStatus(asFailed, 'Disk persistence or build is prohibited by the editor-only objective.',
+      'persistenceProhibited');
+    Exit;
+  end;
+  Result := True;
+end;
+
+function TRadIAAgentRuntime.ExecuteSelectedTool(const ARequest: TRadIAToolRequest;
+  out AExecuted: Boolean): TRadIAToolResult;
+begin
+  AExecuted := not (SameText(ARequest.ToolName, 'BuildProject') and HasUnsavedTaskPatch);
+  if AExecuted then
+  begin
+    Inc(FToolCallCount);
+    Exit(FToolExecutor.Execute(ARequest));
+  end;
+  Inc(FSuppressedToolCallCount);
+  Result := TRadIAToolResult.Failed('unsaved_task_buffers',
+    'Save changed task buffers at their expected revisions before building. Use SaveTaskFiles for ' +
+    'multiple files or pinned SaveActiveFile for the active file; do not repeat patches or discovery.');
+end;
+
 function TRadIAAgentRuntime.ExecuteToolDecision(
   const ADecision: TRadIAAgentDecision
 ): Boolean;
@@ -2805,17 +3157,14 @@ var
   LRequest: TRadIAToolRequest;
   LResult: TRadIAToolResult;
   LStartedElapsedMilliseconds: Int64;
+  LExecuted: Boolean;
+  LDecision: TRadIAAgentDecision;
+  LRequestedArguments: string;
 begin
   Result := False;
-  if Trim(ADecision.ToolName) = '' then
-  begin
-    ChangeStatus(
-      asFailed,
-      'Agent selected an empty tool name.',
-      'emptyToolName'
-    );
+  LDecision := NormalizeTaskSaveDecision(ADecision, LRequestedArguments);
+  if not CheckSelectedTool(ADecision.ToolName) then
     Exit;
-  end;
   if TryRecoverCompletedArtifactRangeRepeat(ADecision) then
     Exit(True);
   if TryReuseSuccessfulRepeat(ADecision) then
@@ -2850,7 +3199,7 @@ begin
   LCorrelationId := TGUID.NewGuid.ToString;
   LRequest := TRadIAToolRequest.Create(
     ADecision.ToolName,
-    ADecision.ArgumentsJson,
+    LDecision.ArgumentsJson,
     LCorrelationId,
     'chat-agent',
     FSessionId,
@@ -2858,16 +3207,17 @@ begin
     'workspace'
   ).WithCancellation(FCancellationToken);
   LStartedElapsedMilliseconds := ElapsedMilliseconds;
-  Inc(FToolCallCount);
-  LResult := FToolExecutor.Execute(LRequest);
+  LResult := ExecuteSelectedTool(LRequest, LExecuted);
   LDurationMilliseconds := ElapsedMilliseconds -
     LStartedElapsedMilliseconds;
   AddToolStep(
-    ADecision,
+    LDecision,
     LCorrelationId,
     LResult,
     LStartedElapsedMilliseconds,
-    LDurationMilliseconds
+    LDurationMilliseconds,
+    LExecuted,
+    LRequestedArguments
   );
   UpdatePeriodicSummary;
   if not LResult.Success and IsAmbiguityError(LResult.ErrorCode) then
@@ -2881,9 +3231,30 @@ begin
   end;
   if not CheckExecutionContract then
     Exit(True);
+  if TryCompleteToolResult(ADecision, LResult.Success) then
+    Exit(True);
   if TryCompleteValidatedProjectCreation(ADecision.ToolName) then
     Exit(True);
   NotifyAndCheckpoint;
+  Result := True;
+end;
+
+function TRadIAAgentRuntime.TryCompleteToolResult(const ADecision: TRadIAAgentDecision;
+  const ASucceeded: Boolean): Boolean;
+var
+  LValidationMessage: string;
+begin
+  Result := False;
+  if not ASucceeded or (FStatus <> asRunning) or (ADecision.CompletionMessage = '') then
+    Exit;
+  if (TInterlocked.CompareExchange(FCancelRequested, 0, 0) <> 0) or
+    (TInterlocked.CompareExchange(FPauseRequested, 0, 0) <> 0) then
+    Exit;
+  if IndexText(ADecision.ToolName, ['BuildProject', 'ApplyPatch', 'ApplyMultiFilePatch']) < 0 then
+    Exit;
+  if not ValidationAllowsCompletion(LValidationMessage) then
+    Exit;
+  ChangeStatus(asCompleted, ADecision.CompletionMessage);
   Result := True;
 end;
 
@@ -3019,26 +3390,307 @@ begin
     SameText(AKey, 'removedFiles');
 end;
 
+function AgentStepFileName(const AToolName, AResultJson: string): string;
+var
+  LValue: TJSONValue;
+begin
+  Result := '';
+  LValue := TJSONObject.ParseJSONValue(AResultJson);
+  try
+    if LValue is TJSONObject then
+      if IndexText(AToolName, ['ApplyPatch', 'RevertPatch', 'ApplyFireDACFix', 'RevertFireDACFix']) >= 0 then
+      begin
+        if TJSONObject(LValue).GetValue<string>('proposedRevision', '') <> '' then
+          Result := TJSONObject(LValue).GetValue<string>('targetFile', '');
+      end
+      else
+        Result := TJSONObject(LValue).GetValue<string>('fileName', '');
+  finally
+    LValue.Free;
+  end;
+end;
+
+function RadIABatchSavedFile(const AResultJson, AFileName: string): Boolean;
+var
+  LRoot: TJSONValue;
+  LFiles: TJSONValue;
+  LItem: TJSONValue;
+begin
+  Result := False;
+  LRoot := TJSONObject.ParseJSONValue(AResultJson);
+  try
+    if not (LRoot is TJSONObject) then
+      Exit;
+    LFiles := TJSONObject(LRoot).GetValue('files');
+    if not (LFiles is TJSONArray) then
+      Exit;
+    for LItem in TJSONArray(LFiles) do
+      if (LItem is TJSONObject) and
+        TJSONObject(LItem).GetValue<Boolean>('saved', False) and
+        SameFileName(TJSONObject(LItem).GetValue<string>('fileName',
+          TJSONObject(LItem).GetValue<string>('targetFile', '')), AFileName) then
+        Exit(True);
+  finally
+    LRoot.Free;
+  end;
+end;
+
+function RadIAObjectFileRevision(const AObject: TJSONObject; const AFileName, AField: string): string;
+begin
+  Result := '';
+  if SameFileName(AObject.GetValue<string>('targetFile',
+    AObject.GetValue<string>('fileName', '')), AFileName) then
+    Result := AObject.GetValue<string>(AField, '');
+end;
+
+function RadIAResultFileRevision(const AResultJson, AFileName, AField: string): string;
+var
+  LRoot, LFiles, LFile: TJSONValue;
+  LRevision: string;
+begin
+  Result := '';
+  LRoot := TJSONObject.ParseJSONValue(AResultJson);
+  try
+    if not (LRoot is TJSONObject) then
+      Exit;
+    Result := RadIAObjectFileRevision(TJSONObject(LRoot), AFileName, AField);
+    if Result <> '' then
+      Exit;
+    LFiles := TJSONObject(LRoot).GetValue('files');
+    if not (LFiles is TJSONArray) then
+      Exit;
+    for LFile in TJSONArray(LFiles) do
+      if LFile is TJSONObject then
+      begin
+        LRevision := RadIAObjectFileRevision(TJSONObject(LFile), AFileName, AField);
+        if LRevision <> '' then
+          Result := LRevision;
+      end;
+  finally
+    LRoot.Free;
+  end;
+end;
+
+function TRadIAAgentRuntime.HasLaterDifferentRead(const AIndex: Integer;
+  const AFileName, ARevision: string): Boolean;
+var
+  LIndex: Integer;
+  LRevision: string;
+begin
+  for LIndex := FSteps.Count - 1 downto AIndex + 1 do
+    if FSteps[LIndex].Success and
+      (IndexText(FSteps[LIndex].ToolName, ['GetEditorContent', 'ReadFile']) >= 0) then
+    begin
+      LRevision := RadIAResultFileRevision(FSteps[LIndex].ResultJson, AFileName, 'revision');
+      if LRevision <> '' then
+        Exit(not SameText(LRevision, ARevision));
+    end;
+  Result := False;
+end;
+
+function TRadIAAgentRuntime.PendingTaskSaveRevision(const AFileName: string): string;
+var
+  LIndex: Integer;
+  LField, LRevision: string;
+begin
+  Result := '';
+  for LIndex := FSteps.Count - 1 downto 0 do
+    if FSteps[LIndex].Success and FSteps[LIndex].Mutation then
+    begin
+      LField := 'proposedRevision';
+      if StartsText('Revert', FSteps[LIndex].ToolName) then
+        LField := 'baseRevision';
+      LRevision := RadIAResultFileRevision(FSteps[LIndex].ResultJson, AFileName, LField);
+      if LRevision = '' then
+        Continue;
+      if HasLaterPersistence(LIndex, AFileName) or HasLaterDifferentRead(LIndex, AFileName, LRevision) then
+        Exit;
+      Exit(LRevision);
+    end;
+end;
+
+function TRadIAAgentRuntime.ResolveTaskSaveRevision(const AFileName, ARequestedRevision: string): string;
+var
+  LRevision: string;
+begin
+  Result := ARequestedRevision;
+  if (AFileName = '') or (ARequestedRevision = '') or ContainsText(FObjective, ARequestedRevision) then
+    Exit;
+  LRevision := PendingTaskSaveRevision(AFileName);
+  if LRevision <> '' then
+    Result := LRevision;
+end;
+
+function TRadIAAgentRuntime.NormalizeSingleTaskSave(const AArguments: TJSONObject): Boolean;
+var
+  LFile, LExpected: TJSONValue;
+  LRevision: string;
+begin
+  Result := False;
+  LFile := AArguments.GetValue('fileName');
+  LExpected := AArguments.GetValue('expectedRevision');
+  if not (LFile is TJSONString) or not (LExpected is TJSONString) then
+    Exit;
+  LRevision := ResolveTaskSaveRevision(LFile.Value, LExpected.Value);
+  if LRevision = LExpected.Value then
+    Exit;
+  AArguments.RemovePair('expectedRevision').Free;
+  AArguments.AddPair('expectedRevision', LRevision);
+  Result := True;
+end;
+
+function TRadIAAgentRuntime.NormalizeBatchTaskSave(const AArguments: TJSONObject): Boolean;
+var
+  LFiles, LExpected: TJSONValue;
+  LRevisions: TJSONArray;
+  LIndex: Integer;
+  LRevision: string;
+begin
+  Result := False;
+  LFiles := AArguments.GetValue('fileNames');
+  LExpected := AArguments.GetValue('expectedRevisions');
+  if not (LFiles is TJSONArray) or not (LExpected is TJSONArray) then
+    Exit;
+  if (TJSONArray(LFiles).Count <> TJSONArray(LExpected).Count) or
+    (TJSONArray(LFiles).Count < 1) or (TJSONArray(LFiles).Count > 16) then
+    Exit;
+  LRevisions := TJSONArray.Create;
+  try
+    for LIndex := 0 to TJSONArray(LFiles).Count - 1 do
+    begin
+      if not (TJSONArray(LFiles)[LIndex] is TJSONString) or
+        not (TJSONArray(LExpected)[LIndex] is TJSONString) then
+        Exit(False);
+      LRevision := ResolveTaskSaveRevision(TJSONArray(LFiles)[LIndex].Value,
+        TJSONArray(LExpected)[LIndex].Value);
+      Result := Result or (LRevision <> TJSONArray(LExpected)[LIndex].Value);
+      LRevisions.Add(LRevision);
+    end;
+    if not Result then
+      Exit;
+    AArguments.RemovePair('expectedRevisions').Free;
+    AArguments.AddPair('expectedRevisions', LRevisions);
+    LRevisions := nil;
+  finally
+    LRevisions.Free;
+  end;
+end;
+
+function TRadIAAgentRuntime.NormalizeTaskSaveDecision(const ADecision: TRadIAAgentDecision;
+  out ARequestedArguments: string): TRadIAAgentDecision;
+var
+  LArguments: TJSONValue;
+  LChanged: Boolean;
+begin
+  Result := ADecision;
+  ARequestedArguments := '';
+  if IndexText(ADecision.ToolName, ['SaveActiveFile', 'SaveTaskFiles']) < 0 then
+    Exit;
+  LArguments := TJSONObject.ParseJSONValue(ADecision.ArgumentsJson);
+  try
+    if not (LArguments is TJSONObject) then
+      Exit;
+    if SameText(ADecision.ToolName, 'SaveActiveFile') then
+      LChanged := NormalizeSingleTaskSave(TJSONObject(LArguments))
+    else
+      LChanged := NormalizeBatchTaskSave(TJSONObject(LArguments));
+    if not LChanged then
+      Exit;
+    ARequestedArguments := ADecision.ArgumentsJson;
+    Result := TRadIAAgentDecision.CallToolWithCompletion(ADecision.ToolName,
+      LArguments.ToJSON, ADecision.CompletionMessage);
+  finally
+    LArguments.Free;
+  end;
+end;
+
+function TRadIAAgentRuntime.HasLaterPersistence(const AIndex: Integer; const AFileName: string): Boolean;
+var
+  LIndex: Integer;
+  LStep: TRadIAAgentStep;
+begin
+  for LIndex := AIndex + 1 to FSteps.Count - 1 do
+  begin
+    LStep := FSteps[LIndex];
+    if LStep.Success and SameText(LStep.ToolName, 'SaveTaskFiles') and
+      RadIABatchSavedFile(LStep.ResultJson, AFileName) then
+      Exit(True);
+    if LStep.Success and SameText(LStep.ToolName, 'SaveActiveFile') and
+      SameFileName(AgentStepFileName(LStep.ToolName, LStep.ResultJson), AFileName) then
+      Exit(True);
+  end;
+  Result := False;
+end;
+
+function TRadIAAgentRuntime.HasUnsavedMultiFilePatch(const AIndex: Integer;
+  const AResultJson: string): Boolean;
+var
+  LRoot: TJSONValue;
+  LFiles: TJSONValue;
+  LFile: TJSONValue;
+  LName: string;
+begin
+  Result := False;
+  LRoot := TJSONObject.ParseJSONValue(AResultJson);
+  try
+    if not (LRoot is TJSONObject) then
+      Exit;
+    LFiles := TJSONObject(LRoot).GetValue('files');
+    if not (LFiles is TJSONArray) then
+      Exit;
+    for LFile in TJSONArray(LFiles) do
+      if LFile is TJSONObject then
+      begin
+        LName := TJSONObject(LFile).GetValue<string>('targetFile', '');
+        if (LName <> '') and not HasLaterPersistence(AIndex, LName) then
+          Exit(True);
+      end;
+  finally
+    LRoot.Free;
+  end;
+end;
+
+function TRadIAAgentRuntime.HasUnsavedTaskPatch: Boolean;
+var
+  LIndex: Integer;
+  LFileName: string;
+begin
+  for LIndex := 0 to FSteps.Count - 1 do
+  begin
+    if FSteps[LIndex].Success and
+      (IndexText(FSteps[LIndex].ToolName, ['ApplyMultiFilePatch', 'RevertMultiFilePatch']) >= 0) and
+      HasUnsavedMultiFilePatch(LIndex, FSteps[LIndex].ResultJson) then
+      Exit(True);
+    if FSteps[LIndex].Success and (IndexText(FSteps[LIndex].ToolName,
+      ['ApplyPatch', 'RevertPatch', 'ApplyFireDACFix', 'RevertFireDACFix']) >= 0) then
+    begin
+      LFileName := AgentStepFileName(FSteps[LIndex].ToolName, FSteps[LIndex].ResultJson);
+      if (LFileName <> '') and not HasLaterPersistence(LIndex, LFileName) then
+        Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
 function TRadIAAgentRuntime.IsMutationTool(
   const AToolName: string
 ): Boolean;
 begin
-  Result :=
-    SameText(AToolName, 'ApplyPatch') or
-    SameText(AToolName, 'ApplyMultiFilePatch') or
-    SameText(AToolName, 'ApplyDevelopmentTransaction') or
-    SameText(AToolName, 'RevertDevelopmentTransaction') or
-    SameText(AToolName, 'RevertDevelopmentTransactionStep') or
-    SameText(AToolName, 'CommitProjectFile') or
-    SameText(AToolName, 'RemoveProjectFile') or
-    SameText(AToolName, 'CommitProjectTemplate') or
-    SameText(AToolName, 'CreateProjectFromTemplate') or
-    SameText(AToolName, 'RevertCreatedProject') or
-    SameText(AToolName, 'ApplyDesignerLayout') or
-    SameText(AToolName, 'ApplyDesignerProperty') or
-    SameText(AToolName, 'AddDesignerComponent') or
-    SameText(AToolName, 'RemoveDesignerComponent') or
-    SameText(AToolName, 'ApplyDesignerEvent');
+  Result := IndexText(AToolName, [
+    'ApplyPatch', 'RevertPatch', 'ApplyMultiFilePatch', 'RevertMultiFilePatch',
+    'ApplyDevelopmentTransaction', 'RevertDevelopmentTransaction', 'RevertDevelopmentTransactionStep',
+    'CommitProjectFile', 'RemoveProjectFile', 'CommitProjectTemplate',
+    'CreateProjectFromTemplate', 'RevertCreatedProject',
+    'ApplyDesignerLayout', 'ApplyDesignerProperty', 'AddDesignerComponent',
+    'RemoveDesignerComponent', 'ApplyDesignerEvent',
+    'ApplyFireDACFix', 'RevertFireDACFix', 'ApplyLegacyMigrationBatch',
+    'ApplyComponentLayout', 'RevertComponentLayout', 'ApplyComponentProperty', 'RevertComponentProperty',
+    'ApplyFormComponentChange', 'RevertFormComponentChange', 'ApplyFormEventHandler', 'RevertFormEventHandler',
+    'ApplyBlockReviews', 'ApplyInlineReviewFix', 'ApplyGeneratedArtifact', 'RevertGeneratedArtifact',
+    'ApplyProjectFileChange', 'RevertProjectFileChange',
+    'ApplyMemoryInstrumentation', 'RevertMemoryInstrumentation',
+    'ApplyRuntimeVclInstrumentation', 'RevertRuntimeVclInstrumentation'
+  ]) >= 0;
 end;
 
 function TRadIAAgentRuntime.HasSuccessfulToolStep(
@@ -3056,25 +3708,113 @@ end;
 function TRadIAAgentRuntime.HasUnappliedPreparedPatch: Boolean;
 var
   LPreparePreviewId: string;
+  LPending: TDictionary<string, string>;
   LStep: TRadIAAgentStep;
 begin
-  LPreparePreviewId := '';
-  for LStep in FSteps do
-  begin
-    if not LStep.Success then
-      Continue;
-    if SameText(LStep.ToolName, 'PreparePatch') then
+  LPending := TDictionary<string, string>.Create;
+  try
+    for LStep in FSteps do
     begin
-      LPreparePreviewId := GetPreparedPreviewId(LStep.ResultJson);
-      Continue;
-    end;
-    if SameText(LStep.ToolName, 'ApplyPatch') and IsPreparedPatchApplied(
-      LStep.ArgumentsJson,
-      LPreparePreviewId
-    ) then
+      if not LStep.Success then
+        Continue;
       LPreparePreviewId := '';
+      if (IndexText(LStep.ToolName, ['PreparePatch', 'PrepareMultiFilePatch']) >= 0) then
+        LPreparePreviewId := GetPreparedPreviewId(LStep.ResultJson)
+      else if (IndexText(LStep.ToolName, ['ApplyPatch', 'ApplyMultiFilePatch']) >= 0) then
+      begin
+        RemoveAppliedPreviews(LStep, LPending);
+        Continue;
+      end;
+      if LPreparePreviewId <> '' then
+        LPending.AddOrSetValue(LPreparePreviewId, PreparedPatchIdentity(LStep.ResultJson));
+    end;
+    Result := LPending.Count > 0;
+  finally
+    LPending.Free;
   end;
-  Result := LPreparePreviewId <> '';
+end;
+
+class function TRadIAAgentRuntime.PatchFileIdentity(const AFile: TJSONObject): string;
+var
+  LIdentity: TJSONArray;
+  LTarget, LBase, LProposed: string;
+begin
+  Result := '';
+  LTarget := AFile.GetValue<string>('targetFile', '');
+  LBase := AFile.GetValue<string>('baseRevision', '');
+  LProposed := AFile.GetValue<string>('proposedRevision', '');
+  if (LTarget = '') or (LBase = '') or (LProposed = '') then
+    Exit;
+  LIdentity := TJSONArray.Create;
+  try
+    LIdentity.Add(LowerCase(StringReplace(LTarget, '/', '\', [rfReplaceAll])));
+    LIdentity.Add(LBase);
+    LIdentity.Add(LProposed);
+    Result := LIdentity.ToJSON;
+  finally
+    LIdentity.Free;
+  end;
+end;
+
+class function TRadIAAgentRuntime.PreparedPatchIdentity(const AResultJson: string): string;
+var
+  LJson: TJSONObject;
+  LFiles: TJSONArray;
+  LFile: TJSONValue;
+  LIdentity: string;
+  LIdentities: TStringList;
+begin
+  Result := '';
+  LJson := TJSONObject.ParseJSONValue(AResultJson) as TJSONObject;
+  try
+    if not Assigned(LJson) then
+      Exit;
+    if not LJson.TryGetValue<TJSONArray>('files', LFiles) then
+    begin
+      LIdentity := PatchFileIdentity(LJson);
+      if LIdentity <> '' then
+        Result := LIdentity + sLineBreak;
+      Exit;
+    end;
+    LIdentities := TStringList.Create;
+    try
+      LIdentities.Sorted := True;
+      LIdentities.CaseSensitive := True;
+      LIdentities.Duplicates := dupAccept;
+      for LFile in LFiles do
+      begin
+        if not (LFile is TJSONObject) then
+          Exit;
+        LIdentity := PatchFileIdentity(TJSONObject(LFile));
+        if (LIdentity = '') or (LIdentities.IndexOf(LIdentity) >= 0) then
+          Exit;
+        LIdentities.Add(LIdentity);
+      end;
+      Result := LIdentities.Text;
+    finally
+      LIdentities.Free;
+    end;
+  finally
+    LJson.Free;
+  end;
+end;
+
+procedure TRadIAAgentRuntime.RemoveAppliedPreviews(const AStep: TRadIAAgentStep;
+  const APending: TDictionary<string, string>);
+var
+  LPreviewId, LIdentity: string;
+  LEntry: TPair<string, string>;
+begin
+  LPreviewId := GetPreparedPreviewId(AStep.ArgumentsJson);
+  if not APending.TryGetValue(LPreviewId, LIdentity) then
+    Exit;
+  APending.Remove(LPreviewId);
+  if LIdentity.Trim = '' then
+    Exit;
+  // A successful application also satisfies earlier previews of this exact revision transition.
+  for LEntry in APending.ToArray do
+    if LEntry.Value = LIdentity then
+      APending.Remove(LEntry.Key);
 end;
 
 function TRadIAAgentRuntime.GetPreparedPreviewId(
@@ -3090,29 +3830,6 @@ begin
       Result := LResult.GetValue<string>('previewId', '');
   finally
     LResult.Free;
-  end;
-end;
-
-function TRadIAAgentRuntime.IsPreparedPatchApplied(
-  const AArgumentsJson: string;
-  const APreviewId: string
-): Boolean;
-var
-  LArguments: TJSONObject;
-  LApplyPreviewId: string;
-begin
-  Result := False;
-  if APreviewId = '' then
-    Exit;
-  LArguments := TJSONObject.ParseJSONValue(AArgumentsJson) as TJSONObject;
-  try
-    if Assigned(LArguments) then
-      LApplyPreviewId := LArguments.GetValue<string>('previewId', '')
-    else
-      LApplyPreviewId := '';
-    Result := SameText(LApplyPreviewId, APreviewId);
-  finally
-    LArguments.Free;
   end;
 end;
 
@@ -3276,6 +3993,7 @@ begin
   Result.Index := AStepJson.GetValue<Integer>('index', ADefaultIndex);
   Result.ToolName := AStepJson.GetValue<string>('toolName', '');
   Result.ArgumentsJson := AStepJson.GetValue<string>('arguments', '{}');
+  Result.RequestedArgumentsJson := AStepJson.GetValue<string>('requestedArguments', '');
   Result.CorrelationId := AStepJson.GetValue<string>('correlationId', '');
   Result.Success := AStepJson.GetValue<Boolean>('success', False);
   Result.ResultJson := AStepJson.GetValue<string>('result', '');
@@ -3392,7 +4110,7 @@ begin
     not LValidation.BuildPassed then
   begin
     AMessage :=
-      'Validation gate rejected completion: run BuildProject successfully ' +
+      'Validation gate rejected completion: save changed task buffers, then run BuildProject successfully ' +
       'after the latest source or Designer mutation.';
     Exit(False);
   end;
@@ -3482,8 +4200,8 @@ begin
   TInterlocked.Exchange(FCancelRequested, 0);
   if FSteps.Count > 0 then
   begin
-    FLastCallSignature := LowerCase(Trim(FSteps.Last.ToolName)) + #10 +
-      Trim(FSteps.Last.ArgumentsJson);
+    FLastCallSignature := BuildCallSignature(TRadIAAgentDecision.CallTool(
+      FSteps.Last.ToolName, FSteps.Last.ArgumentsJson));
     FRepeatedCallCount := 1;
   end;
   FStatus := asRunning;
@@ -3613,7 +4331,7 @@ begin
     ASessionId,
     AProjectId,
     ALimits,
-    TRadIAAgentExecutionContract.Default
+    TRadIAAgentExecutionContract.ForObjective(AObjective)
   );
 end;
 

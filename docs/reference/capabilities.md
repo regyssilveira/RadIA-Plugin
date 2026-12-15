@@ -69,7 +69,7 @@ RadIA presents the plan before the first tool call. Regular questions remain ord
 
 ## References
 
-- [All 213 registered built-in tools](runtime_tool_catalog.md)
+- [All 214 registered built-in tools](runtime_tool_catalog.md)
 - [Operational reference for every tool](internal_tools_reference.md)
 - [All slash commands](slash_commands.md)
 - [Complete user manual](../guides/user_manual.md)

@@ -13,8 +13,9 @@ Esta lista contém somente as ferramentas internas registradas pelo pacote atual
 | `GetActiveUnit` | Identifica a unit ativa no editor. | `RadIA.Core.WorkspaceTools.pas` |
 | `ListOpenFiles` | Lista arquivos abertos e buffers disponíveis. | `RadIA.Core.WorkspaceTools.pas` |
 | `ListProjectUnits` | Lista as units pertencentes ao projeto ativo. | `RadIA.Core.WorkspaceTools.pas` |
-| `GetEditorContent` | Lê o conteúdo vivo de um buffer da IDE. | `RadIA.Core.WorkspaceTools.pas` |
-| `SaveActiveFile` | Salva o buffer ativo pela própria IDE. | `RadIA.Core.WorkspaceTools.pas` |
+| `GetEditorContent` | Lê o buffer ativo ou até 16 buffers nomeados do workspace sem navegação. | `RadIA.Core.WorkspaceTools.pas` |
+| `SaveActiveFile` | Salva o buffer da tarefa pela IDE; fileName e expectedRevision opcionais fixam o alvo. | `RadIA.Core.WorkspaceTools.pas` |
+| `SaveTaskFiles` | Salva buffers da tarefa após conferir as revisões esperadas. | `RadIA.Core.WorkspaceTools.pas` |
 | `GetEditorSelection` | Lê a seleção atual do editor. | `RadIA.Core.WorkspaceTools.pas` |
 | `GetCursorPosition` | Retorna arquivo, linha e coluna do cursor. | `RadIA.Core.WorkspaceTools.pas` |
 | `GetCompilerMessages` | Coleta erros e warnings estruturados. | `RadIA.Core.WorkspaceTools.pas` |
@@ -487,10 +488,10 @@ Esta lista contém somente as ferramentas internas registradas pelo pacote atual
 
 | Ferramenta | O que faz | Unit de origem |
 |---|---|---|
-| `PrepareFireDACParameterFix` | Prepara uma troca determinística de accessor de parâmetro para um finding comprovado. | `RadIA.Core.FireDAC.Fixes.pas` |
+| `PrepareFireDACParameterFix` | Prepara troca comprovada de accessor e conversão necessária de valor literal. | `RadIA.Core.FireDAC.Fixes.pas` |
 | `PrepareFireDACTransactionFix` | Prepara a inclusão determinística de rollback para um finding comprovado. | `RadIA.Core.FireDAC.Fixes.pas` |
 | `PrepareFireDACFix` | Encaminha uma regra FireDAC suportada e comprovada ao preparador determinístico correspondente. | `RadIA.Core.FireDAC.Fixes.pas` |
-| `ApplyFireDACFix` | Aplica somente preview pertencente ao Advisor e com fingerprint ainda válido. | `RadIA.Core.FireDAC.Fixes.pas` |
+| `ApplyFireDACFix` | Aplica um preview do Advisor aos buffers enquanto o fingerprint permanece válido. | `RadIA.Core.FireDAC.Fixes.pas` |
 | `RevertFireDACFix` | Reverte somente uma correção FireDAC aplicada e ainda sem alterações posteriores. | `RadIA.Core.FireDAC.Fixes.pas` |
 
 ## Diagnóstico do ecossistema Delphi
@@ -560,6 +561,6 @@ Esta lista contém somente as ferramentas internas registradas pelo pacote atual
 ## Resumo
 
 - Grupos registrados: 68
-- Ferramentas internas registradas: 213
+- Ferramentas internas registradas: 214
 - Extensões podem registrar ferramentas adicionais em runtime.
 - O comando `/tools` permanece autoritativo para a instância ativa da IDE.

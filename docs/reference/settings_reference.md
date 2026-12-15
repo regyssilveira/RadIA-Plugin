@@ -7,7 +7,9 @@ templates, logs, or screenshots. Saving provider settings refreshes models witho
 The terminal follows the IDE theme without additional configuration. Default text and background
 change together; explicit ANSI colors remain unchanged. See [terminal appearance](../guides/terminal.md#appearance-and-readability).
 
-Chat keeps its page when moving or resizing the window. See
+Chat keeps its page when moving or resizing the window.
+Its native panel identification is maintained when Delphi recreates the window; no additional
+setting is needed. Use Delphi's window controls to move or dock the panel. See
 [chat docking](../guides/user_guide_chat_sessions.md#docking-and-undocking-chat)
 for blank-content recovery and in-memory state limits.
 
@@ -97,7 +99,14 @@ also receive the language instruction while **Automatic** remains selected.
 | Monthly Token Limit / Used Tokens | To configure and inspect local tracking | Usage is an estimate and may differ from provider accounting. |
 | Reset Usage | To restart local tracking | Resets only the local counter. |
 | Agent result compaction profile | To balance savings and diagnosis | `Balanced` is the default; `Conservative` keeps a larger margin; `Off` restores complete context. It does not alter checkpoints or tool results. |
-| Maximum agent decision context characters | When the model window or journey requires a different limit | Accepts 16,000–1,000,000; default 120,000. Only the four most recent steps are sent; omitted results remain recoverable. |
+| Maximum agent decision context characters | When the model window or journey requires a different limit | Accepts 16,000–1,000,000; default 120,000. Four recent steps and up to 32 bounded references to successful evidence are sent; omitted results remain recoverable. |
+
+For native execution with the default contract, an explicit editor-only objective such as
+"do not save to disk" disables automatic build validation. Explicit caller contracts take precedence.
+Pure analysis needs no compiler diagnostics or build unless explicitly requested. The build requirement
+validates mutations; its presence alone does not turn analysis into a build task.
+Retained benchmark reports can be rebuilt offline without model or IDE calls. Failed requests remain
+visible and unavailable token usage stays unknown; see the [compaction guide](../guides/agent_result_compaction.md).
 
 ## Security & Consent
 
@@ -293,3 +302,20 @@ settings start collapsed; More opens them and Less collapses them. Below 420 px,
 icon retains the same tooltip and accessible name. Reduced footer padding leaves more room for
 the prompt and conversation. In short windows, the response menu also reduces its spacing while
 keeping search and Thinking outside the scrolling model list.
+
+Usage diagnostics distinguish the local response cache from the provider prefix cache. A new Codex CLI
+response, including a recovered session, reports its provider token usage and is not a local cache hit.
+With ChatGPT Pro via Codex CLI, **Cancel** stops the current request's process tree and discards late
+output, including native agent decisions. Known provider-reported usage remains recorded; usage not
+reported before cancellation remains unavailable. Applied edits are not undone. See the
+[CLI guide](../guides/cli_executors.md) before retrying.
+Benchmark prefix-cache counts do not mean that the response avoided a provider request. See the
+[result compaction guide](../guides/agent_result_compaction.md) for diagnostic fields and measurement limits.
+
+The chat and diff views run bundled local scripts under a Content Security Policy that blocks inline
+JavaScript and remote connections. Copy, apply, and file navigation work through registered controls.
+Decorative icons are hidden from screen readers; the buttons retain their accessible names.
+When Windows requests reduced motion, chat animations, transitions, and smooth file navigation are
+disabled automatically. There is no separate RadIA setting. If clipboard access fails, the chat
+shows a hint to select the text and copy it manually without displaying a success checkmark. See the
+[chat guide](../guides/user_guide_chat_sessions.md) for recovery.

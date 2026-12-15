@@ -13,6 +13,21 @@ type
     procedure RegistersPrepareAndMutationRisks;
     [Test]
     procedure ParameterFixBuildsOnlySupportedAccessorReplacement;
+    [TestCase('Integer', '42,AsInteger,42')]
+    [TestCase('Negative', '-42,AsLargeInt,-42')]
+    [TestCase('LargeIntMaximum', '9223372036854775807,AsLargeInt,9223372036854775807')]
+    [TestCase('Float', '1.25E2,AsFloat,1.25E2')]
+    [TestCase('Currency', '12.3456,AsCurrency,12.3456')]
+    [TestCase('Boolean', 'true,AsBoolean,True')]
+    procedure ConvertsQuotedParameterLiterals(const AValue, AAccessor, AExpected: string);
+    [TestCase('IntegerOverflow', '2147483648,AsInteger')]
+    [TestCase('LargeIntOverflow', '9223372036854775808,AsLargeInt')]
+    [TestCase('CurrencyPrecision', '1.00001,AsCurrency')]
+    [TestCase('AmbiguousDate', '01/02/2026,AsDateTime')]
+    [TestCase('InvalidNumber', 'not-a-number,AsLargeInt')]
+    procedure RejectsUnprovenLiteralConversions(const AValue, AAccessor: string);
+    [Test]
+    procedure RejectsDynamicStringConversionWithoutPreparingPatch;
     [Test]
     procedure TransactionFixBuildsRollbackAtValidatedIndent;
     [Test]
@@ -33,26 +48,30 @@ uses
   RadIA.Core.FireDAC.Fixes,
   RadIA.Core.Patches,
   RadIA.Core.ToolRegistry,
-  RadIA.Core.Tools;
+  RadIA.Core.Tools,
+  RadIA.Core.Workspace;
 
 type
-  TRadIAFireDACPatchStub = class(TInterfacedObject, IRadIAPatchService)
+  TRadIAFireDACPatchStub = class(TInterfacedObject, IRadIAPatchService, IRadIAPatchSourceReader)
   private
     FApplyCount: Integer;
     FFailApply: Boolean;
     FFailRevert: Boolean;
     FLastSpec: TRadIAPatchSpec;
     FRevertCount: Integer;
+    FSourceContent: string;
   public
     function Apply(const APreviewId: string): TRadIAPatchResult;
     procedure Clear;
     function Prepare(const ASpec: TRadIAPatchSpec): TRadIAPatchResult;
     function Revert(const APreviewId: string): TRadIAPatchResult;
+    function TryReadSource(const AFileName: string; out ASnapshot: TRadIAEditorContent): Boolean;
     property ApplyCount: Integer read FApplyCount;
     property FailApply: Boolean read FFailApply write FFailApply;
     property FailRevert: Boolean read FFailRevert write FFailRevert;
     property LastSpec: TRadIAPatchSpec read FLastSpec;
     property RevertCount: Integer read FRevertCount;
+    property SourceContent: string read FSourceContent write FSourceContent;
   end;
 
 function TRadIAFireDACPatchStub.Apply(
@@ -109,6 +128,18 @@ begin
   ));
 end;
 
+function TRadIAFireDACPatchStub.TryReadSource(const AFileName: string;
+  out ASnapshot: TRadIAEditorContent): Boolean;
+var
+  LContent: string;
+begin
+  LContent := FSourceContent;
+  if LContent = '' then
+    LContent := 'CustomerQuery.ParamByName(''CustomerId'').AsString := ''1'';';
+  ASnapshot := TRadIAEditorContent.Create('RadIA.Data', AFileName, LContent, 'base', Length(LContent), False);
+  Result := True;
+end;
+
 function CreateRegistry(
   const APatches: IRadIAPatchService
 ): IRadIAToolRegistry;
@@ -159,15 +190,63 @@ begin
   );
   Assert.IsTrue(LResult.Success, LResult.ErrorMessage);
   Assert.AreEqual(
-    'CustomerQuery.ParamByName(''CustomerId'').AsString',
+    'CustomerQuery.ParamByName(''CustomerId'').AsString := ''1''',
     LPatchObject.LastSpec.OriginalText
   );
   Assert.AreEqual(
-    'CustomerQuery.ParamByName(''CustomerId'').AsLargeInt',
+    'CustomerQuery.ParamByName(''CustomerId'').AsLargeInt := 1',
     LPatchObject.LastSpec.ReplacementText
   );
   Assert.Contains(LResult.ContentJson, '"mutationApplied":false');
   Assert.DoesNotContain(LResult.ContentJson, 'originalContent');
+end;
+
+procedure TRadIAFireDACFixTests.ConvertsQuotedParameterLiterals(const AValue, AAccessor, AExpected: string);
+var
+  LPatchObject: TRadIAFireDACPatchStub;
+  LPatches: IRadIAPatchService;
+  LResult: TRadIAToolResult;
+begin
+  LPatchObject := TRadIAFireDACPatchStub.Create;
+  LPatches := LPatchObject;
+  LPatchObject.SourceContent := 'CustomerQuery.ParamByName(''CustomerId'').AsString := ' + QuotedStr(AValue) + ';';
+  LResult := CreateRegistry(LPatches).Resolve('PrepareFireDACParameterFix').Execute(TRadIAToolRequest.Create(
+    'PrepareFireDACParameterFix', StringReplace(ParameterArguments, 'AsLargeInt', AAccessor, []), 'literal-test'));
+  Assert.IsTrue(LResult.Success, LResult.ErrorMessage);
+  Assert.AreEqual('CustomerQuery.ParamByName(''CustomerId'').' + AAccessor + ' := ' + AExpected,
+    LPatchObject.LastSpec.ReplacementText);
+end;
+
+procedure TRadIAFireDACFixTests.RejectsUnprovenLiteralConversions(const AValue, AAccessor: string);
+var
+  LPatchObject: TRadIAFireDACPatchStub;
+  LPatches: IRadIAPatchService;
+  LResult: TRadIAToolResult;
+begin
+  LPatchObject := TRadIAFireDACPatchStub.Create;
+  LPatches := LPatchObject;
+  LPatchObject.SourceContent := 'CustomerQuery.ParamByName(''CustomerId'').AsString := ' + QuotedStr(AValue) + ';';
+  LResult := CreateRegistry(LPatches).Resolve('PrepareFireDACParameterFix').Execute(TRadIAToolRequest.Create(
+    'PrepareFireDACParameterFix', StringReplace(ParameterArguments, 'AsLargeInt', AAccessor, []), 'literal-test'));
+  Assert.IsFalse(LResult.Success);
+  Assert.AreEqual('value_conversion_requires_review', LResult.ErrorCode);
+  Assert.AreEqual('', LPatchObject.LastSpec.OriginalText);
+end;
+
+procedure TRadIAFireDACFixTests.RejectsDynamicStringConversionWithoutPreparingPatch;
+var
+  LPatchObject: TRadIAFireDACPatchStub;
+  LPatches: IRadIAPatchService;
+  LResult: TRadIAToolResult;
+begin
+  LPatchObject := TRadIAFireDACPatchStub.Create;
+  LPatches := LPatchObject;
+  LPatchObject.SourceContent := 'CustomerQuery.ParamByName(''CustomerId'').AsString := LValue;';
+  LResult := CreateRegistry(LPatches).Resolve('PrepareFireDACParameterFix').Execute(TRadIAToolRequest.Create(
+    'PrepareFireDACParameterFix', ParameterArguments, 'dynamic-test'));
+  Assert.IsFalse(LResult.Success);
+  Assert.AreEqual('value_conversion_requires_review', LResult.ErrorCode);
+  Assert.AreEqual('', LPatchObject.LastSpec.OriginalText);
 end;
 
 procedure TRadIAFireDACFixTests.

@@ -1,6 +1,6 @@
 # Referência operacional das ferramentas internas
 
-Esta página explica as 213 ferramentas internas do RadIA: o que cada uma faz e em qual etapa
+Esta página explica as 214 ferramentas internas do RadIA: o que cada uma faz e em qual etapa
 ela costuma ser acionada.
 
 O [catálogo gerado](runtime_tool_catalog.pt-BR.md) continua sendo a fonte técnica dos nomes registrados.
@@ -33,8 +33,9 @@ Os grupos com `Prepare`, `Apply` e `Revert` seguem este ciclo:
 | `GetActiveUnit` | Identifica a unit ativa no editor. | Quando a solicitação se refere ao arquivo ou código que o usuário está vendo. |
 | `ListOpenFiles` | Lista arquivos abertos e buffers disponíveis. | Para localizar contexto vivo ou evitar ler uma cópia desatualizada do disco. |
 | `ListProjectUnits` | Lista as units pertencentes ao projeto ativo. | Em análises de arquitetura, busca de dependências e planejamento multi-arquivo. |
-| `GetEditorContent` | Lê o conteúdo vivo de um buffer da IDE. | Antes de analisar ou preparar uma alteração, inclusive quando há mudanças não salvas. |
-| `SaveActiveFile` | Salva o buffer ativo pela própria IDE. | Depois de uma alteração aprovada que precisa ser persistida antes do build ou teste. |
+| `GetEditorContent` | Lê o buffer ativo ou até 16 buffers nomeados do workspace sem navegação. | Antes da análise ou preparação de patch. fileNames e maxTotalCharacters opcionais agrupam leituras vivas; permite somente arquivos abertos e units do projeto ativo, com truncamento explícito. |
+| `SaveActiveFile` | Salva o buffer da tarefa pela IDE; fileName e expectedRevision opcionais fixam o alvo. | Após uma alteração aprovada que exige persistência antes do build ou teste. Rejeita outro arquivo ativo ou revisão antiga; não usar em objetivos somente em memória. |
+| `SaveTaskFiles` | Salva buffers da tarefa após conferir as revisões esperadas. | Antes do build de múltiplos arquivos. Confira os resultados individuais em caso de falha parcial. |
 | `GetEditorSelection` | Lê a seleção atual do editor. | Em ações direcionadas a um trecho, como explicar, revisar, testar ou refatorar. |
 | `GetCursorPosition` | Retorna arquivo, linha e coluna do cursor. | Para contextualizar erros, símbolos, inserções e revisões ancoradas. |
 | `GetCompilerMessages` | Coleta erros e warnings estruturados. | Depois de um build ou quando o objetivo envolve corrigir falhas de compilação. |
@@ -152,10 +153,10 @@ Os grupos com `Prepare`, `Apply` e `Revert` seguem este ciclo:
 | `GenerateFireDACTests` | Prepara uma fixture DUnitX para o artefato FireDAC sem gravá-la. | Ao planejar a cobertura automatizada junto com o código de dados. |
 | `PrepareFireDACQueryOptimization` | Prepara um plano de otimização sem executar SQL e mantém ganhos sem plano de execução como hipóteses. | Depois da análise determinística, antes de qualquer alteração ou benchmark. |
 | `PrepareFireDACThreadSafetyPlan` | Prepara um plano de isolamento de conexão, dataset, transação e UI por worker. | Depois de localizar compartilhamento entre threads, antes de preparar um patch. |
-| `PrepareFireDACParameterFix` | Prepara uma troca determinística de accessor de parâmetro para um finding comprovado. | Depois de validar incompatibilidade de tipo, antes do consentimento de aplicação. |
+| `PrepareFireDACParameterFix` | Prepara troca comprovada de accessor e conversão necessária de valor literal. | Após validar o tipo; conversões ambíguas ou fora da faixa exigem patch explícito revisado. |
 | `PrepareFireDACTransactionFix` | Prepara a inclusão determinística de rollback para um finding comprovado. | Depois da auditoria localizar um handler sem rollback, antes do consentimento. |
 | `PrepareFireDACFix` | Encaminha uma regra FireDAC suportada e comprovada ao preparador determinístico correspondente. | A partir da ação de correção de um finding no painel de problemas. |
-| `ApplyFireDACFix` | Aplica somente preview pertencente ao Advisor e com fingerprint ainda válido. | Depois da revisão e do consentimento explícito do usuário. |
+| `ApplyFireDACFix` | Aplica um preview do Advisor aos buffers enquanto o fingerprint permanece válido. | Após revisão e consentimento; salve a revisão antes de um build em disco. |
 | `RevertFireDACFix` | Reverte somente uma correção FireDAC aplicada e ainda sem alterações posteriores. | Quando o usuário desfaz a correção ou um gate posterior solicita rollback. |
 | `DiagnoseDelphiDependencies` | Verifica paths declarados no projeto e manifestos de dependências sem instalar componentes. | Antes de preparar uma máquina ou corrigir falhas de compilação por dependência. |
 | `AuditDelphiLocalization` | Localiza textos visíveis em Pascal e DFM candidatos a `resourcestring`. | Antes de preparar uma extração revisável ou comparar idiomas. |
@@ -236,6 +237,10 @@ passa pela classificação `execution` e não aceita nomes arbitrários recebido
 | `RevertPatch` | Restaura o conteúdo anterior quando as precondições continuam válidas. | Quando o usuário ou agente decide desfazer um patch aplicado. |
 
 ## Patches de vários arquivos
+
+O agente considera prévias duplicadas como uma alteração somente após uma aplicação bem-sucedida com os mesmos
+arquivos, revisões-base e revisões propostas. Alterações diferentes ou sem identificação completa continuam pendentes.
+Uma aplicação que falhou nunca satisfaz outra prévia. Ao repetir, use o identificador exato retornado pela preparação.
 
 | Ferramenta | O que faz | Quando é acionada |
 |---|---|---|
@@ -529,3 +534,37 @@ Por MCP, consulte primeiro `tools/list` e depois use `tools/call`. Veja
 - Build, testes, execução, Git e mutações podem exigir consentimento.
 - `Apply` e `Revert` dependem do identificador e das precondições produzidos pela etapa anterior.
 - Paths fora do workspace, conteúdo desatualizado e operações não suportadas são recusados.
+
+SaveTaskFiles grava até 16 buffers da tarefa com arrays correspondentes fileNames e expectedRevisions.
+Todas as revisões são conferidas antes da gravação. Cada item de files informa saved e revision.
+Se o indicador saved geral for falso, confira os resultados parciais antes de compilar.
+O adaptador Delphi confere a revisão e grava na thread principal, sem navegar entre editores.
+
+A aplicação nativa abre módulos de texto fechados sem mostrar nem ativar seu editor.
+Ela altera buffers e não grava diretamente um arquivo fechado. A persistência agrupada salva o módulo
+alvo sem navegação. Outro editor associado modificado faz a gravação desse alvo ser recusada.
+Um arquivo fechado já persistido só é aceito quando sua revisão em disco corresponde à esperada.
+
+SaveActiveFile com expectedRevision usa a persistência com conferência de revisão na IDE quando disponível.
+Chamadas sem revisão mantêm o comportamento existente. A gravação fixada rejeita edição concorrente do buffer.
+
+A orquestração nativa pode fixar SaveActiveFile e SaveTaskFiles na revisão do patch ou reversão bem-sucedida do
+próprio agente, para um arquivo da tarefa explícito e ainda não gravado. Uma leitura posterior com conteúdo
+diferente desativa essa normalização. Revisões explícitas no objetivo e chamadas sem revisão ou nome de arquivo
+são preservadas. As conferências atômicas e o consentimento continuam obrigatórios; a normalização não grava
+edição concorrente nem acrescenta outro arquivo. O histórico local preserva os argumentos pedidos e executados,
+com o indicador argumentsNormalized nas métricas.
+
+As leituras de arquivos fechados preservam marcas de UTF-8 ou UTF-16 e usam a página ANSI padrão do Windows
+quando bytes sem marca não são UTF-8 sem perda. Gravações transacionais rejeitam perda de caracteres.
+Veja os limites de codificação legada no [guia de refatoração semântica](../guides/semantic_refactoring.pt-BR.md).
+
+A escrita de patches no editor preserva o sufixo inalterado e o final da última linha, substituindo somente o intervalo
+de bytes UTF-8 alterado nos limites dos caracteres. A revisão exata continua sendo conferida antes e depois da escrita.
+
+Na compactação Balanced, resultados pequenos e bem-sucedidos de GetEditorContent ficam no contexto até 4096 caracteres
+serializados quando a alocação por resultado, antes da redução desse perfil, permite. Leituras maiores e orçamentos
+restritos continuam usando recuperação por artefato. Isso evita outra decisão do modelo para recuperar uma leitura pequena.
+
+Alterações em fontes e no Designer invalidam validações e leituras reutilizáveis anteriores. Reverter
+um buffer não o salva; reversões agrupadas e FireDAC exigem gravação explícita antes do build em disco.

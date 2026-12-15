@@ -53,6 +53,7 @@ type
     FCompletionTokens: Integer;
     FDecisionIndex: Integer;
     FRunId: string;
+    function RequestDecision(const AContextJson: string; const ARepairFormat: Boolean): TRadIAAgentDecision;
     function BuildDecisionPrompt(
       const AContextJson: string;
       const AToolCatalogJson: string;
@@ -60,6 +61,8 @@ type
       const AProjectCreation: Boolean
     ): string;
     function BuildRelevantToolCatalog(const AContextJson: string): string;
+    class function IncludeCatalogTool(const AName, AObjective, AContextJson: string): Boolean; static;
+    class function RepairPrompt(const APrompt: string; const ARepairFormat: Boolean): string; static;
     class function ContainsAny(
       const AText: string;
       const AValues: array of string
@@ -163,6 +166,12 @@ type
     ContextCharacters: Integer;
     CatalogCharacters: Integer;
     PromptCharacters: Integer;
+    InstructionEnvelopeCharacters: Integer;
+    FormatRepair: Boolean;
+    PlanCharacters: Integer;
+    EvidenceCharacters: Integer;
+    RecentStepsCharacters: Integer;
+    SummaryCharacters: Integer;
     HistoryCharacters: Integer;
     HistoryMessages: Integer;
     DurationMilliseconds: Int64;
@@ -171,6 +180,17 @@ type
     Outcome: string;
     DecisionKind: string;
   end;
+
+function RadIAJsonFieldCharacters(const AObject: TJSONObject; const AName: string): Integer;
+var
+  LValue: TJSONValue;
+begin
+  LValue := AObject.GetValue(AName);
+  if Assigned(LValue) then
+    Result := Length(LValue.ToJSON)
+  else
+    Result := 0;
+end;
 
 function RadIAAgentDecisionKindName(
   const AKind: TRadIAAgentDecisionKind
@@ -210,6 +230,13 @@ begin
     LEvent.AddPair('contextCharacters', TJSONNumber.Create(AMetric.ContextCharacters));
     LEvent.AddPair('catalogCharacters', TJSONNumber.Create(AMetric.CatalogCharacters));
     LEvent.AddPair('promptCharacters', TJSONNumber.Create(AMetric.PromptCharacters));
+    LEvent.AddPair('instructionEnvelopeCharacters',
+      TJSONNumber.Create(AMetric.InstructionEnvelopeCharacters));
+    LEvent.AddPair('formatRepair', TJSONBool.Create(AMetric.FormatRepair));
+    LEvent.AddPair('planCharacters', TJSONNumber.Create(AMetric.PlanCharacters));
+    LEvent.AddPair('evidenceCharacters', TJSONNumber.Create(AMetric.EvidenceCharacters));
+    LEvent.AddPair('recentStepsCharacters', TJSONNumber.Create(AMetric.RecentStepsCharacters));
+    LEvent.AddPair('summaryCharacters', TJSONNumber.Create(AMetric.SummaryCharacters));
     LEvent.AddPair('historyCharactersSupplied', TJSONNumber.Create(AMetric.HistoryCharacters));
     LEvent.AddPair('historyMessagesSupplied', TJSONNumber.Create(AMetric.HistoryMessages));
     LEvent.AddPair('durationMilliseconds', TJSONNumber.Create(AMetric.DurationMilliseconds));
@@ -356,15 +383,22 @@ begin
     'Choose exactly one next action for the objective and current state. ' +
     'Use only a tool from the supplied catalog. Never invent a tool. ' +
     'Return one JSON object and no markdown. Valid responses are: ' +
+    '{"kind":"plan","steps":[{"title":"objective-specific step"}]}, ' +
     '{"kind":"tool","tool":"ToolName","arguments":{}}, ' +
+    '{"kind":"tool","tool":"BuildProject","arguments":{},"completionMessage":"Work completed and built."}, ' +
     '{"kind":"complete","message":"summary"}, or ' +
     '{"kind":"fail","message":"reason"}. ' +
     'Prefer read-only inspection before mutation. Mutating and execution tools ' +
     'remain subject to RadIA consent and audit policies. After any source, ' +
-    'project, or Designer mutation, inspect structured diagnostics and run ' +
-    'BuildProject. For a mutation that requires build, never complete while ' +
+    'project, or Designer mutation, inspect the applicable structured diagnostics. ' +
+    'Run BuildProject only when CURRENT_STATE.executionContract.requireBuild is true. ' +
+    'That flag gates validation after mutations; it does not require building a read-only objective. ' +
+    'For a mutation that requires build, never complete while ' +
     'CURRENT_STATE.validation.buildPassed is false. Read-only objectives do ' +
-    'not require BuildProject. Call StartDebugging or runtime scenario tools ' +
+    'not require BuildProject. For pure analysis, plan inspection and the answer; do not request ' +
+    'compiler diagnostics or build unless the user explicitly requests them. ' +
+    'BuildProject returns current build diagnostics; do not query stale compiler messages before every build. ' +
+    'Call StartDebugging or runtime scenario tools ' +
     'only when the ' +
     'objective contains runtimeValidation="required". Keep a runtime failure ' +
     'separate from successful build evidence. Run RunDUnitXTests after a ' +
@@ -382,12 +416,47 @@ begin
     'complete. Do not request that artifact range again; continue with the ' +
     'next functional validation step. Each tool call must answer an unmet ' +
     'requirement or required validation gate. Reuse successful evidence in ' +
-    'CURRENT_STATE; do not repeat read-only inspection unless state changed ' +
+    'CURRENT_STATE, including evidenceMemory; recover an older artifact only when needed. ' +
+    'Do not repeat read-only inspection unless state changed ' +
     'or the earlier result was incomplete. When the objective and required ' +
-    'gates are satisfied, return complete without optional tool calls.';
+    'gates are satisfied, return complete without optional tool calls. ' +
+    'When validation.canComplete is false, follow validation.nextRequiredAction. ' +
+    'When writes are requested only in editor memory, do not save files merely to validate them.';
+  Result := Result +
+    ' For an explicit file or routine edit, use GetEditorContent for its exact ' +
+    'buffer text and revision. Do not index or search the project just to read a known editor file. ' +
+    'Navigate only if the returned fileName differs from the requested target. For read-only multi-file ' +
+    'analysis of known files, use one GetEditorContent call with fileNames and maxTotalCharacters. ' +
+    'This reads live buffers without per-file navigation. Use grouped index searches for discovery, ' +
+    'not to read each already identified file separately. Honor truncated and remainingFileNames. ' +
+    'Never reconstruct originalText or baseRevision from partial search snippets. ' +
+    'For edits to multiple known files, prefer PrepareMultiFilePatch with files containing targetFile, ' +
+    'baseRevision and the complete proposedContent, then ApplyMultiFilePatch using its previewId. ' +
+    'Use the per-file proposedRevision values from the applied transaction for SaveTaskFiles. ' +
+    'Before BuildProject after editor changes, prefer SaveTaskFiles for multiple changed task files. ' +
+    'Supply fileNames and expectedRevisions arrays in matching order, using applied or fresh buffer revisions. ' +
+    'Inspect every returned file saved flag; retry only unsaved task files. This does not require navigation. ' +
+    'For one file, use SaveActiveFile with fileName and expectedRevision; navigate only if it is inactive. ' +
+    'After ApplyPatch, expectedRevision is proposedRevision, never baseRevision. ' +
+    'Copy preview identifiers and revisions exactly from tool results. If an identifier is rejected, ' +
+    'reuse the exact prepared identifier; do not prepare the same unchanged patch again merely to retry it. ' +
+    'Save only task files, never unrelated dirty buffers. ' +
+    'Saving is prohibited when the objective requires editor-only changes or no file modifications. ' +
+    'A disk build cannot validate unsaved buffer changes. If the same build error persists, compare ' +
+    'the buffer revision and persistence evidence before further searches or another patch. ' +
+    'After a successful save, build immediately without re-reading unchanged source. ' +
+    'For editor-only changes, complete after applying the requested patch; stale compiler messages ' +
+    'from earlier builds do not validate the new buffer.';
+  Result := Result +
+    ' For the final BuildProject, or final ApplyPatch/ApplyMultiFilePatch for editor-only work, include ' +
+    'completionMessage in the tool decision when this is the last operation ' +
+    'needed for the entire objective. The runtime completes only after tool success and all completion ' +
+    'checks pass. Otherwise it continues normally. Do not claim unobserved warning counts or test results.';
   if not APlanApproved then
     Result := Result +
       'Before the first tool call, return a concise, objective-specific plan for approval. ' +
+      'The initial tool catalog is intentionally empty; plan without executing tools. ' +
+      'The relevant tool definitions will be supplied after plan approval. ' +
       'If CURRENT_STATE.plan is empty, return kind plan with a steps array. ' +
       'Cover the requested outcome, inspection, implementation, and validation. ' +
       'Preserve every explicit functional requirement from CURRENT_STATE.objective. ' +
@@ -406,12 +475,59 @@ begin
     'CURRENT_STATE:' + sLineBreak + AContextJson;
 end;
 
+class function TRadIAAgentServiceDecisionProvider.IncludeCatalogTool(
+  const AName, AObjective, AContextJson: string): Boolean;
+begin
+  Result := IsResultRecoveryTool(AName) and AContextJson.Contains('"fullResultAvailable":true');
+  if not Result then
+    if AContextJson.Contains('Create a Delphi project from the user requirements.') then
+      Result := IsProjectCreationTool(AName)
+    else
+      Result := IsRelevantTool(AName, AObjective);
+  if SameText(AName, 'BuildProject') and AContextJson.Contains('"requireBuild":false') then
+    Exit(False);
+  if (SameText(AName, 'SaveActiveFile') or SameText(AName, 'SaveTaskFiles')) and
+    TRadIAAgentExecutionContract.IsEditorOnlyObjective(AObjective) then
+    Exit(False);
+end;
+
+class function TRadIAAgentServiceDecisionProvider.RepairPrompt(
+  const APrompt: string; const ARepairFormat: Boolean): string;
+begin
+  Result := APrompt;
+  if ARepairFormat then
+    Result := Result + sLineBreak +
+      'FORMAT REPAIR: the previous response was not a valid decision. Return exactly one valid JSON object. ' +
+      'Use the unchanged CURRENT_STATE; do not repeat an already applied mutation. No markdown or trailing braces.';
+end;
+
+procedure RadIANormalizeCatalogSchema(const ATool: TJSONObject; const AName: string);
+var
+  LValue: TJSONValue;
+  LSchema: TJSONValue;
+  LPair: TJSONPair;
+begin
+  LValue := ATool.GetValue(AName);
+  if not (LValue is TJSONString) then
+    Exit;
+  LSchema := TJSONObject.ParseJSONValue(LValue.Value);
+  try
+    if not (LSchema is TJSONObject) then
+      Exit;
+    LPair := ATool.RemovePair(AName);
+    LPair.Free;
+    ATool.AddPair(AName, LSchema);
+    LSchema := nil;
+  finally
+    LSchema.Free;
+  end;
+end;
+
 function TRadIAAgentServiceDecisionProvider.BuildRelevantToolCatalog(
   const AContextJson: string
 ): string;
 var
   LFiltered: TJSONArray;
-  LInclude: Boolean;
   LIndex: Integer;
   LItem: TJSONObject;
   LName: string;
@@ -438,20 +554,13 @@ begin
         Continue;
       LItem := TJSONObject(LSource[LIndex]);
       LName := LItem.GetValue<string>('name', '');
-      LInclude := IsResultRecoveryTool(LName) and AContextJson.Contains(
-        '"fullResultAvailable":true'
-      );
-      if not LInclude and AContextJson.Contains(
-        'Create a Delphi project from the user requirements.'
-      ) then
-        LInclude := IsProjectCreationTool(LName)
-      else if not LInclude then
-        LInclude := IsRelevantTool(LName, LObjective);
-      if not LInclude then
+      if not IncludeCatalogTool(LName, LObjective, AContextJson) then
         Continue;
       LValue := TJSONObject.ParseJSONValue(LItem.ToJSON);
       LPair := TJSONObject(LValue).RemovePair('version');
       LPair.Free;
+      RadIANormalizeCatalogSchema(TJSONObject(LValue), 'inputSchema');
+      RadIANormalizeCatalogSchema(TJSONObject(LValue), 'outputSchema');
       LFiltered.AddElement(LValue);
     end;
     if LFiltered.Count > 0 then
@@ -486,7 +595,9 @@ begin
   Result := IndexText(AName, [
     'GetActiveProject', 'GetIDEState', 'ListOpenFiles', 'ReadFile',
     'SearchInFiles', 'GetCompilerMessages', 'BuildProject', 'PreparePatch',
-    'ApplyPatch'
+    'ApplyPatch', 'GetEditorContent', 'GetEditorSelection', 'GetActiveUnit',
+    'NavigateToFile', 'SaveActiveFile', 'SaveTaskFiles',
+    'PrepareMultiFilePatch', 'ApplyMultiFilePatch', 'RevertMultiFilePatch'
   ]) >= 0;
 end;
 
@@ -521,42 +632,42 @@ begin
   if IsCoreAgentTool(AName) then
     Exit(True);
   LName := LowerCase(AName);
-  if MatchesToolFamily(AContext, LName, ['test'], ['test']) then
+  if MatchesToolFamily(AContext, LName, ['test', 'teste'], ['test']) then
     Exit(True);
-  if MatchesToolFamily(AContext, LName, ['coverage'], ['coverage']) then
+  if MatchesToolFamily(AContext, LName, ['coverage', 'cobertura'], ['coverage']) then
     Exit(True);
   if MatchesToolFamily(
     AContext,
     LName,
-    ['debug', 'runtime'],
+    ['debug', 'runtime', 'depur', 'executar'],
     ['debug', 'runtime']
   ) then
     Exit(True);
   if MatchesToolFamily(
     AContext,
     LName,
-    ['form', 'dfm', 'designer'],
+    ['form', 'dfm', 'designer', 'tela', 'componente'],
     ['form', 'designer', 'component']
   ) then
     Exit(True);
   if MatchesToolFamily(
     AContext,
     LName,
-    ['project', 'package'],
+    ['project', 'package', 'projeto', 'pacote'],
     ['project', 'package']
   ) then
     Exit(True);
   if MatchesToolFamily(
     AContext,
     LName,
-    ['knowledge', 'document'],
+    ['knowledge', 'document', 'conhecimento'],
     ['knowledge', 'document']
   ) then
     Exit(True);
   if MatchesToolFamily(
     AContext,
     LName,
-    ['terminal', 'command'],
+    ['terminal', 'command', 'comando'],
     ['terminal', 'command']
   ) then
     Exit(True);
@@ -565,7 +676,7 @@ begin
   Result := MatchesToolFamily(
     AContext,
     LName,
-    ['install', 'dependency'],
+    ['install', 'dependency', 'instal', 'dependencia', 'dependência'],
     ['install', 'dependenc']
   );
 end;
@@ -656,6 +767,19 @@ end;
 function TRadIAAgentServiceDecisionProvider.NextDecision(
   const AContextJson: string
 ): TRadIAAgentDecision;
+begin
+  try
+    Result := RequestDecision(AContextJson, False);
+  except
+    on E: EConvertError do
+      Result := RequestDecision(AContextJson, True);
+  end;
+end;
+
+function TRadIAAgentServiceDecisionProvider.RequestDecision(
+  const AContextJson: string;
+  const ARepairFormat: Boolean
+): TRadIAAgentDecision;
 var
   LCatalog: string;
   LContextValue: TJSONValue;
@@ -692,6 +816,10 @@ begin
       else
         LMetric.RunId := FRunId;
       LStepsValue := TJSONObject(LContextValue).GetValue('steps');
+      LMetric.PlanCharacters := RadIAJsonFieldCharacters(TJSONObject(LContextValue), 'plan');
+      LMetric.EvidenceCharacters := RadIAJsonFieldCharacters(TJSONObject(LContextValue), 'evidenceMemory');
+      LMetric.RecentStepsCharacters := RadIAJsonFieldCharacters(TJSONObject(LContextValue), 'steps');
+      LMetric.SummaryCharacters := RadIAJsonFieldCharacters(TJSONObject(LContextValue), 'periodicSummary');
       LPlanApproved := TJSONObject(LContextValue).GetValue<Boolean>(
         'planApproved', False
       );
@@ -713,7 +841,10 @@ begin
     LObjective.Contains('Create a Delphi project from the user requirements.')
   );
   LMetric.CatalogCharacters := Length(LCatalog);
+  LPrompt := RepairPrompt(LPrompt, ARepairFormat);
   LMetric.PromptCharacters := Length(LPrompt);
+  LMetric.InstructionEnvelopeCharacters := Length(LPrompt) - Length(AContextJson) - Length(LCatalog);
+  LMetric.FormatRepair := ARepairFormat;
   LWatch := TStopwatch.StartNew;
   LState := TRadIAAgentProviderWaitState.Create;
   TMonitor.Enter(Self);
@@ -844,7 +975,8 @@ begin
         raise EConvertError.Create(
           'Agent tool decision does not contain arguments.'
         );
-      Exit(TRadIAAgentDecision.CallTool(LToolName, LArguments.ToJSON));
+      Exit(TRadIAAgentDecision.CallToolWithCompletion(LToolName, LArguments.ToJSON,
+        LJson.GetValue<string>('completionMessage', '')));
     end;
 
     LMessage := Trim(LJson.GetValue<string>('message', ''));

@@ -1,7 +1,7 @@
 param(
     [string]$ValidationPath = ".\Output\Validation\InlineReview",
     [string]$OutputPath = ".\Output\Validation\InlineReview\evidence.json",
-    [int]$RequiredToolCount = 213
+    [int]$RequiredToolCount = 214
 )
 
 $ErrorActionPreference = "Stop"

@@ -151,6 +151,11 @@ settings cannot execute IDE operations outside the audited native executor. Duri
 interface shows the effective native orchestrator even when the persisted preference for other tasks is a
 CLI executor.
 
+For ChatGPT Pro via Codex CLI, **Cancel** also stops the process tree owned by the current request
+when Codex transports native agent decisions. Queued text and late success are discarded; known
+provider-reported token usage is retained. Cancellation cannot recover usage the provider never
+reported and does not undo applied edits. Review the editor or pending previews before retrying.
+
 This configuration establishes the profiles and persistent preference used by the described transport
 next.
 
